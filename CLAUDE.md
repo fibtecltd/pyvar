@@ -60,6 +60,7 @@ pyvar/
 │   ├── typed_prompts.py       ← the typed system prompt (t2-2026-11-12, pinned) and request builder
 │   ├── typed_graders.py       ← graders.grade_typed with the two first-run false positives fixed (graders.py itself is hash-pinned)
 │   ├── agent.py               ← the typed tool loop on ModelClient: <=4 tool turns, dollar and time caps, visitor text escaped as data
+│   ├── capability_guard.py    ← the capability-claim guard: for "Does X support Y?" it fails an answer that asserts a part of Y the record never states (results 9.39); called from guardrails._verdict only
 │   ├── guardrails.py          ← answer_question: scrub -> agent -> typed grade -> one retry -> static fallback from the bank; never raises for a model problem
 │   └── bank.py                ← `python -m assistant.bank build|check`: writes and checks portal/assistant/bank/
 │
@@ -412,6 +413,17 @@ AWS:        CELERY_BROKER_URL = sqs://
   checks types and bounds only. typed_graders.empty_required_values is a harness diagnostic, not a gate. Measured
   on a 77-case slice only (results 9.32 and 9.33), never on the full 260; the slice showed no empty example
   and no regression except more second tries.
+- The capability-claim guard (assistant/capability_guard.py, results 9.39) is called in ONE place, guardrails._verdict,
+  after grade_typed. For a question shaped "Does X support Y?" (or "Can I pass a p to it?", where "it" is the page's
+  function) it takes Y from the question, drops what the record already mentions, and fails an answer that asserts the
+  rest: the failure is `no_support_claim` (the harness check's own name), its flag tells the model what to do, and the
+  usual one retry and the static answer follow. The reference is the records the model fetched plus the entries of the
+  page function and of the functions the question names, so a model that looked nothing up is not excused; with no
+  record at all it stands down. No flag switches it off (it only makes a check stricter): the stops are the kill
+  switch and reverting the change. Never import it from another module (tests/test_capability_guard.py pins that), never
+  log a term or an answer (tests/test_assistant_capability_wiring.py), and keep the claim detector's known gap in
+  mind: a claim worded as an instruction ("You should set ...") is not caught. Measured offline, free:
+  scripts/assistant_eval/measure_capability_guard.py.
 - The measurement harness (scripts/assistant_eval/run_typed.py) calls answer_question itself, so any
   change under assistant/ changes what the next paid run measures. Do not re-implement the answer
   path in the harness; do not start a paid run from a session without being asked (caps are per

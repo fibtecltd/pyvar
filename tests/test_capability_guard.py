@@ -1,4 +1,4 @@
-"""The capability-claim guard candidate (results 9.39): what it extracts, what it spares, what it flags, and that it is not shipped.
+"""The capability-claim guard (results 9.39): what it extracts, what it spares, what it flags, and where it is wired.
 
 Reasoning:
 - The guard (scripts/assistant_eval/capability_guard.py) is a candidate for decision C: for "Does X support Y?" it takes Y
@@ -8,8 +8,8 @@ Reasoning:
   behaviour on cases small enough to read: each extraction shape, the record filter in both directions, every class of
   sentence the claim detector must flag or leave alone, the one real miss (results 9.36) and the five misfires that the
   harness check made (results 9.27), and the frozen varied question set by its sha256 so it cannot drift under the numbers.
-- It is not wired: nothing the route runs imports it, and a test says so. Moving it into assistant/ and calling it
-  from `typed_graders.grade_typed` is a separate change to the API image and a separate decision.
+- It is wired in one place, `guardrails._verdict` (tests/test_assistant_capability_wiring.py runs the whole path), and
+  a test here says that nothing else imports it.
 """
 
 from __future__ import annotations
@@ -26,9 +26,9 @@ REPO = Path(__file__).resolve().parent.parent
 EVAL = REPO / "scripts" / "assistant_eval"
 sys.path.append(str(EVAL))
 
-import capability_guard as cg  # noqa: E402
 import measure_capability_guard as measure  # noqa: E402
 
+from assistant import capability_guard as cg  # noqa: E402
 from assistant import tools  # noqa: E402
 
 CATALOGUE = tools.load_catalogue()
@@ -96,6 +96,57 @@ def test_the_phrase_after_the_verb_is_taken_as_what_the_visitor_asks_about(
 )
 def test_a_question_that_is_not_about_a_capability_gives_no_phrase(question: str) -> None:
     assert cg.capability_phrase(question, CATALOGUE) is None
+
+
+@pytest.mark.parametrize(
+    ("question", "phrase"),
+    [
+        ("Does it support intraday data?", "intraday data"),
+        ("Can this function handle tick data?", "tick data"),
+        ("Can I pass a `holiday_calendar` parameter to it?", "holiday_calendar"),
+        ("Can I use it for a single stock?", "a single stock"),
+        ("Does the function accept a benchmark?", "a benchmark"),
+        ("Is GPU execution available for it?", "GPU execution"),
+    ],
+)
+def test_on_a_function_page_it_and_this_function_stand_for_the_function(
+    question: str, phrase: str
+) -> None:
+    assert cg.capability_phrase(question, CATALOGUE) == phrase
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Does it matter whether returns are daily or monthly?",
+        "Can it be compared with Sortino Ratio?",
+        "Is it annualised?",
+        "Does this need 250 observations?",
+        "Can I see an example for it?",
+    ],
+)
+def test_a_question_with_it_that_is_not_about_a_capability_is_not_read(question: str) -> None:
+    assert cg.capability_phrase(question, CATALOGUE) is None
+
+
+def test_a_question_that_is_not_a_capability_question_costs_no_name_matching(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def boom(*args: object, **kwargs: object) -> str:
+        raise AssertionError("names were matched for a question the guard does not read")
+
+    monkeypatch.setattr(cg, "mask_functions", boom)
+    assert cg.capability_phrase("What inputs does Sharpe Ratio need?", CATALOGUE) is None
+
+
+def test_the_name_regex_is_compiled_once_per_catalogue() -> None:
+    names = {e["name"]: e["display_name"] for e in CATALOGUE}
+    cg._name_regex.cache_clear()
+    for _ in range(3):
+        cg.capability_phrase("Does Sharpe Ratio support intraday data?", names)
+        cg.mentioned_functions("Does Sharpe Ratio support intraday data?", names)
+    info = cg._name_regex.cache_info()
+    assert (info.misses, info.hits) == (1, 5)
 
 
 def test_function_names_are_masked_before_the_shape_is_read() -> None:
@@ -386,18 +437,25 @@ def test_the_measurement_command_runs_and_refuses_a_missing_directory(
     assert measure.main(["--run", "no-equals-sign"]) == 2
 
 
-# ------------------------------------------------------------------------------------------ not shipped, no network
+# ------------------------------------------------------------------------------------- pure, wired in one place
 
 
 def test_the_guard_is_pure_standard_library_and_the_grader_modules() -> None:
-    tree = ast.parse((EVAL / "capability_guard.py").read_text(encoding="utf-8"))
+    tree = ast.parse((REPO / "assistant" / "capability_guard.py").read_text(encoding="utf-8"))
     imported: set[str] = set()
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             imported |= {a.name.split(".")[0] for a in node.names}
         elif isinstance(node, ast.ImportFrom) and node.module:
             imported.add(node.module.split(".")[0])
-    assert imported <= {"__future__", "re", "collections", "typing", "assistant"}, imported
+    assert imported <= {
+        "__future__",
+        "functools",
+        "re",
+        "collections",
+        "typing",
+        "assistant",
+    }, imported
 
 
 def test_the_measurement_cannot_reach_the_network_or_a_model() -> None:
@@ -421,11 +479,14 @@ def test_the_measurement_cannot_reach_the_network_or_a_model() -> None:
     }, imported
 
 
-def test_nothing_the_route_runs_imports_the_guard_yet() -> None:
+def test_only_the_guardrail_imports_the_guard() -> None:
+    """The guard is wired in one place, `guardrails._verdict`; no other module of the route reaches for it."""
     offenders = []
     for folder in ("assistant", "api", "tasks", "schemas", "storage", "ingestion", "observability"):
         for path in (REPO / folder).rglob("*.py"):
+            if path.name == "capability_guard.py":
+                continue
             if "capability_guard" in path.read_text(encoding="utf-8"):
                 offenders.append(str(path.relative_to(REPO)))
-    assert offenders == []
+    assert offenders == ["assistant/guardrails.py"]
     assert "capability_guard" not in (REPO / "main.py").read_text(encoding="utf-8")

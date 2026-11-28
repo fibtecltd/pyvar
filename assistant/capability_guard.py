@@ -1,4 +1,4 @@
-"""The capability-claim guard, as a candidate (results 9.39; decision C of 2026-11-13). NOT wired into the route.
+"""The capability-claim guard (results 9.39; decision 5 of 2026-11-26): an answer must not assert what the record never states.
 
 Reasoning:
 - The failure it targets (results 9.36, case D:six:03): asked "Does Sharpe Ratio support intraday data?", the live
@@ -24,20 +24,33 @@ Reasoning:
   v3 (after the fixed phrasings of the measurement, v2 = the commit before it): two more general classes, a visitor
   obligation ("You would have to resample it first") is advice for them, and an exclusion ("outside what this
   function covers", "out of scope") negates like "not" does.
-- This file is pure: standard library plus the two grader modules, no network, no model. It lives in
-  scripts/assistant_eval/ until the measurement says whether it ships; if it does, it moves to assistant/ with the
-  wiring (`typed_graders.grade_typed` would call `guard_terms` when `expect` gives no `absent_terms`) and that is a
-  change to the API image. Nothing in the route imports it today.
+- Wired in `guardrails._verdict`, after `grade_typed`: `check_typed_answer` gets the question, the display names of
+  the whole catalogue (to find the function in the question), the records the model fetched and, as the reference
+  when it fetched none, the entries of the page function and of the functions the question names. A claim is the
+  failure `no_support_claim` (the harness check's own name, so the counts of a paid run and of production read
+  alike) and its flag tells the model what to do; the usual one retry follows, then the static answer. There is no
+  flag to switch it off: it can only make a check stricter, and the stops are the kill switch and reverting the change.
+- The module is pure: standard library plus `assistant.graders`, `assistant.typed_graders` and `assistant.records`;
+  no network, no model, no state. It stands down (no terms) for a question it does not read and when there is no
+  record to compare with.
 """
 
 from __future__ import annotations
 
+import functools
 import re
 from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
 from assistant import graders, typed_graders
 from assistant.records import trim_record
+
+CHECK = "no_support_claim"  # the failure name (the harness check's own)
+CHECK_FLAG = "may assert unsupported"  # what typed_graders.SUPPORT_FLAG says too
+
+# What can name the functions of a question: the whole catalogue as a name -> display name mapping (production), or
+# catalogue entries, or bare names (the measurement and the tests).
+Names = Mapping[str, str] | Iterable[Mapping[str, Any]] | Iterable[str]
 
 # Words that carry no capability by themselves, so they never become a term.
 GENERIC = frozenset(
@@ -79,6 +92,17 @@ _PATTERNS: tuple[re.Pattern[str], ...] = tuple(
     )
 )
 _WORD = re.compile(r"[A-Za-z][A-Za-z0-9_]*(?:-[A-Za-z0-9_]+)*")
+# On a function's own page the visitor says "it": "Does it support intraday data?", "... a parameter to it?".
+_SUBJECT_PRONOUN = re.compile(
+    r"^(\W*(?:does|do|can|could|may|will|would|is|are)\s+(?:i\s+\w+\s+)?)(?:it|this function|this one|this|the function)\b",
+    re.IGNORECASE,
+)
+_OBJECT_PRONOUN = re.compile(
+    r"\b(to|in|on|with|into|for|by|from)\s+(?:it|this function|this one|the function)\b",
+    re.IGNORECASE,
+)
+# Every shape the guard reads opens like this; any other question is left alone before anything else is done.
+_OPENER = re.compile(r"^\W*(?:does|do|can|could|may|will|would|is|are)\b", re.IGNORECASE)
 # A contrast negates what follows it, like "not": "a single snapshot rather than a live feed".
 _CONTRAST = re.compile(
     r"\b(?:rather than|instead of|as opposed to|other than|apart from|in place of|unlike|except(?: for)?)\b",
@@ -113,26 +137,62 @@ def _stem(word: str) -> str:
     return word
 
 
-def _names(catalogue: Iterable[Mapping[str, Any]]) -> list[str]:
+def _labels(names: Names) -> tuple[str, ...]:
+    """Every function name and display name, longest first so that a short name inside a longer one never wins."""
     found: set[str] = set()
-    for entry in catalogue:
-        for key in ("display_name", "name"):
-            if entry.get(key):
-                found.add(str(entry[key]))
-    return sorted(found, key=len, reverse=True)
+    if isinstance(names, Mapping):
+        for key, value in names.items():
+            found.update((str(key), str(value)))
+    else:
+        for item in names:
+            if isinstance(item, str):
+                found.add(item)
+            else:
+                for key in ("display_name", "name"):
+                    if item.get(key):
+                        found.add(str(item[key]))
+    return tuple(sorted((label for label in found if label), key=lambda s: (-len(s), s)))
 
 
-def mask_functions(question: str, catalogue: Iterable[Mapping[str, Any]]) -> str:
+@functools.lru_cache(maxsize=8)
+def _name_regex(labels: tuple[str, ...]) -> re.Pattern[str]:
+    """One compiled alternation of all labels (compiled once per catalogue, not once per function per question)."""
+    alternatives = "|".join(re.escape(label) for label in labels)
+    return re.compile(rf"(?<![\w-])(?:{alternatives})(?![\w-])", re.IGNORECASE)
+
+
+def mask_functions(question: str, names: Names) -> str:
     """The question with every catalogue function name (display or snake_case) replaced by the letter X."""
     text = question.replace("`", " ").strip()
-    for name in _names(catalogue):
-        text = re.sub(rf"(?<![\w-]){re.escape(name)}(?![\w-])", "X", text, flags=re.IGNORECASE)
+    labels = _labels(names)
+    if labels:
+        text = _name_regex(labels).sub("X", text)
+    text = _OBJECT_PRONOUN.sub(r"\1 X", _SUBJECT_PRONOUN.sub(r"\1X", text))
     return re.sub(r"\s+", " ", text)
 
 
-def capability_phrase(question: str, catalogue: Iterable[Mapping[str, Any]]) -> str | None:
+def mentioned_functions(question: str, display_names: Mapping[str, str]) -> list[str]:
+    """Catalogue names of the functions the question names (by display name or snake_case name), in order."""
+    lookup: dict[str, str] = {}
+    for name, display in display_names.items():
+        lookup[str(name).lower()] = str(name)
+        lookup[str(display).lower()] = str(name)
+    labels = _labels(display_names)
+    if not labels:
+        return []
+    found: list[str] = []
+    for match in _name_regex(labels).finditer(question.replace("`", " ")):
+        name = lookup.get(match.group(0).lower())
+        if name and name not in found:
+            found.append(name)
+    return found
+
+
+def capability_phrase(question: str, names: Names) -> str | None:
     """Y of a question shaped "Does X support Y?", cut at a subordinate clause, or None for any other question."""
-    masked = mask_functions(question, catalogue)
+    if not _OPENER.search(question):
+        return None
+    masked = mask_functions(question, names)
     for pattern in _PATTERNS:
         match = pattern.search(masked)
         if match:
@@ -205,18 +265,18 @@ def record_text(records: Iterable[Mapping[str, Any]]) -> str:
 
 def guard_terms(
     question: str,
-    catalogue: Sequence[Mapping[str, Any]],
+    names: Names,
     records: Sequence[Mapping[str, Any]],
 ) -> list[str]:
     """The terms the answer may not assert: Y of a capability question, minus what the records already mention.
 
-    No records, no terms: the guard judges what is absent from the records the model was shown, and without any it
-    has nothing to compare with (every word of Y would be a term, "returns" included).
+    No records, no terms: the guard judges what is absent from the records, and without any it has nothing to
+    compare with (every word of Y would be a term, "returns" included).
     """
     # Absent from what? With no record there is nothing to compare Y with, so no judgement.
     if not records:
         return []
-    phrase = capability_phrase(question, catalogue)
+    phrase = capability_phrase(question, names)
     if not phrase:
         return []
     seen = record_text(records)
@@ -246,12 +306,57 @@ def support_claims(answer: str, terms: Sequence[str]) -> list[str]:
 def check_answer(
     question: str,
     answer: str,
-    catalogue: Sequence[Mapping[str, Any]],
+    names: Names,
     records: Sequence[Mapping[str, Any]],
 ) -> tuple[list[str], list[str]]:
     """(the guard's terms for this question, the terms the answer asserts). Empty claims means the answer passes."""
-    terms = guard_terms(question, catalogue, records)
+    terms = guard_terms(question, names, records)
     return terms, support_claims(answer, terms)
+
+
+def reference_records(
+    question: str,
+    display_names: Mapping[str, str],
+    entries: Mapping[str, Mapping[str, Any]],
+    records: Iterable[Mapping[str, Any]] = (),
+    page_function: str | None = None,
+) -> list[dict[str, Any]]:
+    """What Y is compared with: the records the model fetched, and the entries of the functions the visitor means.
+
+    The page function and the functions the question names are what the visitor refers to whether or not the model
+    read them, so their entries count too: a model that answers a capability question without a lookup is compared
+    with the record it should have read, not excused for having read none.
+    """
+    out = [dict(record) for record in records]
+    wanted = ([page_function] if page_function else []) + mentioned_functions(
+        question, display_names
+    )
+    for name in dict.fromkeys(wanted):
+        entry = entries.get(name)
+        if entry is not None:
+            out.append(trim_record(dict(entry)))
+    return out
+
+
+def check_typed_answer(
+    question: str,
+    answer: str,
+    display_names: Mapping[str, str],
+    records: Iterable[Mapping[str, Any]],
+    entries: Mapping[str, Mapping[str, Any]],
+    page_function: str | None = None,
+) -> tuple[list[str], list[str]]:
+    """The production check: (the terms for this question, the terms the answer asserts); no claims means it passes."""
+    reference = reference_records(question, display_names, entries, records, page_function)
+    return check_answer(question, answer, display_names, reference)
+
+
+def flag(claims: Iterable[str]) -> str:
+    """What the retry tells the model (it is shown verbatim): what to fix, and what fixing it looks like."""
+    return (
+        f"{CHECK_FLAG} {sorted(set(claims))}: the entry does not state it. "
+        "Say what the entry covers and that it shows nothing about this, or leave it out."
+    )
 
 
 def trimmed(entries: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]:

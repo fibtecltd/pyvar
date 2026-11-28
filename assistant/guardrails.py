@@ -40,7 +40,7 @@ from typing import Any
 
 import structlog
 
-from assistant import bank
+from assistant import bank, capability_guard
 from assistant.agent import (
     DEFAULT_MAX_SECONDS,
     DEFAULT_MAX_USD,
@@ -342,6 +342,14 @@ def _verdict(
         elif refers_to_attached_example(text):
             failures.append(EXAMPLE_NOT_ATTACHED)
             flags.append(EXAMPLE_NOT_ATTACHED_FLAG)
+    # A capability the record never states ("Does X support Y?" answered as if it did): the term comes from the
+    # question, the reference is the record, and the failure is the harness check's own name (results 9.39).
+    _, claims = capability_guard.check_typed_answer(
+        question, text, display_names, box.records.values(), box.entries, page
+    )
+    if claims:
+        failures.append(capability_guard.CHECK)
+        flags.append(capability_guard.flag(claims))
     if extra_check is not None:
         extra = extra_check(question, text, box)
         if extra:

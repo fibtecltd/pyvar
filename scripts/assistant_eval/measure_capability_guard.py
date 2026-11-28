@@ -38,15 +38,10 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent.parent
-# The repo root first (the `assistant` package); this directory last, so its modules (graders, prompts, cases ...)
-# never shadow another import in a process that loads this file, a test session for one.
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-if str(Path(__file__).resolve().parent) not in sys.path:
-    sys.path.append(str(Path(__file__).resolve().parent))
 
-import capability_guard as cg  # noqa: E402
-
+from assistant import capability_guard as cg  # noqa: E402
 from assistant import graders, typed_graders  # noqa: E402
 
 FUNCTIONS = ROOT / "portal" / "functions.json"
