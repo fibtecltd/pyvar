@@ -75,8 +75,17 @@ def drafts(trace: list[dict[str, Any]]) -> tuple[str | None, bool]:
 
 
 def load_rows(run: Path) -> list[dict[str, Any]]:
+    """The run's rows, each with its `trace`: run_typed.py writes results.jsonl without it and the trace of each
+    case to traces/<id with ':' as '__'>_rep<n>.json (a row that still carries a trace keeps it)."""
     path = run / "results.jsonl"
-    return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+    rows = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+    for row in rows:
+        if "trace" in row:
+            continue
+        safe = str(row.get("case_id", "")).replace(":", "__").replace("/", "_")
+        trace_file = run / "traces" / f"{safe}_rep{row.get('rep', 0)}.json"
+        row["trace"] = json.loads(trace_file.read_text()) if trace_file.exists() else []
+    return rows
 
 
 def analyse(

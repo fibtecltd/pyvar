@@ -139,3 +139,26 @@ def test_a_retry_that_names_the_flag_on_a_question_without_absent_terms_is_a_fal
     }
     out = analysis.analyse(CASES, [row], catalogue)["summary"]["groups"]["other"]
     assert out["false_retries"] == ["S:oth:o01"]
+
+
+def test_the_trace_is_read_from_the_traces_directory_as_the_harness_writes_it(
+    tmp_path: Path, catalogue: list[dict[str, Any]]
+) -> None:
+    # run_typed.py keeps `trace` out of results.jsonl and writes it to traces/<id>_rep<n>.json: the first real run
+    # was read from the row and showed no retry at all (results 9.40)
+    row = run(
+        "S:abs:a01",
+        [
+            tool_reply(GET),
+            text_reply(f"{base(catalogue)} {CLAIM}"),
+            text_reply(f"{base(catalogue)} {DENIAL}"),
+        ],
+        catalogue,
+    )
+    (tmp_path / "traces").mkdir()
+    (tmp_path / "traces" / "S__abs__a01_rep0.json").write_text(json.dumps(row["trace"]))
+    slim = {k: v for k, v in row.items() if k != "trace"}
+    (tmp_path / "results.jsonl").write_text(json.dumps(slim) + "\n")
+    loaded = analysis.load_rows(tmp_path)
+    out = analysis.analyse(CASES, loaded, catalogue)["summary"]["groups"]["absent"]
+    assert (out["flag_retries"], out["removed"], out["first_draft_claims"]) == (1, 1, 1)
