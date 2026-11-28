@@ -1,0 +1,43 @@
+[
+ {
+  "role": "user",
+  "content": "<page_function>kupiec_pof_test</page_function>\n<question>Can it run on a rolling window?</question>"
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "tool_use",
+    "id": "toolu_01CeCisSpdjNp7p1CGdPDuNK",
+    "name": "get_function",
+    "input": {
+     "name": "kupiec_pof_test"
+    }
+   }
+  ]
+ },
+ {
+  "role": "user",
+  "content": [
+   {
+    "type": "tool_result",
+    "tool_use_id": "toolu_01CeCisSpdjNp7p1CGdPDuNK",
+    "content": "{\"function\":{\"name\":\"kupiec_pof_test\",\"display_name\":\"Kupiec POF Test\",\"domain\":\"Market Risk\",\"summary\":\"Kupiec Proportion-of-Failures (POF) unconditional coverage test.\",\"description\":\"Likelihood-ratio test that the observed breach rate matches the expected\\n``p = 1 \u2212 confidence_level``. The statistic is chi-squared with 1 dof;\\nrejection uses the 95% critical value.\\n\\nAt the boundary cases ``x = 0`` or ``x = n`` (zero or 100% observed breach\\nrate) the likelihood ratio is computed with a simplified one-sided form to\\navoid ``ln(0)``; the general two-sided expression applies for ``0 < x < n``.\",\"parameters\":[{\"name\":\"n_breaches\",\"type\":\"integer\",\"required\":true,\"default\":null,\"description\":\"Number of VaR breaches observed.\"},{\"name\":\"n_observations\",\"type\":\"integer\",\"required\":true,\"default\":null,\"description\":\"Number of backtest observations.\"},{\"name\":\"confidence_level\",\"type\":\"number\",\"required\":false,\"default\":0.99,\"description\":\"VaR confidence level the breaches were measured at.\"}],\"formula_latex\":\"LR_{POF} = -2\\\\Big[(n-x)\\\\ln(1-p) + x\\\\ln p - (n-x)\\\\ln(1-\\\\hat\\\\pi) - x\\\\ln\\\\hat\\\\pi\\\\Big], \\\\\\\\ p = 1-\\\\alpha,\\\\ \\\\hat\\\\pi = x/n\",\"symbol_map\":{\"confidence_level\":\"\\\\alpha\",\"n_breaches\":\"x\",\"n_observations\":\"n\"},\"caveat\":\"Boundary cases x=0 or x=n use a simplified one-sided form of this likelihood ratio (avoiding ln(0)); the general expression above applies for 0<x<n.\",\"citation\":null}}"
+   }
+  ]
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "CAQSwggKEAgUGAI4AUIIdGhpbmtpbmcSDEgzcHPofpvxEUdtDxoM1N6n8XlPgD4zvNdeIjDEr8c3/syMUbjixfV65UgkD3s3ZZXMvdPpLOiMBCt7nz2QPp6qPXCTxIzmdpJ0CTYq3wd7R9CxTrovPjmIZd1qh76ACE066AZih32v+5Wh+INX4UqrA1G1rchP3edWEmMJE6Ome2gq3Va7i7FUqSnUgzp8KbqvaXqUjGm8dP7M2fvMxdIYqNC0jBB2Yt9RxRGNhVE2Q02CnHvLlLp6uCy50AYVhW+dKSonA298JrhGInOwlMoVvpLtHuOUvbUd7/JESGvS4w48QG3vYNSgecwF1DIrAsHJo02U9OETPIENN2TTgl0sj9hVlom/E1psXrrleh3SLLp0/8lAP7FFBcUXlpYAbT/QPvIegeReIssz23LI4HHVKzmbzemZiI6fc+PMGIIkdhn4gt+K940txvGGOmRWCOUeBItKKdsdVF0QQ+61rHvGgsr4d8EhPlgw4F3duDMNlkoWMnGJ/24r9z6KbolHc33YkP7LvPtykhXvyU/xa101LBkFIebLjSHEub2YzFtziUCngcMuE0SkiBKhvNSDXhitsXaGJYwtMSpNdTc/MOB25rPNsIRqBCjBLUJjCglvJn/bIjnuzN6j8YJRHOvXM7cdEtQTTCJt/QeYxj5AmCc9TxJSgEvLeiavfooCDZhHxx8xiIoKp6Cr8QWqZCqdgrrYJJU45p/I/uw+o2wO4/UKplfSn+4v3jAn/RWhGnuW3Fx9l9CnesDz/JkIgW2yTcDk9AM3E2WQGbTjc4T+QTwraHH4iqdGt34944WNu6toUdjaYH3EWXJiadyUoEFgTCNgTezv3fp6l244FKpbpfwQuNp2pLkfTS55gNFiksAj2NWPjlpfwDZ9Mm4cp/zt5IrbD/vbXFuM4fHF2L0HOW8X9jdAQ03E5ZHdryEtJEg/eIiaQBgFl9UvQ28Aw2r/pn3woN0CU/u34E+K/3X+Ux5GrcU1Se9WZwAEO1u3XYixq53W9b72lM4CHyjYZ+CUnLoaZ9d4QfFnVbP4xSAH23I1S1PDAnR105GRw/QxB336o31jhbb2mer3+r53hj9JDl6UAEyggmq6BDozcfrXNgXTpmLPCHasxuH+rd1xAz3fDLefeHTHPdU3PYKrxEorfLfvs2iNt52IeiIZF3szDavhiW5TwjDQ5XxGMCeMNjqyRnO8lKuE6QTFJRgopcOlLCrYxDCqScQtF84acMjEuFWPZQah4C9tXjHjxjI9V/1wQTZa0Y2nXS+ybpRgM2xk/MqdeL7zi6tylWgcLZ5xih2onXvoOWiKP8ptsxnTWRxqcUk6ngTYwNPqNfssXZniUO7grdGYEswTtmMqLttC0MBFmbx+GeEqbOYPelW2GbfoIE4MLlCOaVSD2YrHpj1DRR6+3OYCU7ak03ksS9K8GAE="
+   },
+   {
+    "type": "text",
+    "text": "No, `kupiec_pof_test` has no rolling-window option. It takes three inputs: `n_breaches` (the number of VaR breaches), `n_observations` (the number of backtest observations), and `confidence_level` (default 0.99). It returns the likelihood-ratio test of whether the observed breach rate matches the expected rate `p = 1 \u2212 confidence_level`, using a chi-squared statistic with 1 degree of freedom.\n\nNothing in its inputs or outputs handles windows or time series, so pyvar does not appear to offer a rolling run. You would have to work out the breach counts for each window yourself and call the function once per window."
+   }
+  ]
+ }
+]

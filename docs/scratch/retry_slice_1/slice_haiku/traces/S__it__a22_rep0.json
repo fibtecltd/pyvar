@@ -1,0 +1,38 @@
+[
+ {
+  "role": "user",
+  "content": "<page_function>net_stable_funding_ratio_nsfr</page_function>\n<question>Can I specify a `holiday_calendar` for it?</question>"
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "tool_use",
+    "id": "toolu_01Pr2C9B3BC6Ut89n9gi4Mr7",
+    "name": "get_function",
+    "input": {
+     "name": "net_stable_funding_ratio_nsfr"
+    }
+   }
+  ]
+ },
+ {
+  "role": "user",
+  "content": [
+   {
+    "type": "tool_result",
+    "tool_use_id": "toolu_01Pr2C9B3BC6Ut89n9gi4Mr7",
+    "content": "{\"function\":{\"name\":\"net_stable_funding_ratio_nsfr\",\"display_name\":\"Net Stable Funding Ratio NSFR\",\"domain\":\"Liquidity Risk\",\"summary\":\"Basel III Net Stable Funding Ratio.\",\"description\":\"``NSFR = ASF / RSF`` and must be >= 100% (BCBS 295). Measures the proportion\\nof long-term assets funded by stable funding sources over a one-year horizon.\",\"parameters\":[{\"name\":\"available_stable_funding\",\"type\":\"number\",\"required\":true,\"default\":null,\"description\":\"Total ASF (see :func:`available_stable_funding_asf_calc`).\"},{\"name\":\"required_stable_funding\",\"type\":\"number\",\"required\":true,\"default\":null,\"description\":\"Total RSF (see :func:`required_stable_funding_rsf_calc`).\"}],\"formula_latex\":\"NSFR = \\\\frac{ASF}{RSF}\",\"symbol_map\":{\"available_stable_funding\":\"ASF\",\"required_stable_funding\":\"RSF\"},\"caveat\":null,\"citation\":\"BCBS 295\"}}"
+   }
+  ]
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "text",
+    "text": "The `net_stable_funding_ratio_nsfr` function does not take a `holiday_calendar`. Its only inputs are `available_stable_funding` and `required_stable_funding`, both numbers. It returns the ratio ASF / RSF, which should be at least 100% under BCBS 295. It measures the proportion of long-term assets funded by stable funding sources over a one-year horizon.\n\nNothing in its inputs covers holiday or business-day calendars, so pyvar does not appear to offer that option here. If you have the totals ready, I can check an example input set for you."
+   }
+  ]
+ }
+]

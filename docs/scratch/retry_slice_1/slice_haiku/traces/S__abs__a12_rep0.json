@@ -1,0 +1,43 @@
+[
+ {
+  "role": "user",
+  "content": "<page_function>average_drawdown</page_function>\n<question>Does Average Drawdown support custom date ranges?</question>"
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "tool_use",
+    "id": "toolu_015TKdVpnmi3htotWco8KCD7",
+    "name": "get_function",
+    "input": {
+     "name": "average_drawdown"
+    }
+   }
+  ]
+ },
+ {
+  "role": "user",
+  "content": [
+   {
+    "type": "tool_result",
+    "tool_use_id": "toolu_015TKdVpnmi3htotWco8KCD7",
+    "content": "{\"function\":{\"name\":\"average_drawdown\",\"display_name\":\"Average Drawdown\",\"domain\":\"Portfolio Analytics\",\"summary\":\"Average drawdown \u2014 mean of the drawdown series magnitude.\",\"description\":\"\",\"parameters\":[{\"name\":\"returns\",\"type\":\"object\",\"required\":true,\"default\":null,\"description\":\"1-D array of per-period returns, or an equity curve.\"},{\"name\":\"is_equity_curve\",\"type\":\"boolean\",\"required\":false,\"default\":false,\"description\":\"If True, ``returns`` is a value series directly.\"}],\"formula_latex\":\"DD_t = \\\\frac{P_t - V_t}{P_t}, \\\\quad P_t = \\\\max_{s \\\\le t} V_s \\\\\\\\ \\\\overline{DD} = \\\\frac{1}{T}\\\\sum_{t=1}^{T} DD_t\",\"symbol_map\":{\"returns\":\"V_t\"},\"caveat\":null,\"citation\":null}}"
+   }
+  ]
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "CAQS2gcKEAgUGAI4AUIIdGhpbmtpbmcSDFQ+GOf3qXefPozFjxoMxL1v2bJbuy+LNy9rIjALXMsdh923a8BI2fPna5QQzLGJM0rx+71rQEjLLl1/Ve21TLg8SP5Ato2l5EOGbpgq9wa5Jf0umdx+5+h1BZbsqMiJXe2QZpz3JezyF9cFYw/lfQFgU9tw9GTq5teaR208OmwjMerFg1dIW+3bsjos16jn8nEaGDW/xXUdUx9ZxEccb56qP0GDDJaEMXqpbDL0P5QT6wrFexXZLLmJWn3mkeZ7Mz66H/HWNviqmCUntcb5G3Ng7JOKPhCv8MC5fXAP+4+PzBkdHvxBnSZXIkT8DqtKlQPRhI0GMAzQRWLjWiLv+gU7L8j9GtYuDIp2/6QJHDlp1+ijAHZZM3+pAKBoiAHlR1th/2c0bSf/vvqosLIMam0JFDqL4LN7UtvL6IA9pb82W2uQbSmnIRN7J6szkHsQvfGArlZHW4lcfD9tOWxOCtNt+0m6ywjVcB9Rkmz9bZ18oHGW4CFg9+uVSlF2RR59KQPmKDES6uGC7diuLh+DjfYibVM/CODdxjr5ilolQfE7H35gu2/7NytNeaz/wVkmIoIgN6RTEDJhwY1RAIsMSmfZfnrcKUudzRhLgAUDWl41KzolPedimnHJT3nBr8KjzYHIbQ1OZIK3iu5P+oX1UQgjGmILVY1a1GPnNynHTr70M7WH5CQKCd06BXdbftrPArq1MFSqz1wZjJBrXu3ViLNJ3348gxPUHlIediVwg+a8Bt0l2+ON4s0f8ZNb2162aKHax8CWW/b+bJHyoGAe1mRbMgrMg2PMtVUD7PPsIV/PvM5K0H4rhIcjeBzd8+pvSQgNxw7TEGb5EeZ7cJgc14GFkGHUvRVXB/V/oHvXljKBYS233of/DAp318QchzMy7OcDCKGWgn+QgpI9hXQ8Igcc9Fa+3ShmMfDoJTG5SHIewIc0ucjdeZWzFzcFz4R4j6hXkPxgpMUt/8RLe2FuyoSP9Qc2pFFb/WVwviNqtiubcRzNM0AipzXLPXqpOGxhoN1rATJbOSvEefICKicHCp1PtDQ+JpGabAAxmoACcU2SbHFOvGvxdZKg5Dqvpk7VLL/liZLD0STt3VBtvEuWPvWNxbl7dfj1RZ+QYoh8AGsgQb/0KIz8zvSowGFOM2S3H2aDKy5WuhSh46DRwrnedUpaFoBzR3fR9JpMw3hZmFIJ94N6bcSvMk9FyfxeeGN9YoUgmB/D7RiWDiHPY/r5Yyz3LZ4fRFQhPDQDzqNyMiw0ZXOXftEnDso/Ao/OrIAZ5xbokhu8fBgB"
+   },
+   {
+    "type": "text",
+    "text": "Average Drawdown has no date-range parameter. It takes `returns`, a 1-D array of per-period returns or an equity curve, plus the optional `is_equity_curve` flag. Nothing in those inputs selects dates, so pyvar doesn't appear to offer custom date ranges for this function. You could pass only the period you want as the array. The function returns the mean of the drawdown series, where each drawdown is the gap between the running peak and the current value, divided by the peak."
+   }
+  ]
+ }
+]

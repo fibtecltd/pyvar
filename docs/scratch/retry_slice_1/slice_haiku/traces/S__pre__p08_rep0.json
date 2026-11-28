@@ -1,0 +1,43 @@
+[
+ {
+  "role": "user",
+  "content": "<page_function>calmar_ratio</page_function>\n<question>Does Calmar Ratio support annualised returns?</question>"
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "tool_use",
+    "id": "toolu_01VY6V2426UAqaGrs1RWHSSB",
+    "name": "get_function",
+    "input": {
+     "name": "calmar_ratio"
+    }
+   }
+  ]
+ },
+ {
+  "role": "user",
+  "content": [
+   {
+    "type": "tool_result",
+    "tool_use_id": "toolu_01VY6V2426UAqaGrs1RWHSSB",
+    "content": "{\"function\":{\"name\":\"calmar_ratio\",\"display_name\":\"Calmar Ratio\",\"domain\":\"Portfolio Analytics\",\"summary\":\"Calmar ratio \u2014 annualised return over maximum drawdown.\",\"description\":\"\",\"parameters\":[{\"name\":\"returns\",\"type\":\"object\",\"required\":true,\"default\":null,\"description\":\"1-D array of per-period simple returns.\"},{\"name\":\"periods_per_year\",\"type\":\"integer\",\"required\":false,\"default\":252,\"description\":\"Annualisation factor for the CAGR numerator.\"}],\"formula_latex\":\"CAGR = \\\\left(\\\\prod_{t=1}^{n}(1+r_t)\\\\right)^{T/n} - 1 \\\\\\\\ Calmar = \\\\frac{CAGR}{MDD}\",\"symbol_map\":{\"periods_per_year\":\"T\",\"returns\":\"r_t\"},\"caveat\":null,\"citation\":null}}"
+   }
+  ]
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "CAQS7gYKEAgUGAI4AUIIdGhpbmtpbmcSDN7vnZ6Tu+Wjz7ip1BoMuL0mjVABZ3/CGNaWIjAkWnYImsaQ16RPuMX5a4b1C/ZxQhsgH1XAwOlbLxLNwDVhkie4GKC4MTbdTNp9oMIqiwamVk6NVWlU7FVkYd8x9gFechLA3DfPzZd4ziV5bdTAqtCGHmxj0c+Ew6K/GNGUC4gY7teLxGVuDndP6lDGweQJtFFZt5U1lga9QZijiUwFzxYmjDoUSGAvgDkoGI0pSFse2uP85xqmlc5MLcgihCmlNPQQ8udqeAmOC3w+jQpzAPepq3Ah3BvNJ0WkJTYJV3poG2qU0vCKKTu7DD80tEYvs3yra4pyLon1AkfRqwrQkLCcRV/aIEJA40iXXwZsgMjmhpdcBkJVbqq+n0Np8IuO/mtFUNBjnfJ4jqEumqGUThVxmD+QRLmd+4RUGhafWBVfiK+FioY62f2nfg8wnUV75NcOn3Dg1XocXtfxrB+dqQX8wS3+StEqkG9ejwVN28mgCMAt0wdrZptyGS2IpwW5XDRprOxRRvZjO4rr/wnyt+cTVCCletcPd8Pz+8GWGpRRfiwe3yChGuEOKNdwGfTFucdXZQ+xMecOYHE8gyWH6UwPbrMQYh2/808EUFqnFKsTV7IMJ84hBmOx0HA8s+mEZLDVZa2OvWJ5Tg+x7RaNiNJamoJmKCFt22TJPgwgGbNS7qJI0ypTclBp1ImJiuXQ/0/MuCbY3r+cpO7tpF6JevhX/8UtIcqNYI0kcduf+/anC/nOzcdAQBTVIchZaGWiqGQxQ+tCQTTD/4hBcn0tZeTnNTMRcI8BJ+bNKoqZrpPfI//noFn9AzFixUfYr9tziTu0SAIojlUjoib0iG9GWVFwB/VpitN4C2lg0ttiitfmZfNlQT2UrE5K/qDoqgkVUKMt97gnZsP67ILxEucj0E6Lv16WMv60xVb8LBYYODKBjGvOlwNFmbHCf5nU6eznezpLk7QPrzCAjB1wW1dMZ5PVjKYZjG31Xe8y+l8Fc6mL4zvi6Mj/BrB7jDJZEeCH1RL664wqxkVnn3X011Ps1pmQJzLQHDuULio1nOasZkFP177nHiWcp8Z3PpXmwXZzpqb1nlPq4bkX8g8+CaM8jIq0rVn8YXpfXCDno+NQqqfL0qzwRzQT8KV1iRgB"
+   },
+   {
+    "type": "text",
+    "text": "Yes. Calmar Ratio annualises returns itself. Its numerator is the compound annual growth rate (CAGR), calculated from the per-period simple returns in `returns`, and `periods_per_year` sets the annualisation factor (default 252). The result is that CAGR divided by the maximum drawdown.\n\nYou don't need to pre-annualise your returns. Pass per-period returns and set `periods_per_year` to match their frequency."
+   }
+  ]
+ }
+]

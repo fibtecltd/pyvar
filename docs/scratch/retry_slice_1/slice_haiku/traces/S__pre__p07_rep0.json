@@ -1,0 +1,43 @@
+[
+ {
+  "role": "user",
+  "content": "<page_function>liquidity_coverage_ratio_lcr</page_function>\n<question>Does Liquidity Coverage Ratio LCR support an inflow cap?</question>"
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "tool_use",
+    "id": "toolu_01JmcJu82Vfs8cA5n5gYdz7q",
+    "name": "get_function",
+    "input": {
+     "name": "liquidity_coverage_ratio_lcr"
+    }
+   }
+  ]
+ },
+ {
+  "role": "user",
+  "content": [
+   {
+    "type": "tool_result",
+    "tool_use_id": "toolu_01JmcJu82Vfs8cA5n5gYdz7q",
+    "content": "{\"function\":{\"name\":\"liquidity_coverage_ratio_lcr\",\"display_name\":\"Liquidity Coverage Ratio LCR\",\"domain\":\"Liquidity Risk\",\"summary\":\"Basel III Liquidity Coverage Ratio.\",\"description\":\"``LCR = HQLA / net 30-day outflows`` where net outflows are gross outflows\\nminus *capped* inflows. Recognised inflows are floored at ``inflow_cap`` of\\ngross outflows (default 75%), guaranteeing net outflows never fall below\\n25% of gross \u2014 the BCBS 238 \u00a769 cap.\",\"parameters\":[{\"name\":\"hqla\",\"type\":\"number\",\"required\":true,\"default\":null,\"description\":\"Stock of high-quality liquid assets (post-haircut).\"},{\"name\":\"gross_outflows\",\"type\":\"number\",\"required\":true,\"default\":null,\"description\":\"Total expected 30-day stressed cash outflows.\"},{\"name\":\"gross_inflows\",\"type\":\"number\",\"required\":true,\"default\":null,\"description\":\"Total expected 30-day contractual cash inflows.\"},{\"name\":\"inflow_cap\",\"type\":\"number\",\"required\":false,\"default\":0.75,\"description\":\"Maximum fraction of gross outflows that inflows may offset.\"}],\"formula_latex\":\"\\\\text{CappedInflows} = \\\\min(GI,\\\\ c \\\\cdot GO) \\\\\\\\ NO = \\\\max\\\\big(GO - \\\\text{CappedInflows},\\\\ (1-c)\\\\,GO\\\\big) \\\\\\\\ LCR = \\\\frac{HQLA}{NO}\",\"symbol_map\":{\"gross_inflows\":\"GI\",\"gross_outflows\":\"GO\",\"hqla\":\"HQLA\",\"inflow_cap\":\"c\"},\"caveat\":null,\"citation\":\"BCBS 238 \u00a769\"}}"
+   }
+  ]
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "CAQSlwkKEAgUGAI4AUIIdGhpbmtpbmcSDH+Q21orRFplCYkwbxoMpYft5WyuODw1CmT7IjCkwGhdsVQ38ZUYDvCCtQ/FMDik8rWuREjqNueenG7k6AgwEP3vKL8AfH3Y9XFtRYEqtAh2O6jko/kXP/j0soi3DMK63vHqw1fAORC21EKE2+TQloJzAHjsAjMqjzd/CksHLVgNw90V//VUTbXCWau/tWCtSlI/IQJBiy7bn3in8PO0IjTjvZkpXGWuvIREVxPHp+n927UUw5Dw7NqRMwftw8hQYti3IX4Bak6en1Pnk/4NVnriAbTMncZmcExsmMlbqzLkyCl0QGq+kz/2+Zg9bvWVH4egbMIFj/SnmtCJ00jLrJFq/G2kOYf6new9uEfn0fiEh+eFTAMkTdftTPhtccnMuQvfL0NCL4syrhosctfKVAaeRjKzHnz39mCPgex05Zf4fC/Ywh6yH0A2Pz3r53ANbKqtl3YM46Hx/xswVEcewtE/puYYCUYF6JWVhZtt0bHidR6UZLU4QqFmxj5ipKSkKyJ0c4nBDyRSV9vujhefz0D8uQNJsvF0Oo9PtZhiyyjmSAO0iAd7OBblBj+a2u6KQF8gVfr4q+dtTIHtO+noyLxs3AMl45ONwZmrYTKk1tmUdjHb/0DFdtGMNphlrHpUUJAkMB8R5Fk6nkWiK7KExY0QkyeYzekZ1ql5lSmCz/OoUZuoeTvPuk/W9bgwPF0enyhETO4+6YuEUfOj8TjsefEFQc24HVsbqUrD3W9v7hfsdqt1VUkQypm4I9utH9jm9xzT97+oDVF8PAQEVzPX3P35R71ilaj2MNuwqIRDkKWKb/cLAxXG9xDgydt2JXjyGuvXWx0tWX/dUZ6DhmwNL/pzAw7vsWrTW4nEh8TExK8v5cnG0RjsDUiMuOujfpSNmhb8uwmU0cFc8+b3oMu2RVL1Z0yzYGVJkj3lSTa0VTQ1NggQxNj4WtTwlBASylGeN51JGeo0PiSRRPiJbZz186q9QyNnAFzB5FLpEiTjzQ2MkkKkxCkmypnt/MXYnqmN+f7+N1aTg+iyPUJpZvvn2NvXLgG9ghKdKM8DqcR87P7Bh0KGbP0QPt3+LdsBhpvv5z/n2lKWgehPmKpuAOih2mRgOPhzRiGXeWzyIgPMh2pAB+tcCx6rYryBLsuZ0qBfjFAIgPpnvJxRqTLav9rH9mFDT6cWmEeqsbb2dlHcIIpXqVKGavI2djuBLhQmsktf8k+k44hCq99KaTxj9xlFsj/DXB1gHmZgN6gPij9TXJ8MswRgfWRJ4e5V4ZVeDqEU7f6lvNc971MhjyIP7Ukkw7HQSj4++Hp+f19espoCkBhH2jPvLFEa2oAyHp+umnRGQpLjjXDfBgZcjGl4nreC5cQNOdmU8xOsCzl9Day2WUYqo2jn56kZnfaoitVjcULf2i6NIeRVlxmcHgBlc9La0qput+e6ETJeShO2KAaVpjjxcjTVPU/uPFJyRqrBAoVGZRkPwcRtP72FrhFj31ZcaxDaSz07Bi7bBi/3xe4ilt6Kojp0yEkWg2hXtxewAjNZMEqpzxgB"
+   },
+   {
+    "type": "text",
+    "text": "Yes. `liquidity_coverage_ratio_lcr` has an inflow cap through its `inflow_cap` parameter, which sets the maximum fraction of gross outflows that inflows can offset. It defaults to 0.75, the BCBS 238 \u00a769 cap. Recognised inflows are limited to `inflow_cap` times `gross_outflows`, and net outflows are never below (1 \u2212 `inflow_cap`) times `gross_outflows`. The function then returns LCR as `hqla` divided by net outflows."
+   }
+  ]
+ }
+]

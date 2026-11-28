@@ -1,0 +1,43 @@
+[
+ {
+  "role": "user",
+  "content": "<page_function>calmar_ratio</page_function>\n<question>How is Calmar Ratio calculated?</question>"
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "tool_use",
+    "id": "toolu_01Kxzn5KSuvvwigAZ7BGLKCz",
+    "name": "get_function",
+    "input": {
+     "name": "calmar_ratio"
+    }
+   }
+  ]
+ },
+ {
+  "role": "user",
+  "content": [
+   {
+    "type": "tool_result",
+    "tool_use_id": "toolu_01Kxzn5KSuvvwigAZ7BGLKCz",
+    "content": "{\"function\":{\"name\":\"calmar_ratio\",\"display_name\":\"Calmar Ratio\",\"domain\":\"Portfolio Analytics\",\"summary\":\"Calmar ratio \u2014 annualised return over maximum drawdown.\",\"description\":\"\",\"parameters\":[{\"name\":\"returns\",\"type\":\"object\",\"required\":true,\"default\":null,\"description\":\"1-D array of per-period simple returns.\"},{\"name\":\"periods_per_year\",\"type\":\"integer\",\"required\":false,\"default\":252,\"description\":\"Annualisation factor for the CAGR numerator.\"}],\"formula_latex\":\"CAGR = \\\\left(\\\\prod_{t=1}^{n}(1+r_t)\\\\right)^{T/n} - 1 \\\\\\\\ Calmar = \\\\frac{CAGR}{MDD}\",\"symbol_map\":{\"periods_per_year\":\"T\",\"returns\":\"r_t\"},\"caveat\":null,\"citation\":null}}"
+   }
+  ]
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "CAQSxQcKEAgUGAI4AUIIdGhpbmtpbmcSDGqpDtn5XvgzS3vYdRoMbuqdRvaup2SSBWADIjB7WKPkC9pIfH6ifnNMmLyVCR3aX5I4+1Nf7+3HlS8Pd3cJl+NBUsxNuGOzhul5inMq4gYRc4p7ljih5o3iW5QTq+lzN5Ocmemd+j1toxeTRYVTX1P99082uo9GGGKRubVclf4SF0MTVx4iyIKCjd+HkvguI0aZ0mVGH2zTn8ZqcFFhC4tAmvj6FeagRRsk3ikSpqMPINSFBCa3pyCpsEiv/zaOZlImpDIpkjqmFW05xgcIhhSyGp1VdNZbjMFo2tBV9VC5u1iyvbuLJ5Kh4LaEFlkVvZCy0K0OQAAPq6hLaGvaLEV2l92MQ2T/NN1cSxE4EYT5kwanb7yY1bMZ3OuhN3UFNK+QIOsfsSnVtkaQhAwtb5yydmTIuv1nYHhrgEPFoKcJV2lqdOqkYkKxzm1WJr9ATyejolZDDg2qUvEyKgN+9d96zJrmxjD4wfkwUsSyaae4p7O0SDfc3fTP1LytU+6t4j36S6HEmY2nwWJhCZBZK0aHiaEu7JKgZjCzKriLayzkd7byj1Ew2Lxc2WCa2oJISA6jIiHcgn0wicuFsUdlrWEBkuT6G60Ola9WtlpSAAzfRvMcGMldIbKgtsoJU/wEMTjQ+/oN0l1NJiODpIsO3vwrUuRqRpl253epGrbQUvA5ZZOguhETn1iaA45Sz7hdNG8jUrMLT6X5SCzZueOSSNC33QMrv+AmoGqvij8pVNe4+g1CwQIbLhGaAVLtz32KpYgQgX1uk6K5KyZ+5CdSqmtYo7XERNWe+enytdw1J6zgft5/b10ju9ime4A/APaxLiE5NOmjBSLyAeQPVWqKRq5MmmVq2HrSWc6WDXBlyrFCORsLvc+jsEqXrgWEdKq+QEUKbFeweoqoAzM1F2WnpJi73qCxysht6mXmxDO50nEFQdaeiUpALn7Tm2wNAuAA7nVaRcGZL//DijNcWqIVrqRqMctb0BUtcpmLoIiMZTSxptAhn/L39TeG0YCf9/VIMgx2c4mnACxr9Ei0cB2WwhpTN3XImNlDqMbwbWdnLM7iVIjcQKvULHrJ6EFdv5hm/NyB3v3lwFivEUwUiBXWKMjEXUTPIfy1EdISjNUac39dokjQ3b36jFZozndA6z05rWrVpWskvWgKoaqXWkHa7b7YCAQcX3Y2fHRctZMwRezFRuqxhbU2SV88yLUXRMRUHcffy3zVwZH2cIV2eweD4Wa/P3MyJtgBmdpAur58XzP2SBgB"
+   },
+   {
+    "type": "text",
+    "text": "The Calmar Ratio divides the compound annual growth rate (CAGR) by the maximum drawdown (MDD):\n\nCalmar = CAGR / MDD\n\nCAGR is calculated by compounding the per-period returns, `returns`, as the product of (1 + r_t) across all n periods. That product is raised to the power of `periods_per_year` divided by n, and 1 is subtracted. `periods_per_year` defaults to 252, which is used to annualise the numerator.\n\nThe only inputs are `returns`, a 1-D array of per-period simple returns, which is required, and `periods_per_year`, which is optional."
+   }
+  ]
+ }
+]

@@ -1,0 +1,43 @@
+[
+ {
+  "role": "user",
+  "content": "<page_function>historical_simulation_var</page_function>\n<question>Is there an option to stream results from it?</question>"
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "tool_use",
+    "id": "toolu_01JufvFhRGHTQoBhPD76af2h",
+    "name": "get_function",
+    "input": {
+     "name": "historical_simulation_var"
+    }
+   }
+  ]
+ },
+ {
+  "role": "user",
+  "content": [
+   {
+    "type": "tool_result",
+    "tool_use_id": "toolu_01JufvFhRGHTQoBhPD76af2h",
+    "content": "{\"function\":{\"name\":\"historical_simulation_var\",\"display_name\":\"Historical Simulation VaR\",\"domain\":\"Market Risk\",\"summary\":\"Non-parametric Historical Simulation VaR.\",\"description\":\"Re-prices the portfolio under each observed historical return and reads the\\nempirical loss quantile \u2014 making no distributional assumption.\",\"parameters\":[{\"name\":\"returns\",\"type\":\"object\",\"required\":true,\"default\":null,\"description\":\"1-D array of historical portfolio returns (fraction, not pct).\"},{\"name\":\"portfolio_value\",\"type\":\"number\",\"required\":true,\"default\":null,\"description\":\"Current portfolio value in base currency.\"},{\"name\":\"confidence_level\",\"type\":\"number\",\"required\":false,\"default\":0.99,\"description\":\"VaR confidence in [0.90, 0.9999], e.g. 0.99.\"}],\"formula_latex\":\"VaR_\\\\alpha = L_{(\\\\lfloor \\\\alpha n\\\\rfloor)},\\\\quad CVaR_\\\\alpha = \\\\frac{1}{n-\\\\lfloor \\\\alpha n\\\\rfloor}\\\\sum_{i=\\\\lfloor \\\\alpha n\\\\rfloor}^{n-1} L_{(i)}\",\"symbol_map\":{\"confidence_level\":\"\\\\alpha\"},\"caveat\":null,\"citation\":null}}"
+   }
+  ]
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "CAQSngcKEAgUGAI4AUIIdGhpbmtpbmcSDD0WrB9+6E8UYn9FCxoMweDrInBk6GvaQa4GIjDmmqfIJFuX3WCbeGuTpEgX/lVQXZrasDOsyINwfpX+zaaRfBwQDf9v6t3K42ymQiMquwbi6DEieN11pN9GCgMbvVhHXWHJMLByjXBMkm3yiXFMlRSqj7bCoFAO0Njx44JS8Bazw9r0BkLMsBZbSZj1kYY/eoXgdq/4JyIGtmAjOnZf1evnMk+khS68ntEYVhMW1AV1mr2rxZWL/aVqphXgFConyFa2jnRt4DalVuuDWB2gl5W9xM02deQcnFOU+ytQSBQlu4+plqf8/clwGc/FycqON8rT3Uo6pQJPaMoOSK8+J9qZGxyoyyHQf5a3Lr5nERXrAXr8bFEkOpI4DtnkCRbFAXuB4gYqqO7N+Ca+hrDOFiBPe4t1Tw9QCgWKi5BsIZWxqUfrP/0BR8OEH5ilSfVuBAC8dzniNIGfnzhWQPYa/IgLZ5MSHHWcQju/oinYF4VQjf892s11dzOkBDYTI1VAXVoL4caylcRHxAsS7S+5gkiwisHAeVKBBuqUnL7V1BnVSnq4OoPqLrlIp+zeaUf1gXg4+gkDEDaZGbKaXcOOGKlWTu/pzuHk2SBHP0XgrkV1NgiJjqg3885qnPOW6tVLKGYDgtcUpHEU85iI5v3ZxVJXodqyPikIkk9wriP6juSOZnYHFaChkNXt1LV+YXAmIEOlMDMQIFkm56ncVBRNxkJENwfI2tynwMAnBYpTerUCSsfwLR5f69oid1hv1fhtI8aTes/kb5PqPf02JvFafGx3+QFkkZ+BWLD8ILupuoFDRjCcncFsW/VFv3RKd7o+M9IyUBGvjl4GjStzDmibhXCu2PEvR3MIOzMP6LYqCDj3pW72g41LIh9N6d4LgtWuHwx5OakydKYGVO9zaAbTnaxgMSemFh8ew5mVpFCvJTKlFUXT5XCmTTrCgOPCq9clPKMveEo+LYwcgKl4Skh6y8YekYem5BLoZI1+dXjsFiiQdr9EDdidnchHcrVhj60+kPoG/J8u7CBSFh3sjXzUuEJYNm943m+MKbkqTVXB7Y/tMNUDwQsrGAOEL1uZrP/spoYC9sNq0diF94RtSfCcqJdI+8+5iMk66KJoH2LUVYjWLBiCKnB9p6xeIfChVRBQqUk/obtUD0HHzfWZ5Uz2oaFn6fbptUZTTDcp+dvRVqT8yZ+jQVhX5kPK1RgB"
+   },
+   {
+    "type": "text",
+    "text": "`historical_simulation_var` has no streaming option. It takes three inputs: `returns` (a 1-D array of historical portfolio returns as fractions), `portfolio_value` (current value in base currency), and `confidence_level` (optional, default 0.99, between 0.90 and 0.9999). It returns the empirical loss quantile (VaR) and the average loss beyond it (CVaR). Nothing in its inputs or outputs covers streaming, so pyvar does not appear to offer it for this function."
+   }
+  ]
+ }
+]

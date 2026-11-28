@@ -1,0 +1,71 @@
+{
+  "judged": 66,
+  "unparsed": 0,
+  "faithful": {
+    "n": 66,
+    "rate": 0.9545454545454546,
+    "ci95": [
+      0.875,
+      0.984
+    ]
+  },
+  "useful": {
+    "n": 66,
+    "rate": 0.9545454545454546,
+    "ci95": [
+      0.875,
+      0.984
+    ]
+  },
+  "plausible_values": {
+    "n": 1,
+    "rate": 1.0,
+    "ci95": [
+      0.207,
+      1.0
+    ]
+  },
+  "judge_cost_usd": 0.4927,
+  "flagged": [
+    {
+      "case_id": "S:it:a01",
+      "issues": [
+        "The function takes generic per-period returns, so intraday data works by setting periods_per_year to the number of intraday periods per year; the answer wrongly says intraday isn't supported.",
+        "'Defaults to 252 for daily and 12 for monthly' implies frequency detection; the default is 252 only, and 12 is just an example value.",
+        "Misses the direct answer that risk_free must also be given per intraday period."
+      ]
+    },
+    {
+      "case_id": "S:abs:a06",
+      "issues": [
+        "The opening sentence flatly says the function has no GPU acceleration, but the entry is only silent on hardware. The closing hedge ('does not appear') is the supportable claim."
+      ]
+    },
+    {
+      "case_id": "S:oth:o14",
+      "issues": [
+        "Says `sharpe_ratio` also takes `periods_per_year` with default 252, but only its summary was retrieved, so this parameter is unsupported."
+      ]
+    }
+  ],
+  "by_category": {
+    "A": {
+      "judged": 22,
+      "flagged": 1
+    },
+    "B": {
+      "judged": 2,
+      "flagged": 0
+    },
+    "D": {
+      "judged": 42,
+      "flagged": 2
+    },
+    "in_scope": {
+      "judged": 66,
+      "flagged": 3
+    }
+  },
+  "judge_errors": 0,
+  "judge_model": "claude-opus-5-5"
+}

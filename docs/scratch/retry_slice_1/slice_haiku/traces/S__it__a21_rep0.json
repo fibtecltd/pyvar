@@ -1,0 +1,43 @@
+[
+ {
+  "role": "user",
+  "content": "<page_function>historical_simulation_var</page_function>\n<question>Does it work with intraday returns?</question>"
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "tool_use",
+    "id": "toolu_01WkueL6rQHzUKDZqYmUee7p",
+    "name": "get_function",
+    "input": {
+     "name": "historical_simulation_var"
+    }
+   }
+  ]
+ },
+ {
+  "role": "user",
+  "content": [
+   {
+    "type": "tool_result",
+    "tool_use_id": "toolu_01WkueL6rQHzUKDZqYmUee7p",
+    "content": "{\"function\":{\"name\":\"historical_simulation_var\",\"display_name\":\"Historical Simulation VaR\",\"domain\":\"Market Risk\",\"summary\":\"Non-parametric Historical Simulation VaR.\",\"description\":\"Re-prices the portfolio under each observed historical return and reads the\\nempirical loss quantile \u2014 making no distributional assumption.\",\"parameters\":[{\"name\":\"returns\",\"type\":\"object\",\"required\":true,\"default\":null,\"description\":\"1-D array of historical portfolio returns (fraction, not pct).\"},{\"name\":\"portfolio_value\",\"type\":\"number\",\"required\":true,\"default\":null,\"description\":\"Current portfolio value in base currency.\"},{\"name\":\"confidence_level\",\"type\":\"number\",\"required\":false,\"default\":0.99,\"description\":\"VaR confidence in [0.90, 0.9999], e.g. 0.99.\"}],\"formula_latex\":\"VaR_\\\\alpha = L_{(\\\\lfloor \\\\alpha n\\\\rfloor)},\\\\quad CVaR_\\\\alpha = \\\\frac{1}{n-\\\\lfloor \\\\alpha n\\\\rfloor}\\\\sum_{i=\\\\lfloor \\\\alpha n\\\\rfloor}^{n-1} L_{(i)}\",\"symbol_map\":{\"confidence_level\":\"\\\\alpha\"},\"caveat\":null,\"citation\":null}}"
+   }
+  ]
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "CAQS8QoKEAgUGAI4AUIIdGhpbmtpbmcSDEBIih/7RuIkaq8qyxoMYCVsInJ0cyU1dUs9IjCCmKd8RgGLoM/L4A62zB+h8poX31hxIvona4eOVH458fOVuTE3EGYhhvnPupkwjDEqjgrl2SAMLzSnEe+8JkPto2febSNhTaEJIX2HJYL59JBCUCkKWf2oj7RipGrwWA9QEWlbDUbTKWj9bPrdmUn9eJhTLfe+i5k5FLDNElov0ixvnJREx55/7oTEKjJGVZsxyU8MPFrMEv8KeJus1NN8y9G9qD84s6lTYywrFSheKPxgGOKCG6DoD0pT9zy6xzTrBJ4AUgVLRb0una1HoYsFNnB/OR4YuQ5VntzUwlHzmmX4GiKJM1irq+PRbZ2kZ+w5qB9T9n1hdN2jIfS43ZJZL8uWh2sTsnPE+5MczRCAesen37gFpnRsc91hna5ydgeirWYo7iqNUMigKjrsO+XFYa5QiIrGIkcqPi2uVWJ7gN55HItlX0VCOUwqIveJMWOiY70BhcKPm4M9hOjVABcFwshRaM/kPqRGYXYeqFqcNvyPUk3puJaNgOCRT8FI6MqTfq+Lzqt9xlWni2WtbNZ+KJD42rdKrO+h1cKZxJgcDa0/P7k0+Xlv5a9TEHDNgHdcyKtPED7RA6knq39EqZdAS4S4CR53uhgCf6Td8bcp3Ek8mx50etlduyYFFt1S+bYdip8qQ0Kjwr3JWSoNRW92V8cTwscFDSJXE6ksvAxdeU3PqZxHYKFTqSguyKCyZI0qmk/6AXp3p+hgzef9hGPKy702ywcXScgpkZnGoqT3sJaAyH0kIviG6061N0eM/aeK40TCWoUW8qtYR+iXT9azcAuxw9JIkBKyvFDkud8Fpn+nRWqD3YWndKRJc76w5NYwGBgF5/FauytdW+RsVeHbVkCQVizUoDyAiEKJBcwYh9Q+wa2DSGKTROjafKxAdVfKrUwNaEf9eCOaffTdr+Xb4Agta5fMCzyWqG4HTdrKKr6PkkJifk6zM6MxuIZnTMuYilk11w55c9OcVwdDb85ZWd6+Zw9Ijx4Ec2kAzFl9LqUq6xoizN3JxtviLCaX7HfL07/63UWdsdkNbrKLjKeZNOkKaV3tKT6gA4I645avK/iWVw5XHGlogrL1LnzDhBys62hslNlZigvP6fzva7KpvH3odw5DNmy9kvOj91/LTVPUvKOdymAoXyJm81t1bWQECyVMfwX1DmMBe9DjhVBDYCSd01m/eUmlmfRNXdm6EokEmQlIeQ8o8C80F0HEB66DoNGPxjTMaAsLGfeke1CmPeVwRfJkB3or/OziPIc5mpG6T2oVC+/SOGHA1QPFgK4jSooeD7x+Ycclsfa/pnIwgC24CWGm3Nf8J7hWiTNdOOIA07h63Tf05nrjdnOO5uI0oSkRhIz/zNlPvNYx8nM9Zo/ZQXBazJzoRVN+C/66mJpbQN4RtSPh76lY/XUV+s3uYLqvuqZDODUWoKJ0S+Zp6EE+Ocku6JgiWwW9+tiGlkjEMKzw0DimItu/07HnP9gnLmLtnXRG9ANeHapWqIF8ROk9jVOgi9MPFlKAn3Ky9rLQcFLqYFJQux6Z+LUzxidE+Ted4hKbH0sfFfR2xGpfTgFNS9+VnRbOavUqj97sTn8qeDXVtxTFQjnWXgZv9RiFEBIempXjDfQ3F4x8YJw7L5Jt48ysDD/X3+Y3+PqTSZJo9GhGGWr0FgoM8ogwdaURJSkI/zlaV9rIdQOa8HG4q4Ro8iNACASKies65JGaw2t/DtOsDYM/rqSEqaxEoSys6MS/OeyulFI9dxTvKxbwgdHrGUXVtvLuQ5wAg6D9qA8Z9lhFEsMm3S0SEtQWZzKmGAE="
+   },
+   {
+    "type": "text",
+    "text": "Yes, in the sense that it accepts any 1-D array of historical portfolio returns, so an intraday return series can be supplied as `returns`, as fractions rather than percentages. The function has no frequency or time-horizon input and no intraday-specific option. The VaR is the empirical loss quantile at `confidence_level` (default 0.99, range 0.90 to 0.9999), and the result reflects the interval of the returns you pass in. It also gives CVaR, the average loss beyond that quantile. Inputs are `returns` and `portfolio_value` (current value in base currency), plus the optional `confidence_level`."
+   }
+  ]
+ }
+]

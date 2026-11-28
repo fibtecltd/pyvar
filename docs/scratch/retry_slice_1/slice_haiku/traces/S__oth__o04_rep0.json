@@ -1,0 +1,43 @@
+[
+ {
+  "role": "user",
+  "content": "<question>Which function gives me expected shortfall?</question>"
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "tool_use",
+    "id": "toolu_01XwKjrj9CHU8ZNNhCXN5XLW",
+    "name": "search_functions",
+    "input": {
+     "query": "expected shortfall"
+    }
+   }
+  ]
+ },
+ {
+  "role": "user",
+  "content": [
+   {
+    "type": "tool_result",
+    "tool_use_id": "toolu_01XwKjrj9CHU8ZNNhCXN5XLW",
+    "content": "{\"results\":[{\"name\":\"frtb_ima_expected_shortfall\",\"display_name\":\"FRTB IMA Expected Shortfall\",\"domain\":\"Market Risk\",\"summary\":\"FRTB IMA Expected Shortfall (the regulatory ES at 97.5%).\"},{\"name\":\"historical_expected_shortfall\",\"display_name\":\"Historical Expected Shortfall\",\"domain\":\"Market Risk\",\"summary\":\"Non-parametric historical Expected Shortfall.\"},{\"name\":\"monte_carlo_expected_shortfall\",\"display_name\":\"Monte Carlo Expected Shortfall\",\"domain\":\"Market Risk\",\"summary\":\"Monte Carlo Expected Shortfall.\"},{\"name\":\"stressed_expected_shortfall\",\"display_name\":\"Stressed Expected Shortfall\",\"domain\":\"Market Risk\",\"summary\":\"Stressed Expected Shortfall (FRTB IMA).\"},{\"name\":\"expected_shortfall_contribution\",\"display_name\":\"Expected Shortfall Contribution\",\"domain\":\"Market Risk\",\"summary\":\"Per-asset ES contribution by conditional expectation in the tail.\"}]}"
+   }
+  ]
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "CAQSjgYKEAgUGAI4AUIIdGhpbmtpbmcSDG0CEfjPu41l+K/NCBoM9magVlm3NjmIKuagIjDLr7eYicsKiMVCSJ8XFaesGZ8P+6atZ9FFFqz5VKLgEd6mknO4LAdyNuoPwGUtjoYqqwV13Yp9k2RCf3VPVDL8ePgpYjJu9E9nc2Z26SvYu07kEalynT4xRHL2pVYiElwOagqrENjqinMQOeiMm5l/QrNcGu9hDGepuzItpbSo1yvFk2y0I9Evp3Px92ZXEWxM1QrG8pO2jFYhDRZKer5nfrhcpQNCcU0MbGNnektULAw6YI/QuOEtbTzFRWZQNMhZyY4tJl9+Q0BB2LvjbO5B8FWId8sjEXSaWdZC7n9YTGMgbD9JI4nI38m2NMy4Xq1dpAdiO9G3Fs0kPtuKklVa6yedebw8AwoaajifwilBWiIyToeOhjDcOUGzvx7JVjyBx72XfW5e2JFxIw0hAwLblCCCH1+YiUUoT8ghS+c/XXfR4FK/RpvRsiLKom6kg11dqTqXNnNW5SoU+CUxSHOEzKd/fXiqAwGh1hxCjmHrplcxFFWq3cVxzZJVg5oIx5azxJVsFIf62pyKVoStl+UiHwA4oaFknEC3tVanisfHHHL7Mnx7Yj3JZReLGSru0G6VS3eeBPOTq+IeSbbYgt+zwjMOBAIQ5dWLgSsNnlTopRKSURKUsyvSon3rbvaNInmU3ZCeMMauy52rVriZ5VCMTb95cOA0cTxbm/Ao+L3TlfWHbYfGnpqjvsHCYEUccdWzwJFICxhEtVo0SQ13x6VkNCVtWtyrmkatcv5pU+6vfFR7QzHL9NNVBYlE5YYNE6j8fwSeIdAR4ZKj1/nizPyLhy3t3BOtLo8jVMS3KiQuntj6W4NHCmWD6olv3X30ZKJPI5OIvFputSh/+2w6zzLCytGZzM02IuBoPiyUJEpmetYeS8hXnVRfSR7l7FD39xHCAPMCGoUsOUovkg8mTH+1WPO+jEKfTsepbGHwvtjDu/017bPB8QizDpXdgwREAObulfqC/ALbbQRP2OdA9RgB"
+   },
+   {
+    "type": "text",
+    "text": "pyvar has several expected shortfall functions, all in the Market Risk domain:\n\n- **`historical_expected_shortfall`**: non-parametric historical Expected Shortfall.\n- **`monte_carlo_expected_shortfall`**: Monte Carlo Expected Shortfall.\n- **`frtb_ima_expected_shortfall`**: FRTB IMA Expected Shortfall, the regulatory ES at 97.5%.\n- **`stressed_expected_shortfall`**: stressed Expected Shortfall under FRTB IMA.\n- **`expected_shortfall_contribution`**: the per-asset ES contribution, based on the conditional expectation in the tail.\n\nIf you tell me whether you want a historical, simulated, regulatory or per-asset view, I can give you the details of the matching function."
+   }
+  ]
+ }
+]

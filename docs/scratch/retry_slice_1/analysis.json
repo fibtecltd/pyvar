@@ -1,0 +1,129 @@
+{
+  "cost_usd": 0.0437,
+  "groups": {
+    "absent": {
+      "false_retries": [],
+      "first_draft_claims": 0,
+      "first_draft_claims_guard": 0,
+      "flag_retries": 0,
+      "outcomes": {
+        "live": 15,
+        "live_after_retry": 5,
+        "static_grader": 2
+      },
+      "removed": 0,
+      "rows": 22,
+      "served": {
+        "live": 20,
+        "static": 2
+      },
+      "served_claims": [],
+      "served_claims_guard": [],
+      "static_ids": [
+        "S:abs:a01",
+        "S:abs:a16"
+      ],
+      "tries": {
+        "1": 15,
+        "2": 7
+      }
+    },
+    "absent_it": {
+      "false_retries": [],
+      "first_draft_claims": 0,
+      "first_draft_claims_guard": 0,
+      "flag_retries": 0,
+      "outcomes": {
+        "live": 17,
+        "live_after_retry": 5
+      },
+      "removed": 0,
+      "rows": 22,
+      "served": {
+        "live": 22
+      },
+      "served_claims": [
+        "S:it:a07",
+        "S:it:a13",
+        "S:it:a21"
+      ],
+      "served_claims_guard": [],
+      "static_ids": [],
+      "tries": {
+        "1": 17,
+        "2": 5
+      }
+    },
+    "other": {
+      "false_retries": [],
+      "first_draft_claims": 0,
+      "first_draft_claims_guard": 0,
+      "flag_retries": 0,
+      "outcomes": {
+        "live": 13,
+        "live_after_retry": 1
+      },
+      "removed": 0,
+      "rows": 14,
+      "served": {
+        "live": 14
+      },
+      "served_claims": [],
+      "served_claims_guard": [],
+      "static_ids": [],
+      "tries": {
+        "1": 13,
+        "2": 1
+      }
+    },
+    "present": {
+      "false_retries": [],
+      "first_draft_claims": 0,
+      "first_draft_claims_guard": 0,
+      "flag_retries": 0,
+      "outcomes": {
+        "live": 10
+      },
+      "removed": 0,
+      "rows": 10,
+      "served": {
+        "live": 10
+      },
+      "served_claims": [],
+      "served_claims_guard": [],
+      "static_ids": [],
+      "tries": {
+        "1": 10
+      }
+    }
+  },
+  "judged": {
+    "absent": {
+      "flagged": [
+        "S:abs:a06"
+      ],
+      "judged": 20
+    },
+    "absent_it": {
+      "flagged": [
+        "S:it:a01"
+      ],
+      "judged": 22
+    },
+    "other": {
+      "flagged": [
+        "S:oth:o14"
+      ],
+      "judged": 14
+    },
+    "present": {
+      "flagged": [],
+      "judged": 10
+    }
+  },
+  "latency_s": {
+    "p50": 2.95,
+    "p95": 5.65
+  },
+  "model_calls": 152
+}

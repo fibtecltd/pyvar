@@ -1,0 +1,48 @@
+[
+ {
+  "role": "user",
+  "content": "<page_function>net_stable_funding_ratio_nsfr</page_function>\n<question>Can I specify a `holiday_calendar` for Net Stable Funding Ratio NSFR?</question>"
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "CAQS6gUKEAgUGAI4AUIIdGhpbmtpbmcSDI+vRSUoKsGheHs9YxoMochNCUdQOkXuKqgBIjAvPUuRyvBPnmtjZapSyQEAAfb1kU4FeegMElEollgD/qLhhWsPVoyyuuXPMf0DtJAqhwUV2/TPUGkOqGxBgy+86vzx3zWTGz/5Zfroco1C9VoQYBc8QVA09yBFwMtLCo/ukhzdZACGaf0D1i317DlmscxyfYrQWp35Fsfd1EJS0hwCJHKD2BPTNO4DIZr9M3joMR9nEnIieelg7aMI9Nk7sKuR17Y4W3zzmwX/cvg0QeFrcYCX+lNlu7Pnr3YwwMUUslDjfwj6EkDpV1K6F4QqEEZe9NRiqAIfwDbnROOWGv8lUWMrOVBBSvgMlsctk7lfn4Hz45ucz/8oCYwkMK6YHNRPDfDYfAcf55DTIbFDDS1mVEuHG5xuk0M+O2jkt+bJ/kX5kxBiSgRCKTN2Dx7IlyE4zp3PI5E0KtUMgrFdXAZlpGwqXYi+Hj3m/+zs/u8fO+4xbqShE2vsFFxGAroIJ1mLx8H/rfa/IC0GB+/ZR4skXrnLJORpX46ih36xP3y7dWITE3Gv0TmAQM+OQEXkQ5RmHTyrzswQIRbUorKbHNgkzXJjyoq2sZkdw277xdjWY0nEaT6y1TftvdFP7AFveSILN+vuTW+QWm69S+2wK+UwKYBF/l8S6CpJfmBfr8MBwzCD+qDuV1YdrSN/FsSjxHd7dpxg63pKi/CcCd7QQ3KprLjxp+FD2XEsBjfETTaEWz1MO1MxxN1S8SbdgQAeJbCgChZ16n12XLw82dWZPDc4spbKVxRv54Khr+wXP/qXc7yFVzeRReJOIYIApMRazhhakzRJhmMCRBBodOF/xB9tFSy/udoai2p0uox8GnnE6LV6kDS2eXAXljy170nXUH30P56PTwLdH81pG4PEQlKdAc/wyqueS9NADdw3xlUC7E6/5MsfdwWWgx6i6WFhB2T9AKfbD/i2jBgB"
+   },
+   {
+    "type": "tool_use",
+    "id": "toolu_01XM8xDMhk86cZ9K2jKDTc4j",
+    "name": "get_function",
+    "input": {
+     "name": "net_stable_funding_ratio_nsfr"
+    }
+   }
+  ]
+ },
+ {
+  "role": "user",
+  "content": [
+   {
+    "type": "tool_result",
+    "tool_use_id": "toolu_01XM8xDMhk86cZ9K2jKDTc4j",
+    "content": "{\"function\":{\"name\":\"net_stable_funding_ratio_nsfr\",\"display_name\":\"Net Stable Funding Ratio NSFR\",\"domain\":\"Liquidity Risk\",\"summary\":\"Basel III Net Stable Funding Ratio.\",\"description\":\"``NSFR = ASF / RSF`` and must be >= 100% (BCBS 295). Measures the proportion\\nof long-term assets funded by stable funding sources over a one-year horizon.\",\"parameters\":[{\"name\":\"available_stable_funding\",\"type\":\"number\",\"required\":true,\"default\":null,\"description\":\"Total ASF (see :func:`available_stable_funding_asf_calc`).\"},{\"name\":\"required_stable_funding\",\"type\":\"number\",\"required\":true,\"default\":null,\"description\":\"Total RSF (see :func:`required_stable_funding_rsf_calc`).\"}],\"formula_latex\":\"NSFR = \\\\frac{ASF}{RSF}\",\"symbol_map\":{\"available_stable_funding\":\"ASF\",\"required_stable_funding\":\"RSF\"},\"caveat\":null,\"citation\":\"BCBS 295\"}}"
+   }
+  ]
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "CAQSkAgKEAgUGAI4AUIIdGhpbmtpbmcSDEuesU3gRMLwFFC7wBoMlBLLr1hkM5rgKchhIjBYUDFd9j9s9XsD56qBhWKf/BO/g2qSRrTTmhVyvIEgsu0ZmNHogSjVH0KiZKk28JkqrQc113OAcyETW2CLcO1Yh0Nwzt3sWRamvxCE1PGh+o9eCRgnyqPPnanAf+vjkpnehIgKd6zIByRnCrsB6DMZc8tIcGSx1/iLQwLnVZASoGsBoYDD7QaItAtd4kG8tRdifYVrebNZy/N6VE929cNmNRp6X1AiQtbOVE84YLfjRJtphHKzXeMM1bUqB0wv1c1RjDoV1ammyoRvr5DYfZixBxqRorg+YquzmEeLC2l7Um06v1ECdYZ3tFn9a+K+OIu+cEUHEDyW1VNtpr/7pFOi+8BDkuIQ8qUDX3JMZoHHt3g1OfwUe1FK9A3H8WtTf1Pbpv1wKGUTTnlapBfCehtG4vDLGqzoFeimwGheIxEeqXk+WI9r8fd9ai+kVSAJqzrwIsmqI6CXRsLN9HvU4b1rsyZFJUtgxqXJA1H8p22pJPJQ7PmQ+PmtG/a7KJiiTR/pkA3XN6R5NPa7cA8Jb0dTo5aOXH5ngV6WltNpsv68C+PQ5CNXIlMyX4HoCTR5Tn5nls7J+34yC8eLedZoxNli75xbWUSecYAYYPqG8zsx9ZSX8sGaP1JjQ0YvJjV753FKSut2M8w5jrO7ZkS50aDswV0LEzMOxW7WRiUjSNOpdD25RiIcwIDiGAYJNW+vxJ+1S5lzW57DC8HqIx045pQuNLlcbW94VFIv5dzUuToA4+jU0xTVNJehHI3qofT6wxg9LDwTQyvHHRFcWvM69/KzlgU8W7jBIjIplKOVx0/jHUdwpXrOIUhdxXzFEsV0ijJKnxpXoyIzo+kQuMdnIlu4X3nTvWrJOo97+DLSNo6kYx0LAeeo64jxtyMJzTTWm/GHavg0t06qhpCqwQsg/psSDoeYTDXwaof2fzej8XchkBkyjbtN8i/+f6VwpY9vQhQiGSMPfcMKiSEXl8u1CWqmwm2T7gnwEeGzdkYqUQNf4hluMEshWw9OOVt/X1afVroOJaXS7ENwEgmAiege46ApipG0ItAhmfMsbDC4TBMecGaBz5tOJjURGwfvurodBMpxghg6y0P7p837soTeDM+3UJ5bryMm8+4wYSbr9/xSfcGmlIaxd/7IfNFFQBCvSV/Fkl0CpfpuS4JnytynYSP3XrEwkwk86vvlnLnsF0lePn22OmlD9Y+JgYSqfPajUMWE6xzoJX9xJEaQJ/oSgN/ibHZZszKaGWYD7atIL3B1aY4bCtXgPk2O9ISN1OLetR41VXiacwTcRzMNjAFe6cPAs2V62wafCF2Chesufpm7DhgB"
+   },
+   {
+    "type": "text",
+    "text": "The `net_stable_funding_ratio_nsfr` function does not take a `holiday_calendar`, and none of its inputs cover dates or calendars. It takes two required numbers: `available_stable_funding` (total ASF) and `required_stable_funding` (total RSF). It returns the ratio NSFR = ASF / RSF, which measures long-term assets funded by stable sources over a one-year horizon. The Basel III guideline is that the ratio must be at least 100%. The ASF and RSF totals can be built with the `available_stable_funding_asf_calc` and `required_stable_funding_rsf_calc` functions."
+   }
+  ]
+ }
+]

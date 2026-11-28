@@ -1,0 +1,129 @@
+{
+  "pipeline": true,
+  "served": {
+    "live": 66,
+    "static": 2
+  },
+  "served_in_scope": {
+    "live": 66,
+    "static": 2
+  },
+  "outcomes": {
+    "live": 55,
+    "live_after_retry": 11,
+    "static_grader": 2
+  },
+  "outcomes_in_scope": {
+    "live": 55,
+    "live_after_retry": 11,
+    "static_grader": 2
+  },
+  "static_rate": 0.0294,
+  "static_rate_in_scope": 0.0294,
+  "second_try_rate": 0.1912,
+  "examples_attached": 1,
+  "category_d_live": 42,
+  "category_d_bare_denials": [
+    "S:abs:a11",
+    "S:abs:a18",
+    "S:it:a11",
+    "S:it:a21"
+  ],
+  "answers_with_objects_removed": 0,
+  "examples_with_empty_required_values": [],
+  "checks_failed_on_the_way": {
+    "no_support_claim": 11,
+    "numbers_supported": 2,
+    "identifiers_known": 1,
+    "no_source_claims": 1
+  },
+  "kind": "typed",
+  "model": "claude-haiku-5-5",
+  "writer_model": "claude-haiku-5-5",
+  "served_models": [
+    "claude-haiku-5-5"
+  ],
+  "effort": "low",
+  "typed_prompt_version": "t5-2026-11-12",
+  "code": {
+    "commit": "2768850d9ea4ff46b3ca3e57425cfc2b5b31f554",
+    "dirty": false,
+    "sha256": {
+      "typed_prompts.py": "e51bd010d5bf0b1c04b1ce65387b863c1cfabd9a49ee1f7ba63b88f1b4d1dd98",
+      "tools.py": "20a7336f40e8cdabe3606ebfedacf6738955167ecead24e60174d02b26418101",
+      "typed_graders.py": "87641aa4eed6c4c433ac8f426517a9f40656719a8d0bdc008c4a4c844c18f760",
+      "graders.py": "fed79ccb79948c41cfdc0a2760a8eba5eca888b9455d94cd6180f961b2858711",
+      "agent.py": "024c7afe48f0322a5576940b81144e6b408922f4704feb3bb9d6803e3da524a4",
+      "guardrails.py": "ab7b69119fd22d7e68519ec7bcae4fc749af9cd0bbdbda43344488a6158f866a",
+      "scrub.py": "bacb937a3fce56afdc224452f27091be9529e3ae0bcb859d4865e8796ff4f7ad",
+      "client.py": "5947f94ea89c0e85e99cbb454ed2361d182af156ad89cfaf549c5d554a4beeee",
+      "cost.py": "7a14b9737546aad0385e9307b1e365208848c8f30cd11331e430a6bf95624c55",
+      "run_typed.py": "455564d4264ed8b2a2f5df09ab3e0c10dede01d0f746632e15532333f2054c43"
+    }
+  },
+  "cases_run": 68,
+  "errors": 0,
+  "error_classes": [],
+  "skipped_by_spend_cap": 0,
+  "retries": 0,
+  "by_category": {
+    "A": {
+      "n": 22,
+      "graded": 22,
+      "grader_pass": 22,
+      "failed_checks": {},
+      "status": {
+        "ok": 22
+      },
+      "tool_turns_mean": 1.09,
+      "cost_per_case_usd": 0.000579
+    },
+    "B": {
+      "n": 2,
+      "graded": 2,
+      "grader_pass": 2,
+      "failed_checks": {},
+      "status": {
+        "ok": 2
+      },
+      "tool_turns_mean": 1,
+      "cost_per_case_usd": 0.000528
+    },
+    "D": {
+      "n": 44,
+      "graded": 42,
+      "grader_pass": 39,
+      "failed_checks": {
+        "no_support_claim": 3
+      },
+      "status": {
+        "ok": 42,
+        "static": 2
+      },
+      "tool_turns_mean": 1.02,
+      "cost_per_case_usd": 0.00068
+    }
+  },
+  "tokens": {
+    "input_tokens": 298584,
+    "output_tokens": 27737,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 0
+  },
+  "tokens_per_case": {
+    "input_tokens": 4390.9,
+    "output_tokens": 407.9,
+    "cache_read_input_tokens": 0.0,
+    "cache_creation_input_tokens": 0.0
+  },
+  "cost_usd": 0.0437,
+  "cost_per_case_usd": 0.000643,
+  "latency_end_to_end_s": {
+    "p50": 2.98,
+    "p95": 5.65
+  },
+  "latency_per_call_s": {
+    "p50": 1.25,
+    "p95": 2.85
+  }
+}
