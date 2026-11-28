@@ -6,3 +6,5 @@ runs/
 !typed_adversarial.jsonl
 # The frozen question set of the capability-claim guard (results 9.39) is hand-written source too.
 !capability_questions.jsonl
+# The frozen slice for the paid retry measurement (results 9.40) is hand-written source too.
+!capability_slice_cases.jsonl
