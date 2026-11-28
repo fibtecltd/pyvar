@@ -7,6 +7,20 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **The capability-claim guard is wired into the typed route (`feat(assistant)`)** — for a question shaped "Does X support Y?"
+  (or "Can I pass a `p` parameter to it?" on a function's own page) the answer may not assert a part of Y that the record never
+  states: results 9.36's `D:six:03` (Sharpe Ratio and intraday data) is the case it exists for. `assistant/capability_guard.py`
+  takes Y from the question, drops what the records already mention, and `guardrails._verdict` fails an answer that asserts the
+  rest as `no_support_claim`; its flag tells the model what to do, then the usual one retry and the static answer. The reference
+  is the records the model fetched plus the page function's and the named functions' entries; with no record it stands down.
+  Measured offline and free on the recorded answers of runs 4 to 6 (results 9.39): 0 failures in 847 live answers, the term
+  found in 22 of 22 varied and 30 of 30 templated capability questions, the real miss caught. A claim worded as an instruction
+  ("You should set ...") is a known gap. API image change: merging starts a pipeline run; no flag, the stops are the kill
+  switch and reverting. `tests/test_capability_guard.py` (83) and `tests/test_assistant_capability_wiring.py` (12), with
+  `scripts/assistant_eval/measure_capability_guard.py` and a frozen question set (`capability_questions.jsonl`).
+
 ## [0.4.0] — 2026-11-28
 
 ### Added
