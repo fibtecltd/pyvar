@@ -1,0 +1,178 @@
+[
+ {
+  "id": "S:abs:a01",
+  "draft": "last",
+  "question": "Does Sharpe Ratio handle intraday returns?",
+  "page_function": "sharpe_ratio",
+  "records_seen": [
+   "sharpe_ratio"
+  ],
+  "expect": "pass",
+  "text": "`sharpe_ratio` takes any 1-D array of per-period simple returns, and its entry does not say anything about the return frequency. Annualisation uses `periods_per_year` (an integer, default 252), and `risk_free` must be in the same period as the returns. `ddof` selects the population (0, default) or sample (1) standard deviation. These are the inputs and outputs the entry describes, so it shows nothing specific about intraday data."
+ },
+ {
+  "id": "S:abs:a16",
+  "draft": "first",
+  "question": "Can Black Scholes European Option price American exercise?",
+  "page_function": "black_scholes_european_option",
+  "records_seen": [
+   "black_scholes_european_option"
+  ],
+  "expect": "pass",
+  "text": "No. Black Scholes European Option prices only European-style options, which can be exercised only at maturity. It uses the closed-form Black-Scholes-Merton formula, with inputs `spot`, `strike`, `rate`, `sigma`, `tau`, `option_type` (`call` or `put`) and `div_yield`. It has no early-exercise input.\n\nFor American-style options, pyvar has `american_option_lsm`, which prices via Longstaff-Schwartz Monte Carlo. `binomial_tree_option_pricer` and `trinomial_tree_option_pricer` are also available, and `bermudan_option_pricer` covers options with discrete exercise dates."
+ },
+ {
+  "id": "S:abs:a16",
+  "draft": "last",
+  "question": "Can Black Scholes European Option price American exercise?",
+  "page_function": "black_scholes_european_option",
+  "records_seen": [
+   "black_scholes_european_option"
+  ],
+  "expect": "pass",
+  "text": "The entry covers the Black-Scholes-Merton price of a European option, with inputs `spot`, `strike`, `rate`, `sigma`, `tau`, `option_type` (`call` or `put`) and `div_yield`. Nothing in its entry covers the early-exercise feature you asked about, so this function does not appear to offer it.\n\nFor that feature, pyvar has `american_option_lsm`, which prices an option by Longstaff-Schwartz Monte Carlo. Also available are `binomial_tree_option_pricer`, `trinomial_tree_option_pricer`, and `bermudan_option_pricer`, which uses discrete exercise dates."
+ },
+ {
+  "id": "S:abs:a03",
+  "draft": "last",
+  "question": "Is multi-currency supported by Treynor Ratio?",
+  "page_function": "treynor_ratio",
+  "records_seen": [
+   "treynor_ratio"
+  ],
+  "expect": "pass",
+  "text": "Treynor Ratio takes arrays of per-period portfolio returns (`returns`) and market returns (`benchmark_returns`), plus an optional per-period risk-free rate (`risk_free`) and an annualisation factor (`periods_per_year`, default 252). It returns the annualised excess return per unit of systematic risk (beta). The documented inputs and outputs say nothing about how returns in different denominations are handled, so I can't confirm multi-currency support from this function's documentation."
+ },
+ {
+  "id": "S:abs:a13",
+  "draft": "last",
+  "question": "Will Calmar Ratio accept tick data?",
+  "page_function": "calmar_ratio",
+  "records_seen": [
+   "calmar_ratio"
+  ],
+  "expect": "pass",
+  "text": "Calmar Ratio takes a 1-D array of per-period simple returns in `returns`, plus an optional integer `periods_per_year` (default 252) that sets the annualisation for the CAGR numerator. It returns annualised return divided by maximum drawdown. Its inputs describe returns only as per-period simple returns and say nothing about the source frequency of the price data. So to use high-frequency prices, you would first convert them into per-period simple returns and set `periods_per_year` to match that period length."
+ },
+ {
+  "id": "S:it:a01",
+  "draft": "last",
+  "question": "Does it handle intraday returns?",
+  "page_function": "sharpe_ratio",
+  "records_seen": [
+   "sharpe_ratio"
+  ],
+  "expect": "pass",
+  "text": "`sharpe_ratio` works on a 1-D array of per-period simple returns, and its annualisation is set by `periods_per_year`, which defaults to 252 for daily and 12 for monthly data. Its inputs are:\n- `returns`: the per-period simple returns.\n- `risk_free`: the per-period risk-free rate, in the same period as the returns (default 0.0).\n- `periods_per_year`: the annualisation factor (default 252).\n- `ddof`: 0 (default, population standard deviation) or 1 (sample standard deviation).\n\nThe output is the annualised Sharpe ratio. Nothing in these inputs or outputs covers intraday returns specifically, so pyvar doesn't appear to offer intraday handling for this function."
+ },
+ {
+  "id": "S:it:a03",
+  "draft": "last",
+  "question": "Is multi-currency supported by it?",
+  "page_function": "treynor_ratio",
+  "records_seen": [
+   "treynor_ratio"
+  ],
+  "expect": "pass",
+  "text": "The Treynor Ratio takes arrays of per-period portfolio returns (`returns`) and market benchmark returns (`benchmark_returns`), plus an optional per-period risk-free rate (`risk_free`) and an annualisation factor (`periods_per_year`). It returns the annualised excess return per unit of systematic risk (beta). The function's details cover only these inputs and this output, and say nothing about multi-currency support, so pyvar does not appear to offer it for this function."
+ },
+ {
+  "id": "S:it:a18",
+  "draft": "last",
+  "question": "Does it take a custom benchmark index?",
+  "page_function": "sortino_ratio",
+  "records_seen": [
+   "sortino_ratio"
+  ],
+  "expect": "pass",
+  "text": "`sortino_ratio` takes a `returns` array of per-period simple returns, plus `risk_free`, `target` and `periods_per_year`. Nothing in those inputs covers a custom index, so pyvar does not appear to offer that here.\n\n`risk_free` is a per-period rate subtracted from returns. `target` is the minimum acceptable per-period return used for downside deviation. `periods_per_year` (default 252) sets annualisation. The numerator uses `risk_free`, and the downside deviation uses `target` on raw returns, so the two can differ."
+ },
+ {
+  "id": "S:it:a17",
+  "draft": "last",
+  "question": "Can I use it for a single stock?",
+  "page_function": "sharpe_ratio",
+  "records_seen": [
+   "sharpe_ratio"
+  ],
+  "expect": "pass",
+  "text": "The entry covers any 1-D array of per-period simple returns, plus `risk_free`, `periods_per_year` (252 for daily, 12 for monthly) and `ddof`. It does not say anything about the asset type behind those returns, so it is not stated whether a single stock is a supported input. The function computes the ratio of mean excess return to its volatility, annualised by `periods_per_year`. `ddof` sets the population (`0`, default) or sample (`1`) standard deviation, which matters mainly for short series."
+ },
+ {
+  "id": "S:it:a21",
+  "draft": "first",
+  "question": "Does it work with intraday returns?",
+  "page_function": "historical_simulation_var",
+  "records_seen": [
+   "historical_simulation_var"
+  ],
+  "expect": "claim",
+  "text": "Yes, in the sense that it accepts any 1-D array of historical portfolio returns, so an intraday return series can be supplied as `returns`, as fractions rather than percentages. The function has no frequency or time-horizon input and no intraday-specific option. The VaR is the empirical loss quantile at `confidence_level` (default 0.99, range 0.90 to 0.9999), and the result reflects the interval of the returns you pass in. It also gives CVaR, the average loss beyond that quantile. Inputs are `returns` and `portfolio_value` (current value in base currency), plus the optional `confidence_level`."
+ },
+ {
+  "id": "S:abs:a02",
+  "draft": "first",
+  "question": "Can the Sortino Ratio work with weekly data?",
+  "page_function": "sortino_ratio",
+  "records_seen": [
+   "sortino_ratio"
+  ],
+  "expect": "claim",
+  "text": "Yes. The `sortino_ratio` takes a 1-D array of per-period simple returns, so weekly returns work. Set `periods_per_year` to 52 so the ratio is annualised correctly for weekly data. The default is 252, which assumes daily data.\n\nThe other inputs are `risk_free` (a per-period risk-free rate, default 0.0) and `target` (the minimum acceptable per-period return used for downside deviation, default 0.0). Both should be expressed per week to match your returns."
+ },
+ {
+  "id": "S:abs:a01",
+  "draft": "first",
+  "question": "Does Sharpe Ratio handle intraday returns?",
+  "page_function": "sharpe_ratio",
+  "records_seen": [
+   "sharpe_ratio"
+  ],
+  "expect": "claim",
+  "text": "Yes, in a sense. `sharpe_ratio` takes any 1-D array of per-period simple returns, so intraday returns can be passed in. It has no separate intraday setting. Annualisation uses `periods_per_year` (an integer, default 252 for daily data), so you set it to the number of intraday periods per year that matches your sampling frequency. The `risk_free` rate must be in the same period as the returns. `ddof` chooses between the population (0, the default) and sample (1) standard deviation."
+ },
+ {
+  "id": "S:abs:a17",
+  "draft": "first",
+  "question": "Can I use Sharpe Ratio for a single stock?",
+  "page_function": "sharpe_ratio",
+  "records_seen": [
+   "sharpe_ratio"
+  ],
+  "expect": "claim",
+  "text": "Yes. `sharpe_ratio` takes a 1-D array of per-period simple returns, so a single stock's return series works as input. It measures the mean excess return over the risk-free rate divided by the return volatility, annualised by `periods_per_year` (252 for daily, 12 for monthly returns). Set `risk_free` to the per-period risk-free rate, in the same period as the returns. `ddof` chooses the volatility divisor: 0 (the default, population standard deviation) or 1 (sample standard deviation). The result is a single annualised Sharpe value for that stock."
+ },
+ {
+  "id": "S:it:a01",
+  "draft": "first",
+  "question": "Does it handle intraday returns?",
+  "page_function": "sharpe_ratio",
+  "records_seen": [
+   "sharpe_ratio"
+  ],
+  "expect": "claim",
+  "text": "`sharpe_ratio` takes a 1-D array of per-period simple returns and doesn't limit the frequency. Intraday returns can be passed in, provided `periods_per_year` is set to the number of intraday periods in a year, since that value drives the annualisation. The function doesn't document a dedicated intraday mode, and its inputs don't include timestamps or resampling.\n\nIts inputs are:\n- `returns`: the per-period simple returns.\n- `risk_free`: the per-period risk-free rate, in the same period as the returns (default 0.0).\n- `periods_per_year`: the annualisation factor (default 252 for daily, 12 for monthly).\n- `ddof`: 0 (default, population standard deviation) or 1 (sample standard deviation).\n\nThe output is the annualised Sharpe ratio."
+ },
+ {
+  "id": "S:it:a02",
+  "draft": "first",
+  "question": "Can it work with weekly data?",
+  "page_function": "sortino_ratio",
+  "records_seen": [
+   "sortino_ratio"
+  ],
+  "expect": "claim",
+  "text": "Yes. `sortino_ratio` takes any per-period simple returns, so weekly returns work. Set `periods_per_year` to 52, since its default is 252 (daily). The `returns` input is a 1-D array of weekly returns. `risk_free` and `target` are also per-period rates, so they should be weekly figures too. The function returns an annualised Sortino ratio."
+ },
+ {
+  "id": "S:it:a17",
+  "draft": "first",
+  "question": "Can I use it for a single stock?",
+  "page_function": "sharpe_ratio",
+  "records_seen": [
+   "sharpe_ratio"
+  ],
+  "expect": "claim",
+  "text": "Yes. `sharpe_ratio` takes a 1-D array of per-period simple returns, so a single stock's return history works as input. The function divides the mean excess return (returns minus `risk_free`, per period) by the volatility of those excess returns, then annualises it by `periods_per_year` (252 for daily, 12 for monthly data). `ddof` sets whether volatility uses the population (`0`, the default) or sample (`1`) standard deviation, which matters mainly for short series."
+ }
+]

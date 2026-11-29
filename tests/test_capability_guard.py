@@ -490,3 +490,125 @@ def test_only_the_guardrail_imports_the_guard() -> None:
                 offenders.append(str(path.relative_to(REPO)))
     assert offenders == ["assistant/guardrails.py"]
     assert "capability_guard" not in (REPO / "main.py").read_text(encoding="utf-8")
+
+
+# ------------------------------------------------------------------------- v5: the three classes of results 9.40
+# Each class was found by reading the first live-pipeline run (68 questions, results 9.40): two correct second drafts
+# failed again and ended as static text, and one claim passed. The sentences below are the smallest forms of each.
+
+INTRADAY = "Does Sharpe Ratio handle intraday returns?"
+EXERCISE = "Can Black Scholes European Option price American exercise?"
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "These are the inputs the entry describes, so it shows nothing specific about intraday data.",
+        "It says nothing specific about intraday data.",
+        "Nothing specific in the entry covers intraday data.",
+        "The entry has nothing more about intraday data.",
+    ],
+)
+def test_nothing_specific_about_the_term_is_the_entrys_silence(sentence: str) -> None:
+    assert claims_for(INTRADAY, sentence, "sharpe_ratio") == []
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "Nothing stops you passing intraday returns.",
+        "Nothing specific stops you passing intraday returns.",
+        "Specific intraday returns can be passed in.",
+    ],
+)
+def test_the_qualified_nothing_does_not_excuse_a_claim(sentence: str) -> None:
+    # "nothing" must be followed by in / among / within / about / on / regarding / concerning: "nothing stops you" is
+    # a claim that it works.
+    assert claims_for(INTRADAY, sentence, "sharpe_ratio") == ["intraday"]
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "Also available is `bermudan_option_pricer`, which uses discrete exercise dates.",
+        "For American-style options, pyvar has `american_option_lsm`, which prices via Longstaff-Schwartz.",
+        "Also available are `binomial_tree_option_pricer` and `bermudan_option_pricer`, with discrete exercise dates.",
+    ],
+)
+def test_a_sentence_about_another_function_is_not_a_claim_about_this_one(sentence: str) -> None:
+    assert claims_for(EXERCISE, sentence, "black_scholes_european_option") == []
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "Black Scholes European Option prices American exercise too, like `american_option_lsm`.",
+        "It prices American exercise, and `american_option_lsm` does too.",
+        "`american_option_lsm` prices American exercise by Monte Carlo and it takes more inputs.",
+        "`black_scholes_european_option` prices American exercise, as `american_option_lsm` does.",
+    ],
+)
+def test_naming_another_function_does_not_excuse_a_sentence_about_this_one(sentence: str) -> None:
+    # The redirect exemption needs a sentence that names another function and neither the functions the visitor
+    # means nor "it": a sentence that does either is read as before.
+    assert claims_for(EXERCISE, sentence, "black_scholes_european_option"), sentence
+
+
+def test_the_functions_the_visitor_means_are_the_page_function_and_those_the_question_names() -> (
+    None
+):
+    # On the page of `black_scholes_european_option` the visitor writes "it": the page function is "own" although
+    # the question names nothing, so a sentence naming it is read, and one naming only `american_option_lsm` is not.
+    question = "Does it price American exercise?"
+    page = "black_scholes_european_option"
+    reference = [BY_NAME[page]]
+    display = {e["name"]: e["display_name"] for e in CATALOGUE}
+    own_claim = (
+        "Black Scholes European Option prices American exercise, with `american_option_lsm`."
+    )
+    other = "`american_option_lsm` prices American exercise by Monte Carlo."
+    assert cg.check_typed_answer(question, own_claim, display, [], BY_NAME, page)[1]
+    assert not cg.check_typed_answer(question, other, display, reference, BY_NAME, page)[1]
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "Yes, in the sense that it accepts any 1-D array, so an intraday return series can be supplied as `returns`, "
+        "as fractions rather than percentages.",
+        "It takes intraday returns rather than weekly ones.",
+        "Unlike daily data, it supports intraday returns.",
+        "Intraday returns work, instead of needing a resample, and it handles them as it does daily ones.",
+    ],
+)
+def test_a_contrast_after_or_beside_the_term_does_not_negate_it(sentence: str) -> None:
+    assert claims_for(INTRADAY, sentence, "sharpe_ratio") == ["intraday"], sentence
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "It takes one series of per-period returns rather than intraday bars.",
+        "It takes a single snapshot instead of intraday bars.",
+        "Unlike intraday bars, it takes one series of per-period returns.",
+        "It takes daily returns, as opposed to intraday ones.",
+    ],
+)
+def test_a_contrast_that_governs_the_term_still_negates_it(sentence: str) -> None:
+    assert claims_for(INTRADAY, sentence, "sharpe_ratio") == [], sentence
+
+
+def test_the_recorded_drafts_of_the_retry_slice() -> None:
+    # The 16 drafts of results 9.40 that decided the three classes, replayed through the production check: the two
+    # correct second drafts and the correct first draft pass, the claim that passed is caught, and the claims the
+    # guard already caught stay caught. The texts are the model's, recorded by run_typed.py; the records are the ones
+    # it fetched.
+    display = {e["name"]: e["display_name"] for e in CATALOGUE}
+    drafts = json.loads((REPO / "tests" / "assistant_retry_slice_drafts.json").read_text())
+    assert len(drafts) == 16
+    for item in drafts:
+        fetched = [tools.trim_record(BY_NAME[n]) for n in item["records_seen"]]
+        claims = cg.check_typed_answer(
+            item["question"], item["text"], display, fetched, BY_NAME, item["page_function"]
+        )[1]
+        assert bool(claims) is (item["expect"] == "claim"), (item["id"], item["draft"], claims)

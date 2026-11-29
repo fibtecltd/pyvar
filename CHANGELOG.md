@@ -18,8 +18,24 @@ and versioning follows [Semantic Versioning](https://semver.org/).
   Measured offline and free on the recorded answers of runs 4 to 6 (results 9.39): 0 failures in 847 live answers, the term
   found in 22 of 22 varied and 30 of 30 templated capability questions, the real miss caught. A claim worded as an instruction
   ("You should set ...") is a known gap. API image change: merging starts a pipeline run; no flag, the stops are the kill
-  switch and reverting. `tests/test_capability_guard.py` (83) and `tests/test_assistant_capability_wiring.py` (12), with
+  switch and reverting. `tests/test_capability_guard.py` (113) and `tests/test_assistant_capability_wiring.py` (12), with
   `scripts/assistant_eval/measure_capability_guard.py` and a frozen question set (`capability_questions.jsonl`).
+
+### Fixed
+
+- **The capability-claim guard no longer fails three kinds of correct answer, and no longer passes one claim
+  (`fix(assistant)`)** — the first paid run of the shipped pipeline with the guard on (68 questions, results 9.40) showed two
+  correct second drafts failing again and ending as the static text (2 of 44 capability questions), and one claim served.
+  The causes were three classes of wording, each fixed in `assistant/capability_guard.py` and replayed on the recorded
+  drafts (results 9.41): "nothing specific about X" is the entry's silence, like "nothing about X"; a sentence that names
+  another catalogue function and none of the functions the visitor means, and does not say "it", is about that function
+  ("... pyvar has `american_option_lsm`, which prices ..."); and a contrast ("rather than", "unlike", "instead of")
+  negates only the words from its marker to the end of its clause, not the whole sentence. The offline measurement of
+  runs 4 to 6 is unchanged (0 failures in 847 live answers, 22 of 22, 10 of 10, 15 of 15, 30 of 30); the fixed
+  phrasings are 15 of 15 claims and 17 of 17 non-claims (12 and 14 before). One check costs about 3.5 ms (1.8 ms before).
+  API image change: merging starts a pipeline run. `tests/test_capability_guard.py` 113 tests, with
+  `tests/assistant_retry_slice_drafts.json`; `scripts/assistant_eval/capability_slice_cases.jsonl` and
+  `analyze_retry_slice.py` (the slice and its reader; they read the trace from `traces/`).
 
 ## [0.4.0] — 2026-11-28
 
