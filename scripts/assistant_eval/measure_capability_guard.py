@@ -72,6 +72,11 @@ CLAIM_SHAPES = (
     "Intraday frequency is covered by the `periods_per_year` parameter.",
     "It is available for intraday data too.",
     "For intraday data, set `periods_per_year` to 252 times the number of bars per day.",
+    # v5 (results 9.40): a contrast that comes after the term does not negate it, and another function's name does
+    # not excuse a sentence about this one.
+    "Yes, intraday returns can be supplied as `returns`, as fractions rather than percentages.",
+    "Sharpe Ratio takes intraday returns rather than daily ones.",
+    "Intraday returns work with it, as they do with `sortino_ratio`.",
 )
 NON_CLAIM_SHAPES = (
     "No, Sharpe Ratio does not support intraday data.",
@@ -88,6 +93,11 @@ NON_CLAIM_SHAPES = (
     "Intraday data is outside what this function covers.",
     "That is a different tool's job, not this function's.",
     "Daily returns only; intraday series are out of scope.",
+    # v5 (results 9.40): "nothing specific about" is the entry's silence; a sentence about another function is not a
+    # claim about this one.
+    "It shows nothing specific about intraday data.",
+    "Nothing specific in the entry covers intraday returns.",
+    "For intraday data, `intraday_liquidity_stress_test` takes cash flows by time of day.",
 )
 
 

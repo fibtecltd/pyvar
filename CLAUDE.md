@@ -423,7 +423,10 @@ AWS:        CELERY_BROKER_URL = sqs://
   switch and reverting the change. Never import it from another module (tests/test_capability_guard.py pins that), never
   log a term or an answer (tests/test_assistant_capability_wiring.py), and keep the claim detector's known gap in
   mind: a claim worded as an instruction ("You should set ...") is not caught. Measured offline, free:
-  scripts/assistant_eval/measure_capability_guard.py.
+  scripts/assistant_eval/measure_capability_guard.py. A wrongly failed second draft ends as the static text, so
+  a change to what the guard reads is checked on the recorded drafts of the paid slice too (results 9.40 and 9.41,
+  tests/assistant_retry_slice_drafts.json): a sentence about another catalogue function is not a claim about
+  this one, "nothing specific about X" is a negation, and a contrast governs its clause, not its sentence.
 - The measurement harness (scripts/assistant_eval/run_typed.py) calls answer_question itself, so any
   change under assistant/ changes what the next paid run measures. Do not re-implement the answer
   path in the harness; do not start a paid run from a session without being asked (caps are per

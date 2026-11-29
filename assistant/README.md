@@ -15,7 +15,7 @@ measured. Design and numbers: `docs/assistant-plan-implementation.md`, `docs/ass
 | `typed_prompts.py` | the typed system prompt (`t2-2026-11-12`, same words as the first typed run) and `build_typed_request` |
 | `typed_graders.py` | `grade_typed` with the stock-decline and quoting-refusal false positives fixed; wraps `graders.grade_typed`, which cannot change (the bank pins its hash) |
 | `agent.py` | `TypedAgent`: the tool loop for one visitor question (at most 4 tool turns, a dollar cap and a time cap, a `revise` that shows the model its failed checks); visitor text is escaped and only ever data |
-| `capability_guard.py` | The capability-claim guard (results 9.39): for "Does X support Y?" it fails an answer that asserts a part of Y the record never states. Pure; called from `guardrails._verdict` only |
+| `capability_guard.py` | The capability-claim guard (results 9.39): for "Does X support Y?" it fails an answer that asserts a part of Y the record never states (v5, results 9.41: a sentence about another function, "nothing specific about X" and a contrast's own clause are read as they should be). Pure; called from `guardrails._verdict` only |
 | `guardrails.py` | `answer_question`: scrub, agent, typed grade, one retry, then static text from the bank; returns an `Answer` (`source` live or static), never raises for a model problem, logs counts only |
 | `bank.py` | `python -m assistant.bank build\|check`: writes and checks the answer bank |
 | `cost.py`, `records.py`, `body_schema.py`, `scrub.py` | token prices and cost, `trim_record`, request-body checker, secret scrubber |

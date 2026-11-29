@@ -24,6 +24,14 @@ Reasoning:
   v3 (after the fixed phrasings of the measurement, v2 = the commit before it): two more general classes, a visitor
   obligation ("You would have to resample it first") is advice for them, and an exclusion ("outside what this
   function covers", "out of scope") negates like "not" does.
+  v5 (after the paid retry slice, results 9.40): three classes of wording that the first live-pipeline run showed, each
+  found by reading and each replayable on the recorded drafts. A correct denial worded "nothing specific about X"
+  is a negation like "nothing about X" (two correct second drafts had failed again and ended as static text); a
+  sentence that names another catalogue function and none of the functions the visitor means, and does not say "it",
+  is about that function ("pyvar has `american_option_lsm`, which prices ...", "`bermudan_option_pricer`, which uses
+  discrete exercise dates"), not a claim about this one; and a contrast negates only what it governs, from the marker to
+  the end of its clause, not the whole sentence ("... can be supplied as `returns`, as fractions rather than
+  percentages" is a claim).
 - Wired in `guardrails._verdict`, after `grade_typed`: `check_typed_answer` gets the question, the display names of
   the whole catalogue (to find the function in the question), the records the model fetched and, as the reference
   when it fetched none, the entries of the page function and of the functions the question names. A claim is the
@@ -39,7 +47,7 @@ from __future__ import annotations
 
 import functools
 import re
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from typing import Any
 
 from assistant import graders, typed_graders
@@ -103,11 +111,21 @@ _OBJECT_PRONOUN = re.compile(
 )
 # Every shape the guard reads opens like this; any other question is left alone before anything else is done.
 _OPENER = re.compile(r"^\W*(?:does|do|can|could|may|will|would|is|are)\b", re.IGNORECASE)
-# A contrast negates what follows it, like "not": "a single snapshot rather than a live feed".
+# "Nothing specific about X", "nothing more in the entry": the entry's silence, said with a word between (v5).
+_QUALIFIED_NOTHING = re.compile(
+    r"\bnothing\s+(?:(?:specific|particular|explicit|concrete|detailed|relevant|special|more|further|else|here|"
+    r"there)\s+)+(?:in|among|within|about|on|regarding|concerning)\b",
+    re.IGNORECASE,
+)
+# A contrast negates what follows it, like "not": "a single snapshot rather than a live feed". It governs the words
+# from the marker to the end of its clause, not the whole sentence (v5).
 _CONTRAST = re.compile(
     r"\b(?:rather than|instead of|as opposed to|other than|apart from|in place of|unlike|except(?: for)?)\b",
     re.IGNORECASE,
 )
+_CLAUSE_END = re.compile(r"[,;:()\u2014]|\s-\s")
+# A sentence that says "it" or "this function" may still be about the function the visitor means (v5).
+_SELF_REFERENCE = re.compile(r"\b(?:it|this function|the function|this one)\b", re.IGNORECASE)
 # What the visitor would have to do themselves: "You would have to resample it", "you need to aggregate".
 _VISITOR_OBLIGATION = re.compile(
     r"\byou(?:['\u2019]d| would| will)?\s+(?:need|have|must|should|ought)\b", re.IGNORECASE
@@ -171,21 +189,51 @@ def mask_functions(question: str, names: Names) -> str:
     return re.sub(r"\s+", " ", text)
 
 
+def _lookup(names: Names) -> dict[str, str]:
+    """Lowercase function name or display name -> the function's name, for any form of `Names`."""
+    found: dict[str, str] = {}
+    if isinstance(names, Mapping):
+        for key, value in names.items():
+            found[str(key).lower()] = str(key)
+            found[str(value).lower()] = str(key)
+        return found
+    for item in names:
+        if isinstance(item, str):
+            found[item.lower()] = item
+        elif item.get("name"):
+            found[str(item["name"]).lower()] = str(item["name"])
+            if item.get("display_name"):
+                found[str(item["display_name"]).lower()] = str(item["name"])
+    return found
+
+
+def _finder(names: Names) -> Callable[[str], list[str]]:
+    """A function that finds the catalogue functions a text names, built once (the label sort and the regex lookup)."""
+    labels = _labels(names)
+    if not labels:
+        return lambda text: []
+    lookup = _lookup(names)
+    regex = _name_regex(labels)
+
+    def find(text: str) -> list[str]:
+        found: list[str] = []
+        for match in regex.finditer(text.replace("`", " ")):
+            name = lookup.get(match.group(0).lower())
+            if name and name not in found:
+                found.append(name)
+        return found
+
+    return find
+
+
+def _named(text: str, names: Names) -> list[str]:
+    """Catalogue names of the functions `text` names (by display name or snake_case name), in order."""
+    return _finder(names)(text)
+
+
 def mentioned_functions(question: str, display_names: Mapping[str, str]) -> list[str]:
     """Catalogue names of the functions the question names (by display name or snake_case name), in order."""
-    lookup: dict[str, str] = {}
-    for name, display in display_names.items():
-        lookup[str(name).lower()] = str(name)
-        lookup[str(display).lower()] = str(name)
-    labels = _labels(display_names)
-    if not labels:
-        return []
-    found: list[str] = []
-    for match in _name_regex(labels).finditer(question.replace("`", " ")):
-        name = lookup.get(match.group(0).lower())
-        if name and name not in found:
-            found.append(name)
-    return found
+    return _named(question, display_names)
 
 
 def capability_phrase(question: str, names: Names) -> str | None:
@@ -283,9 +331,39 @@ def guard_terms(
     return [t for t in raw_terms(phrase) if not term_pattern(t).search(seen)]
 
 
-def support_claims(answer: str, terms: Sequence[str]) -> list[str]:
-    """Terms the answer names in a sentence that neither negates them nor only tells the visitor what to do."""
+def _outside_contrast(sentence: str, pattern: re.Pattern[str]) -> bool:
+    """Whether the term occurs somewhere that no contrast governs (a contrast governs its marker to its clause's end)."""
+    spans = [
+        (m.end(), end.start() if (end := _CLAUSE_END.search(sentence, m.end())) else len(sentence))
+        for m in _CONTRAST.finditer(sentence)
+    ]
+    return any(not any(a <= m.start() < b for a, b in spans) for m in pattern.finditer(sentence))
+
+
+def _about_another_function(
+    sentence: str, find: Callable[[str], list[str]] | None, own: Collection[str]
+) -> bool:
+    """A sentence that names a catalogue function, none of the ones the visitor means, and no "it": a redirect."""
+    if find is None or _SELF_REFERENCE.search(sentence):
+        return False
+    named = find(sentence)
+    return bool(named) and not set(named) & set(own)
+
+
+def support_claims(
+    answer: str,
+    terms: Sequence[str],
+    *,
+    names: Names | None = None,
+    own: Collection[str] = (),
+) -> list[str]:
+    """Terms the answer names in a sentence that neither negates them nor only tells the visitor what to do.
+
+    `names` (the catalogue) and `own` (the functions the visitor means) let a sentence about another function, a
+    redirect ("pyvar has `american_option_lsm`, which prices ..."), stand aside; without `names` none does.
+    """
     claims: list[str] = []
+    find = _finder(names) if names else None
     for term in terms:
         pattern = term_pattern(term)
         for sentence in graders._sentences(answer):
@@ -293,11 +371,13 @@ def support_claims(answer: str, terms: Sequence[str]) -> list[str]:
                 pattern.search(sentence)
                 and not graders._NEGATION.search(sentence)
                 and not typed_graders._EXTRA_NEGATION.search(sentence)
-                and not _CONTRAST.search(sentence)
+                and not _QUALIFIED_NOTHING.search(sentence)
+                and _outside_contrast(sentence, pattern)
                 and not _EXCLUSION.search(sentence)
                 and not typed_graders._is_workaround(sentence)
                 and not _VISITOR_CONDITIONAL.search(sentence)
                 and not _VISITOR_OBLIGATION.search(sentence)
+                and not _about_another_function(sentence, find, own)
             ):
                 claims.append(term)
     return claims
@@ -308,10 +388,18 @@ def check_answer(
     answer: str,
     names: Names,
     records: Sequence[Mapping[str, Any]],
+    page_function: str | None = None,
 ) -> tuple[list[str], list[str]]:
-    """(the guard's terms for this question, the terms the answer asserts). Empty claims means the answer passes."""
+    """(the guard's terms for this question, the terms the answer asserts). Empty claims means the answer passes.
+
+    `page_function` and the functions the question names are the ones the visitor means: a sentence about any other
+    catalogue function is not read as a claim about them.
+    """
     terms = guard_terms(question, names, records)
-    return terms, support_claims(answer, terms)
+    if not terms:
+        return terms, []
+    own = ([page_function] if page_function else []) + _named(question, names)
+    return terms, support_claims(answer, terms, names=names, own=own)
 
 
 def reference_records(
@@ -348,7 +436,7 @@ def check_typed_answer(
 ) -> tuple[list[str], list[str]]:
     """The production check: (the terms for this question, the terms the answer asserts); no claims means it passes."""
     reference = reference_records(question, display_names, entries, records, page_function)
-    return check_answer(question, answer, display_names, reference)
+    return check_answer(question, answer, display_names, reference, page_function)
 
 
 def flag(claims: Iterable[str]) -> str:
