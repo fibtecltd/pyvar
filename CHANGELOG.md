@@ -7,6 +7,8 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.5.0] — 2026-11-30
+
 ### Added
 
 - **The capability-claim guard is wired into the typed route (`feat(assistant)`)** — for a question shaped "Does X support Y?"
