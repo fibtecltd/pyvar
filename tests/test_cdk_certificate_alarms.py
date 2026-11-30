@@ -5,19 +5,18 @@ Reasoning:
   nothing watched for a renewal that had failed. An alarm that is built wrongly, sends to the wrong region's topic or is
   silently dropped by a refactor looks exactly like a working one until the day a certificate expires, so the contracts are
   pinned here as tests/test_cdk_assistant_infra.py and tests/test_cdk_trial_lane.py pin theirs: the CDK source is READ
-  (with `ast` and regular expressions), so aws-cdk-lib is not needed for these. One more test builds the alarm with
-  aws-cdk-lib when it is installed and checks the CloudFormation properties.
+  (with `ast` and regular expressions), never run. No test may import aws-cdk-lib (tests/test_no_cdk_import_in_tests.py):
+  a first version of this file synthesized the alarm and the pipeline's Synth build was killed (exit 137, 2026-11-30).
 - The synthesized templates of dev and prod were compared before and after by hand when this was written (the PR
-  description): four added alarms (the ALB and CloudFront alarm of each environment) and nothing else.
+  description): four added alarms (the ALB and CloudFront alarm of each environment) and nothing else. The real synth is
+  the CI job "CDK synth check" and the pipeline's own `cdk synth`.
 """
 
 from __future__ import annotations
 
 import ast
-import importlib.util
 import re
 from pathlib import Path
-from types import ModuleType
 
 import pytest
 
@@ -140,55 +139,3 @@ def test_the_runbook_names_the_alarms_the_threshold_and_the_manual_dns() -> None
         "without subscribers",
     ):
         assert needle in DOC, needle
-
-
-# ------------------------------------------------------------------------------------------------------- synthesized
-
-
-def helper_module() -> ModuleType:
-    spec = importlib.util.spec_from_file_location("certificate_alarm_under_test", HELPER)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-def test_the_synthesized_alarm_watches_the_certificate_and_sends_to_the_topic() -> None:
-    pytest.importorskip("aws_cdk")
-    import aws_cdk as cdk
-    from aws_cdk import assertions
-    from aws_cdk import aws_certificatemanager as acm
-    from aws_cdk import aws_sns as sns
-
-    module = helper_module()
-    arn = "arn:aws:acm:us-east-1:111111111111:certificate/00000000-0000-0000-0000-000000000000"
-    app = cdk.App()
-    stack = cdk.Stack(app, "Probe", env=cdk.Environment(account="111111111111", region="us-east-1"))
-    topic = sns.Topic(stack, "Topic")
-    certificate = acm.Certificate.from_certificate_arn(stack, "Certificate", arn)
-    module.add_certificate_expiry_alarm(
-        stack,
-        "Alarm",
-        certificate=certificate,
-        alarm_name="pyvar-test-certificate-expiry",
-        topic=topic,
-        which="a test",
-    )
-    template = assertions.Template.from_stack(stack)
-    template.resource_count_is("AWS::CloudWatch::Alarm", 1)
-    template.has_resource_properties(
-        "AWS::CloudWatch::Alarm",
-        {
-            "AlarmName": "pyvar-test-certificate-expiry",
-            "Namespace": "AWS/CertificateManager",
-            "MetricName": "DaysToExpiry",
-            "Dimensions": [{"Name": "CertificateArn", "Value": arn}],
-            "Statistic": "Minimum",
-            "Period": 86400,
-            "Threshold": 30,
-            "ComparisonOperator": "LessThanThreshold",
-            "EvaluationPeriods": 1,
-            "TreatMissingData": "notBreaching",
-            "AlarmActions": [{"Ref": assertions.Match.string_like_regexp("^Topic")}],
-        },
-    )

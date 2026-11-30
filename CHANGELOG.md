@@ -36,6 +36,13 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **The pipeline's Synth build no longer runs out of memory (`fix(tests)`)** — the merge of #472 failed the Synth step of
+  `pyvar-dev-pipeline` with exit status 137 (killed). Cause: the alarm's first test synthesized a stack with aws-cdk-lib, which
+  runs a Node process and added about 450 MB to a pytest run that already peaks at about 2.3 GB in a CodeBuild SMALL project
+  (3 GB); GitHub's runners have 16 GB and did not show it. The test is removed (the CDK tests read the source, as before) and
+  `tests/test_no_cdk_import_in_tests.py` fails any test that imports `aws_cdk` or `constructs`; `CLAUDE.md` section 5 rule 5.
+  The suite's headroom in that project is about 0.7 GB: raising the Synth compute size is the lasting fix and is the
+  owner's call.
 - **The capability-claim guard no longer fails three kinds of correct answer, and no longer passes one claim
   (`fix(assistant)`)** — the first paid run of the shipped pipeline with the guard on (68 questions, results 9.40) showed two
   correct second drafts failing again and ending as the static text (2 of 44 capability questions), and one claim served.
