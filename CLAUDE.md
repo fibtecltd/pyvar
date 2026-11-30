@@ -525,6 +525,13 @@ RULE 3: Never use real AWS services in tests.
 
 RULE 4: Coverage target is 80% minimum before any release.
   Run: pytest --cov=. --cov-report=term-missing
+
+RULE 5: No test imports aws-cdk-lib (or constructs). The pipeline runs the whole suite in one pytest process
+  (`--cov=.`) in a CodeBuild SMALL project (3 GB). The suite peaks at about 2.3 GB; loading aws-cdk-lib (a Node
+  process through jsii) adds about 450 MB and killed the Synth build of #472's merge (exit 137, 2026-11-30). CDK
+  tests READ the stack source (ast, regular expressions); CI's "CDK synth check" and the pipeline's `cdk synth`
+  do the real synthesis. tests/test_no_cdk_import_in_tests.py pins it. Raise the Synth compute size before
+  adding anything that needs more memory.
 ```
 
 ## 5a. Mandatory coding rules — enforced by pre-commit hooks
