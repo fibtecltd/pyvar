@@ -52,6 +52,7 @@ from aws_cdk import aws_ses as ses
 from aws_cdk import aws_sns as sns
 from aws_cdk import aws_sqs as sqs
 from constructs import Construct
+from stacks.certificate_alarm import add_certificate_expiry_alarm
 from stacks.data_stack import DataStack
 from stacks.network_stack import SecurityGroups
 
@@ -979,6 +980,18 @@ class ApiStack(Stack):
                 evaluation_periods=1,
                 treat_missing_data=cloudwatch.TreatMissingData.NOT_BREACHING,
             ).add_alarm_action(cw_actions.SnsAction(alerts_topic))
+
+        # The ALB certificate renews itself while the DNS validation CNAMEs stay in Aruba's zone; this alarm says
+        # when it has not (docs/runbook-acm-certificates.md). Here and not in alerts_stack.py for the reason given
+        # above: this stack reaches an environment by a merge.
+        add_certificate_expiry_alarm(
+            self,
+            "AlbCertificateExpiryAlarm",
+            certificate=alb_certificate,
+            alarm_name=f"pyvar-{cfg.env_name}-alb-certificate-expiry",
+            topic=alerts_topic,
+            which="the ALB (eu-west-1)",
+        )
 
         cdk.CfnOutput(self, "AlbDnsName", value=self.alb_dns_name)
         cdk.CfnOutput(self, "EcrRepoUri", value=self.ecr_repo.repository_uri)
