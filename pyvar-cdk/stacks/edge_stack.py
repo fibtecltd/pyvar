@@ -130,6 +130,7 @@ from aws_cdk import aws_secretsmanager as secretsmanager
 from aws_cdk import aws_sns as sns
 from aws_cdk import aws_wafv2 as waf
 from constructs import Construct
+from stacks.certificate_alarm import add_certificate_expiry_alarm
 
 from config import PyvarConfig
 
@@ -758,6 +759,19 @@ class EdgeStack(Stack):
             treat_missing_data=cloudwatch.TreatMissingData.NOT_BREACHING,
         )
         trial_blocks_alarm.add_alarm_action(cw_actions.SnsAction(self.edge_alerts_topic))
+
+        # The CloudFront certificate (created here, or imported by cfg.certificate_arn in prod) renews itself while
+        # the DNS validation CNAMEs stay in Aruba's zone; this alarm says when it has not
+        # (docs/runbook-acm-certificates.md). The metric is in us-east-1 with the certificate.
+        if cloudfront_certificate is not None:
+            add_certificate_expiry_alarm(
+                self,
+                "CloudFrontCertificateExpiryAlarm",
+                certificate=cloudfront_certificate,
+                alarm_name=f"pyvar-{cfg.env_name}-cloudfront-certificate-expiry",
+                topic=self.edge_alerts_topic,
+                which="CloudFront (us-east-1)",
+            )
 
         # ── Outputs ───────────────────────────────────────────────────────────
         # Stored on self (not just a bare CfnOutput) so pipeline_stack.py's
