@@ -881,8 +881,8 @@ class PipelineStack(Stack):
             docker_enabled_for_synth=True,
             docker_enabled_for_self_mutation=True,
             pipeline_type=codepipeline.PipelineType.V2,  # W6: V2 removes daily execution limit
-            # Use SMALL build image — sufficient for synth + tests
-            # Switch to BUILD_GENERAL1_MEDIUM if tests start timing out
+            # SMALL (3 GB) for every step: the migration, the smoke tests and the others use a fraction of it.
+            # The Synth project, which runs the whole test suite, is MEDIUM below.
             code_build_defaults=pipelines.CodeBuildOptions(
                 build_environment=cb.BuildEnvironment(
                     build_image=cb.LinuxBuildImage.STANDARD_7_0,
@@ -900,6 +900,12 @@ class PipelineStack(Stack):
             # commits) — a cache miss just means a full build, same as before.
             synth_code_build_defaults=pipelines.CodeBuildOptions(
                 cache=cb.Cache.local(cb.LocalCacheMode.DOCKER_LAYER),
+                # MEDIUM (7 GB, 4 vCPU) for the Synth project ONLY. It runs the whole suite in one pytest process
+                # with --cov=. and peaks at about 2.3 GB (measured 2026-11-30); on SMALL (3 GB) one test that
+                # loaded aws-cdk-lib added 450 MB and the build was killed (exit status 137, the merge of #472).
+                # The image and privileged mode are inherited from code_build_defaults. The run that carries this
+                # change still builds on SMALL (UpdatePipeline comes after Synth); the next run uses MEDIUM.
+                build_environment=cb.BuildEnvironment(compute_type=cb.ComputeType.MEDIUM),
             ),
             # Self-mutation: pipeline upgrades itself on every run
             self_mutation=True,

@@ -527,11 +527,13 @@ RULE 4: Coverage target is 80% minimum before any release.
   Run: pytest --cov=. --cov-report=term-missing
 
 RULE 5: No test imports aws-cdk-lib (or constructs). The pipeline runs the whole suite in one pytest process
-  (`--cov=.`) in a CodeBuild SMALL project (3 GB). The suite peaks at about 2.3 GB; loading aws-cdk-lib (a Node
-  process through jsii) adds about 450 MB and killed the Synth build of #472's merge (exit 137, 2026-11-30). CDK
-  tests READ the stack source (ast, regular expressions); CI's "CDK synth check" and the pipeline's `cdk synth`
-  do the real synthesis. tests/test_no_cdk_import_in_tests.py pins it. Raise the Synth compute size before
-  adding anything that needs more memory.
+  (`--cov=.`) in the Synth CodeBuild project, SMALL (3 GB) until 2026-12-01 and MEDIUM (7 GB) now
+  (pipeline_stack.py, tests/test_cdk_pipeline_compute.py). The suite peaks at about 2.3 GB; loading aws-cdk-lib (a
+  Node process through jsii) added about 450 MB and killed the Synth build of #472's merge on SMALL (exit 137,
+  2026-11-30). CDK tests READ the stack source (ast, regular expressions); CI's "CDK synth check" and the pipeline's
+  `cdk synth` do the real synthesis. tests/test_no_cdk_import_in_tests.py pins it. Re-measure the suite's peak
+  (process-tree memory under the pipeline's pytest command) before changing the Synth compute size back or
+  adding anything that needs much more memory.
 ```
 
 ## 5a. Mandatory coding rules — enforced by pre-commit hooks
