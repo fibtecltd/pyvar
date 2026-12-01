@@ -1,7 +1,7 @@
 """tests/test_cdk_certificate_alarms.py — the ACM certificate expiry alarms (docs/runbook-acm-certificates.md).
 
 Reasoning:
-- ACM renews the three pyvar.com certificates by itself only while the two DNS validation CNAMEs stay in Aruba's zone, and
+- ACM renews the four pyvar.com certificates by itself only while the two DNS validation CNAMEs stay in Aruba's zone, and
   nothing watched for a renewal that had failed. An alarm that is built wrongly, sends to the wrong region's topic or is
   silently dropped by a refactor looks exactly like a working one until the day a certificate expires, so the contracts are
   pinned here as tests/test_cdk_assistant_infra.py and tests/test_cdk_trial_lane.py pin theirs: the CDK source is READ
