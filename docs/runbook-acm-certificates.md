@@ -5,11 +5,13 @@ What exists, why it renews by itself, what the alarm means and what to do when i
 
 ## The four certificates (checked 2026-11-30)
 
+Certificates are named by the first 8 characters of the ARN's UUID, as elsewhere in the docs.
+
 | Certificate | Region | Serves | Expires | Renewal |
 | --- | --- | --- | --- | --- |
-| dev ALB `…8fe419ca` | eu-west-1 | `pyvar-dev-alb` | 2027-06-16 | renewed 2026-11-30 (valid 198 days) |
-| prod ALB `…319b14ca` | eu-west-1 | `pyvar-prod-alb` | 2027-02-22 | not started yet |
-| CloudFront `…8e512f3e` (ARN in `pyvar-cdk/config.py`) | us-east-1 | the prod CloudFront distribution | 2027-02-28 | not started yet (197 days) |
+| dev ALB `0de8a53d…` | eu-west-1 | `pyvar-dev-alb` | 2027-06-16 | renewed 2026-11-30 (valid 198 days) |
+| prod ALB `ef671a5f…` | eu-west-1 | `pyvar-prod-alb` | 2027-02-22 | not started yet |
+| prod CloudFront `a18950da…` (ARN in `pyvar-cdk/config.py`) | us-east-1 | the prod CloudFront distribution | 2027-02-28 | not started yet (197 days) |
 | dev CloudFront `e6929439…` (created by the dev edge stack) | us-east-1 | the dev CloudFront distribution | about 2027-03-01 (91 days left) | not started yet |
 
 The ALB certificates and the prod CloudFront certificate cover `pyvar.com` and `www.pyvar.com`, are DNS-validated, and use the **same pair of
