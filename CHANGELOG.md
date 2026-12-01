@@ -24,14 +24,13 @@ and versioning follows [Semantic Versioning](https://semver.org/).
   `scripts/assistant_eval/measure_capability_guard.py` and a frozen question set (`capability_questions.jsonl`).
 
 - **An alarm when an ACM certificate has fewer than 30 days left (`feat(cdk)`)** — pyvar.com's DNS is at Aruba and is changed
-  by hand, and ACM renews a DNS-validated certificate only while the two validation CNAMEs (the apex and www, the one pair the
-  certificates share) stay there. On 2026-11-30 AWS reported the dev ALB certificate renewed and a read-only check found nothing
+  by hand, and ACM renews a DNS-validated certificate only while the two validation CNAMEs (the apex and www, one pair for all
+  three certificates) stay there. On 2026-11-30 AWS reported the dev ALB certificate renewed and a read-only check found nothing
   in either region watching certificate expiry, although `DaysToExpiry` is published for every certificate. New
   `pyvar-cdk/stacks/certificate_alarm.py` builds the alarm (`DaysToExpiry` below 30, missing data not breaching): in
   `api_stack.py` for the ALB certificate (`pyvar-<env>-alb-certificate-expiry`, to the alerts topic) and in `edge_stack.py`
   for the CloudFront certificate (`pyvar-<env>-cloudfront-certificate-expiry`, to the edge topic in us-east-1). The prod
-  certificates expire on 2027-02-22 (ALB) and 2027-02-28 (CloudFront); the one renewal seen so far (dev ALB, 2026-11-30) completed
-  with about 44 days left, so they should renew around 9 and 15 January 2027 (AWS documents a start at 60 days).
+  certificates expire on 2027-02-22 (ALB) and 2027-02-28 (CloudFront) and should start renewing about 24 and 30 December.
   `docs/runbook-acm-certificates.md` (what exists, what to do when it fires), `tests/test_cdk_certificate_alarms.py`. The
   synthesized templates of dev and prod differ by exactly four added alarms. CDK change: merging starts a pipeline run.
 
