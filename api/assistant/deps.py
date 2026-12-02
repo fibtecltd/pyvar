@@ -50,6 +50,7 @@ from api.assistant.watchdog import AuditRunner, Watchdog, WatchdogConfig
 from api.assistant_bank import BANK_DIR
 from api.middleware.auth import TokenPayload, get_optional_user
 from api.middleware.rate_limit import assistant_tier
+from api.tiers import policy_for
 from assistant import bank, tools
 from assistant.client import AnthropicClient, ModelCallError, ModelClient
 from assistant.watchdog import Rules
@@ -60,6 +61,9 @@ logger = structlog.get_logger()
 
 HINT = "The buttons on each function page still work, and every function is listed on the home page (/)."
 CLOSED = "Typed questions are open to a small group of accounts at the moment."
+# The same refusal for an audience the owner keeps out with a quota of 0 while the allowlist is off (docs/assistant-runbook.md
+# section 2, stage 3): a visitor must not be told to "try again in an hour" for a door that is not open yet.
+CLOSED_AUDIENCE = "Typed questions are open to signed-in free and Pro accounts at the moment."
 MODEL_TIERS = ("haiku", "sonnet", "opus", "fable")
 
 # The share of the day's spend cap above which `assistant_budget_high` is logged (the CDK alarm counts it).
@@ -158,29 +162,40 @@ async def require_available(store: AssistantStore = Depends(get_store)) -> None:
         )
 
 
+def quota_of(user: TokenPayload | None) -> int:
+    """The caller's configured quota: anonymous visitors an hourly count per address, an account a daily count by tier."""
+    if user is None:
+        return cfg.assistant_quota_anon_per_hour
+    return policy_for(user.tier).assistant_daily
+
+
 async def require_allowed(
     user: TokenPayload | None = Depends(get_optional_user),
     store: AssistantStore = Depends(get_store),
 ) -> None:
-    """While `assistant_allowlist_enabled` is on: 503 `assistant_closed` unless the caller is a signed-in account in
-    the operator's set, and 503 `assistant_unavailable` if the set cannot be read. Does nothing while it is off.
+    """Who may ask. While `assistant_allowlist_enabled` is on: 503 `assistant_closed` unless the caller is a signed-in
+    account in the operator's set, and 503 `assistant_unavailable` if the set cannot be read. Then, always: 503
+    `assistant_closed` for a caller whose quota is 0, the way the owner keeps an audience out while the allowlist is off
+    (anonymous visitors and enterprise at stage 3); it asks nothing of Redis and costs no quota or model call. A quota
+    of 1 or more is `enforce_assistant_rate_limit`'s business, later in the chain.
     """
-    if not cfg.assistant_allowlist_enabled:
-        return
     tier = assistant_tier(user)
-    if user is None:
-        refuse("assistant_closed", CLOSED, tier=tier)
-    try:
-        allowed = await store.is_allowed(user.user_id)
-    except StoreUnavailable as exc:
-        logger.warning("assistant_store_unavailable", error=str(exc))
-        refuse(
-            "assistant_unavailable",
-            "The assistant cannot check who may ask right now.",
-            tier=tier,
-        )
-    if not allowed:
-        refuse("assistant_closed", CLOSED, tier=tier)
+    if cfg.assistant_allowlist_enabled:
+        if user is None:
+            refuse("assistant_closed", CLOSED, tier=tier)
+        try:
+            allowed = await store.is_allowed(user.user_id)
+        except StoreUnavailable as exc:
+            logger.warning("assistant_store_unavailable", error=str(exc))
+            refuse(
+                "assistant_unavailable",
+                "The assistant cannot check who may ask right now.",
+                tier=tier,
+            )
+        if not allowed:
+            refuse("assistant_closed", CLOSED, tier=tier)
+    if quota_of(user) <= 0:
+        refuse("assistant_closed", CLOSED_AUDIENCE, tier=tier)
 
 
 async def limit_concurrency() -> AsyncIterator[None]:

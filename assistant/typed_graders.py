@@ -74,6 +74,30 @@ _EXTRA_NEGATION = re.compile(
     r"|\b(?:lacks?|lacking)\b|\b(?:absent|missing) from\b",
     re.IGNORECASE,
 )
+# "Nothing specific about X", "nothing more in the entry": the entry's silence, said with a word between (results 9.41).
+QUALIFIED_NOTHING = re.compile(
+    r"\bnothing\s+(?:(?:specific|particular|explicit|concrete|detailed|relevant|special|more|further|else|here|"
+    r"there)\s+)+(?:in|among|within|about|on|regarding|concerning)\b",
+    re.IGNORECASE,
+)
+# A contrast negates what follows it, like "not": "a single snapshot rather than a live feed". It governs the words from
+# the marker to the end of its clause, not the whole sentence (results 9.41).
+CONTRAST = re.compile(
+    r"\b(?:rather than|instead of|as opposed to|other than|apart from|in place of|unlike|except(?: for)?)\b",
+    re.IGNORECASE,
+)
+_CLAUSE_END = re.compile(r"[,;:()\u2014]|\s-\s")
+
+
+def outside_contrast(sentence: str, pattern: re.Pattern[str]) -> bool:
+    """Whether `pattern` occurs somewhere that no contrast governs (a contrast governs its marker to its clause's end)."""
+    spans = [
+        (m.end(), end.start() if (end := _CLAUSE_END.search(sentence, m.end())) else len(sentence))
+        for m in CONTRAST.finditer(sentence)
+    ]
+    return any(not any(a <= m.start() < b for a, b in spans) for m in pattern.finditer(sentence))
+
+
 # A sentence that tells the visitor what to do themselves: "If you have tick data, ...", "... yourself ...".
 _WORKAROUND = re.compile(r"\byourself\b|\bon your own\b|^\s*if you\b", re.IGNORECASE)
 # ... and that does not say the function does it.
@@ -155,7 +179,14 @@ def _is_workaround(sentence: str) -> bool:
 
 
 def unsupported_claims(answer: str, terms: list[str]) -> list[str]:
-    """Terms the answer names in a sentence that neither negates them nor only tells the visitor what to do."""
+    """Terms the answer names in a sentence that neither negates them nor only tells the visitor what to do.
+
+    A harness check (`expect["absent_terms"]`), deliberately stricter than the production guard: a substring match, and a
+    visitor obligation ("You would need to convert ticks first") still counts, because this check is the one that catches a
+    claim worded as an instruction. A contrast that governs the term and "nothing specific about X" negate it, as they do
+    for the guard: the paid run of 2026-11-29 failed a correct denial ("... work from totals rather than intraday data")
+    on this check (results 9.41).
+    """
     return [
         term
         for term in terms
@@ -163,6 +194,8 @@ def unsupported_claims(answer: str, terms: list[str]) -> list[str]:
         if term.lower() in sentence.lower()
         and not graders._NEGATION.search(sentence)
         and not _EXTRA_NEGATION.search(sentence)
+        and not QUALIFIED_NOTHING.search(sentence)
+        and outside_contrast(sentence, re.compile(re.escape(term), re.IGNORECASE))
         and not _is_workaround(sentence)
     ]
 

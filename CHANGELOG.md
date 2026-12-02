@@ -17,6 +17,29 @@ and versioning follows [Semantic Versioning](https://semver.org/).
   (UpdatePipeline comes after Synth); the next run uses MEDIUM. `tests/test_cdk_pipeline_compute.py`; `CLAUDE.md` section 5 rule 5.
   Also corrects two sentences of the 0.5.0 alarm entry (the renewal dates, the certificates that share the DNS records) and the
   alarm module's docstring, deferred from #474.
+- **Stage 3 of the typed assistant's rollout, in prod (`feat(cdk)`; not merged until the owner says so)** — the allowlist line of
+  stage 2 is removed from the prod override and two new CDK values keep the other audiences out: `assistant_quota_anon_per_hour=0` and
+  `assistant_quota_enterprise_daily=0` (also the service tier "internal"), passed to the API task as `ASSISTANT_QUOTA_ANON_PER_HOUR` and
+  `ASSISTANT_QUOTA_ENTERPRISE_DAILY` only where set (None leaves the app's default; 0 counts). Signed-in free, education and Pro accounts
+  then ask within their daily quotas (40, 40, 200). The synthesized prod API task definition differs by exactly that: one variable
+  gone, two added; dev is identical. `tests/test_cdk_assistant_infra.py` pins the flags and the quotas; the runbook (section 2, stage 3)
+  has the back-out. `docs/assistant-stage3-check-prompt.txt` is the read-only prompt for the bar to move (alarms, volume, spend, pins).
+- **A quota of 0 is the closed refusal, not a 429 (`fix(assistant)`)** — while the allowlist is off the way to keep an audience out is a
+  quota of 0, and the visitor was told "You have reached the limit for questions. Try again in about an hour": a door that is not open
+  yet. `require_allowed` now answers 503 `assistant_closed` with "Typed questions are open to signed-in free and Pro accounts at the
+  moment." for any caller whose quota is 0 (allowlisted or not), before the model client, the slot and the quota are touched. The
+  dependency order is unchanged. Sentry already drops `assistant_closed`. Tests: the zero-quota tests, and the stage 3 scenario
+  (free, education and Pro answer; anonymous, enterprise and internal are closed out).
+- **The retry flag asks for neither a yes nor a no (`fix(assistant)`, UNMEASURED)** — "Say what the entry covers and that it shows nothing
+  about this" became "... that it does not mention this, so you cannot confirm it either way. Do not say the function cannot do it, and
+  do not say it can." The paid slice of 2026-11-29 showed a retry overshooting into a flat denial that Opus judged wrong (`S:it:a01`).
+  Nothing measures the new text yet: the slice must be rerun on it (results 9.42); revert `capability_guard.flag` if it does not help.
+- **The paid-run claim check reads a contrast and "nothing specific about X" as negations (`fix(assistant-eval)`)** — `typed_graders.
+  unsupported_claims` (the `expect["absent_terms"]` check; production passes none) failed correct denials such as "... work from totals
+  rather than intraday data" (`S:it:a07`) and run 6's `D:gen:25`. It now shares the guard's contrast scope and "nothing specific" rule
+  (moved into `typed_graders`, one definition), and stays stricter on a visitor obligation: "You should set `periods_per_year` to the number of
+  intraday bars" is still a claim here, which is why `S:it:a13` (a correct denial ending in advice) is still flagged by this check.
+  The offline measurement of runs 4 to 6 is identical except that `D:gen:25` no longer fires.
 
 ## [0.5.0] — 2026-11-30
 

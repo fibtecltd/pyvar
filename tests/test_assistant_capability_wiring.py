@@ -79,7 +79,8 @@ def test_a_claim_the_record_never_states_is_retried_with_a_flag_that_says_what_t
     assert correction.startswith(
         "That answer failed these checks:\n- may assert unsupported ['intraday']"
     )
-    assert "shows nothing about this" in correction
+    assert "does not mention this, so you cannot confirm it either way" in correction
+    assert "do not say it can" in correction and "cannot do it" in correction
 
 
 def test_two_drafts_that_claim_it_end_as_the_static_answer(

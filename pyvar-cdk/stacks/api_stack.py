@@ -487,6 +487,19 @@ class ApiStack(Stack):
                     if cfg.assistant_allowlist_enabled
                     else {}
                 ),
+                # Its quotas: the app's assistant_quota_anon_per_hour and assistant_quota_enterprise_daily (config.py).
+                # Set only where the CDK value is not None (0 included: a quota of 0 keeps that audience out), so every
+                # other task definition is unchanged and the app's defaults apply there.
+                **(
+                    {"ASSISTANT_QUOTA_ANON_PER_HOUR": str(cfg.assistant_quota_anon_per_hour)}
+                    if cfg.assistant_quota_anon_per_hour is not None
+                    else {}
+                ),
+                **(
+                    {"ASSISTANT_QUOTA_ENTERPRISE_DAILY": str(cfg.assistant_quota_enterprise_daily)}
+                    if cfg.assistant_quota_enterprise_daily is not None
+                    else {}
+                ),
                 # Stripe Tax on the Pro Checkout: the app's stripe_automatic_tax_enabled (config.py). Set
                 # only where cfg.stripe_automatic_tax_enabled is True, so every other task definition is
                 # unchanged and the app's default (off) applies there.
