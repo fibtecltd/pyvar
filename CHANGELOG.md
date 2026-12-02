@@ -30,10 +30,12 @@ and versioning follows [Semantic Versioning](https://semver.org/).
   moment." for any caller whose quota is 0 (allowlisted or not), before the model client, the slot and the quota are touched. The
   dependency order is unchanged. Sentry already drops `assistant_closed`. Tests: the zero-quota tests, and the stage 3 scenario
   (free, education and Pro answer; anonymous, enterprise and internal are closed out).
-- **The retry flag asks for neither a yes nor a no (`fix(assistant)`, UNMEASURED)** — "Say what the entry covers and that it shows nothing
-  about this" became "... that it does not mention this, so you cannot confirm it either way. Do not say the function cannot do it, and
-  do not say it can." The paid slice of 2026-11-29 showed a retry overshooting into a flat denial that Opus judged wrong (`S:it:a01`).
-  Nothing measures the new text yet: the slice must be rerun on it (results 9.42); revert `capability_guard.flag` if it does not help.
+- **The retry flag rewording was measured and not kept (`revert(assistant)`)** — a reworded flag ("... that it does not mention this, so you cannot
+  confirm it either way. Do not say the function cannot do it, and do not say it can.") was built on 2026-12-02 and measured on a second paid
+  slice (68 questions, two arms, $1.0726): on the 44 capability questions 3 answers ended static against none and 4 of 65 judged answers were
+  not useful against 2 of 67, with no gain on the case it was written for (`S:it:a01`). `capability_guard.flag` has its first text again and its
+  docstring says why (results 9.42). The same slice showed what the guard costs: a correct "yes" that uses a word the entry lacks ("single stock",
+  "weekly") is retried into a hedge that Opus judges not useful; that is recorded, not changed.
 - **The paid-run claim check reads a contrast and "nothing specific about X" as negations (`fix(assistant-eval)`)** — `typed_graders.
   unsupported_claims` (the `expect["absent_terms"]` check; production passes none) failed correct denials such as "... work from totals
   rather than intraday data" (`S:it:a07`) and run 6's `D:gen:25`. It now shares the guard's contrast scope and "nothing specific" rule

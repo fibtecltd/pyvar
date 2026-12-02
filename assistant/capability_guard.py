@@ -422,15 +422,16 @@ def check_typed_answer(
 def flag(claims: Iterable[str]) -> str:
     """What the retry tells the model (it is shown verbatim): what to fix, and what fixing it looks like.
 
-    Until results 9.42 it said "Say what the entry covers and that it shows nothing about this, or leave it out", and the
-    paid slice of 2026-11-29 showed a retry overshooting into a flat denial ("pyvar doesn't appear to offer intraday handling
-    for this function", S:it:a01: Opus judged it wrong, the function takes any per-period series). The text now asks for
-    neither a yes nor a no. Unmeasured until that slice is rerun on this text (docs/assistant-phase0-results.md 9.42).
+    A rewording was tried and not kept (results 9.42): "... that it does not mention this, so you cannot confirm it either
+    way. Do not say the function cannot do it, and do not say it can." The second slice (2026-12-02, 68 questions, two arms)
+    gave no gain: on the 44 capability questions 3 answers ended static against none, because the model's second drafts
+    ("The entry does not mention X, so I can't confirm") added advice sentences that repeat the term and the guard failed
+    them again, and 4 of 65 judged answers were not useful against 2 of 67. Do not try that text again without a reason
+    that slice does not answer.
     """
     return (
         f"{CHECK_FLAG} {sorted(set(claims))}: the entry does not state it. "
-        "Say what the entry covers and that it does not mention this, so you cannot confirm it either way. "
-        "Do not say the function cannot do it, and do not say it can."
+        "Say what the entry covers and that it shows nothing about this, or leave it out."
     )
 
 
