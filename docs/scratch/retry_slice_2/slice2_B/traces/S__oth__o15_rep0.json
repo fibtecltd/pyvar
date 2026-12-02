@@ -1,0 +1,43 @@
+[
+ {
+  "role": "user",
+  "content": "<question>Is there a function for stress testing?</question>"
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "tool_use",
+    "id": "toolu_01X3c2wpuJmMMNmneBhJkHbS",
+    "name": "search_functions",
+    "input": {
+     "query": "stress testing"
+    }
+   }
+  ]
+ },
+ {
+  "role": "user",
+  "content": [
+   {
+    "type": "tool_result",
+    "tool_use_id": "toolu_01X3c2wpuJmMMNmneBhJkHbS",
+    "content": "{\"results\":[{\"name\":\"ilaap_stress_testing_framework\",\"display_name\":\"ILAAP Stress Testing Framework\",\"domain\":\"Liquidity Risk\",\"summary\":\"ILAAP stress-testing framework aggregator.\"},{\"name\":\"oprisk_stress_testing\",\"display_name\":\"OpRisk Stress Testing\",\"domain\":\"Operational Risk\",\"summary\":\"OpRisk stress-testing capital projection.\"},{\"name\":\"credit_stress_testing\",\"display_name\":\"Credit Stress Testing\",\"domain\":\"Credit Risk\",\"summary\":\"Credit stress test: multiplicative PD/LGD shocks on the loss profile.\"},{\"name\":\"reverse_stress_testing\",\"display_name\":\"Reverse Stress Testing\",\"domain\":\"Market Risk\",\"summary\":\"Reverse stress test \u2014 find the most plausible scenario causing a target loss.\"},{\"name\":\"control_testing_effectiveness\",\"display_name\":\"Control Testing Effectiveness\",\"domain\":\"Operational Risk\",\"summary\":\"Control testing pass rate and effectiveness conclusion.\"}]}"
+   }
+  ]
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "CAQSkQYKEAgUGAI4AUIIdGhpbmtpbmcSDMDRfBZID5ao94SSkBoMxhXE5rEria9CYn9sIjB0iaX7hjcJ2OMNKhBYa9uhDQyasHkepf7T8SD2JkDLmgSSQRtFKMmwWnezaxDtqJgqrgXXtMlonDZyHVpJJooa6Q+Iv1p8FYu3Y68M5TBW8er7wH6KWjO4hT2UBI/LHzQvh4eMJKKjuOPbcQxURfaGbocP+Ga7/xR+nBGXd8eDmCYXt9eujOdhlqdciKSjGNgFhbGxZQPLmJg5dEoNt6hCbkXemdaK8kMUvHnqi0DQglQaq38uGmogKeSiKMxcBly7MQIplE7ZU/eADfp4rdDrUVa8+L+FEswlrx6rew5/1xLb9N3/Rty0Fnay4jwczfK93wKzoY0lkMyZj+IHWhT9zl/dAc8JJaloGy8yOEtyzP7tBN+aLI0woPHAnXlk979DMgLbuPFVUR2y3aQZd95Rtyy+VIKfd0MQCPe8maqtBc0p5o8nFmxdMbzEivchUKW6YBmFG/HIAKBgpaDc+GeD5VEKk1FdmAk7x8GhQfID/ZTRsy9iaSMcXPeXkE0L6tzlMDhI1WavN/+n+B+f1xtq6vXWYi14TNvqtt2cM9bsKE/ib31reLMbZBkOYlRQJrO2NaJ4vzUK5AzjYnw8zHsqbHd3M03U10G7WfJeyWh2Q2y0SQeAu6wFCBza+AwirNWCAvPddSN+FgObBj8hEU4Tw6qgzSYvdhU8GLC8Wdcxzg4EOQ4neWguAjnsr9cL1MUnoA7NWymo8FAYG9yYlygoXpRFv6GZkSVTAUVMCIvNID/Q+A3nEZGK9QlXE+fM2liUA/RHJnK8oPn6MsyTJytp88UdieAfJNSpenr00BMUWWkB1+9FpOU2/1xvyzZIFcqGXeKpCsH7PMZuWfY3gKIikhHoV+5cEWeRoxJ7jAARydRry2ZJ1bBMwLtcSF51nDLap81LwNGaLyQm8SSrllhhn/692dAOVVI8BiwYIpf02Og/Djex2iND7XCpWHaCNla184aIe3UaJ2tQ6bjVoOQ5txgB"
+   },
+   {
+    "type": "text",
+    "text": "Yes, pyvar has several stress-testing functions, covering different risk areas:\n\n- **`credit_stress_testing`** (Credit Risk): applies multiplicative shocks to PD and LGD to stress the loss profile.\n- **`oprisk_stress_testing`** (Operational Risk): projects capital under operational risk stress.\n- **`ilaap_stress_testing_framework`** (Liquidity Risk): an aggregator for ILAAP stress-testing.\n- **`reverse_stress_testing`** (Market Risk): finds the most plausible scenario that would produce a target loss.\n\nIf you tell me which risk area you need, I can give you the full details for that function."
+   }
+  ]
+ }
+]

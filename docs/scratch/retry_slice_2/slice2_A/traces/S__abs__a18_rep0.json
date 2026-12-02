@@ -1,0 +1,43 @@
+[
+ {
+  "role": "user",
+  "content": "<page_function>sortino_ratio</page_function>\n<question>Does Sortino Ratio take a custom benchmark index?</question>"
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "tool_use",
+    "id": "toolu_01VYqp69paMTGNpNFk6phYBF",
+    "name": "get_function",
+    "input": {
+     "name": "sortino_ratio"
+    }
+   }
+  ]
+ },
+ {
+  "role": "user",
+  "content": [
+   {
+    "type": "tool_result",
+    "tool_use_id": "toolu_01VYqp69paMTGNpNFk6phYBF",
+    "content": "{\"function\":{\"name\":\"sortino_ratio\",\"display_name\":\"Sortino Ratio\",\"domain\":\"Portfolio Analytics\",\"summary\":\"Annualised Sortino ratio.\",\"description\":\"Like Sharpe but penalises only downside deviation below ``target``, so\\nupside volatility is not treated as risk.\\n\\nThe numerator's excess return is measured against ``risk_free`` while\\nthe downside-deviation denominator measures shortfalls of the raw (not\\nrisk-free-adjusted) returns below the separate ``target``, so when\\n``target != risk_free`` the two are distinct reference rates by\\nconstruction.\",\"parameters\":[{\"name\":\"returns\",\"type\":\"object\",\"required\":true,\"default\":null,\"description\":\"1-D array of per-period simple returns.\"},{\"name\":\"risk_free\",\"type\":\"number\",\"required\":false,\"default\":0.0,\"description\":\"Per-period risk-free rate subtracted from returns.\"},{\"name\":\"target\",\"type\":\"number\",\"required\":false,\"default\":0.0,\"description\":\"Minimum acceptable per-period return for downside deviation.\"},{\"name\":\"periods_per_year\",\"type\":\"integer\",\"required\":false,\"default\":252,\"description\":\"Annualisation factor.\"}],\"formula_latex\":\"Sortino = \\\\sqrt{T} \\\\cdot \\\\frac{\\\\overline{r - r_f}}{DD(MAR)} \\\\\\\\ DD(MAR) = \\\\sqrt{\\\\frac{1}{n}\\\\sum_{t:\\\\, r_t < MAR} (r_t - MAR)^2}\",\"symbol_map\":{\"periods_per_year\":\"T\",\"returns\":\"r\",\"risk_free\":\"r_f\",\"target\":\"MAR\"},\"caveat\":\"The numerator's excess return is measured against risk_free while the downside-deviation denominator's threshold is the separate target (MAR) applied to raw (not risk-free-adjusted) returns; when target != risk_free these are two distinct reference rates by construction of this implementation.\",\"citation\":null}}"
+   }
+  ]
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "CAQSnwcKEAgUGAI4AUIIdGhpbmtpbmcSDEE6aCFOly0ZXmDbShoMi35rFk9T+rEHCYHLIjD636/ULfiJTARIpaUZDALekPa6KrL2dyPwzxLagqSB3u9PsLj8j20zEs86xEJPVAIqvAajqFHt7z0JP8h67OvIA7nexTDnlNwTli3XsWpePvVCtt/IoXvVolm4hFM0RTNkasw0uPZ/JEk+P5izbmy3OGeGCHiWO2l8hekCxCYOpwXkHd+hS6fYKAHT1KHsbt9Wi2cMpJwrHodsvosIZbeNirVB9a4fj10W4QN4JBZaeExyLM+JbZN+weAhePYIuXpioQggca4xwPYDCzqz9SCiDZF/CSsckNj9+PTyHyFoUwI08VVAX/A5LsQ9SVq1B4cvLjE2r9EYlaOxYuXaXEvTcICAp7o1CyRYZNt1NCebW3l9fP1LEk4vWuXHTWFJdL+ai326wEmbivJYYhsnDRmev1ESMxOlix3Pv8eOrDMIS743XqPuHM1hRp/tmLuF40ns4kUneTm9BiYGCQo/I2Fm/9J+uhz55JLYWccM+w1wJJ8ZjdRbev9aVimgsnVJcc47DnwxosPd391KV/FNZ+m0AkvDmZ80snsfJs2KnUo02+XoUhO2+nKGFrRrpFbE/SePz29FWhw7lijC0Obk8+uP6/mBX0anB/mfDm7i59ihbElXzlHIIL+iFQF/48yKUGwQ6WlvIXAe7RnQP2F9Xu+VoVxl8JdM2zKI5MeW1GIRhaCNZ8omrKFTckG6IW2kezvjR2KyvpqbzlKtPRcFRdztV0jGIn3CWsMgnsYGpGD3N9oUp5mnMExccQbXgdadBvsVr81SNJ3JuPMMqPhhKNgYoicU1jIm+ZZk/+k0xAvMqbLHaPZp1fYhmjimE0g2PkghX3dAiDc19WhjUt1Dh3ZOzgLwGEgTRZRC6qSy3Z+GjUPtf9gJehXyhYu5TLw+jqqMFezEJ6WV8BjDAVrmGc3kYYX3J9WXH1wa2Fy0VBi7I/yGEIsvswmRdTHQPh5OfqkxeqIXhLJP2OL8SpssZ5y6zbXDe+78TyjajVGjDLSni85USjSg907zZuD+uy7VTq7lI/nK/PsX5B3Ax3NeVgDSmwk458LZS5durDekuZuToRkOKN5Y6OHSo+qOPVD9tQjfEDOWYRvrk7xPchZLjDPHPuTDnQsyXuyz2t51MSs1h7Gk0QMGU0eDLfQLnFyCxR7NXYesIpikQihh1yxme6MYAQ=="
+   },
+   {
+    "type": "text",
+    "text": "No. `sortino_ratio` does not take a benchmark index. It takes a 1-D array of per-period simple returns (`returns`), a per-period risk-free rate (`risk_free`, default 0.0), a minimum acceptable return (`target`, default 0.0), and an annualisation factor (`periods_per_year`, default 252). It returns an annualised Sortino ratio.\n\nThe `target` input is a return threshold, not an index. Downside deviation is measured on returns below `target`, and `risk_free` is subtracted from the numerator's excess return. You can set `target` to any per-period return level, but nothing in the function loads or uses a named index series."
+   }
+  ]
+ }
+]

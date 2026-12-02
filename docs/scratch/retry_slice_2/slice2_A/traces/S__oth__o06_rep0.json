@@ -1,0 +1,38 @@
+[
+ {
+  "role": "user",
+  "content": "<page_function>historical_simulation_var</page_function>\n<question>What is the default for confidence_level in Historical Simulation VaR?</question>"
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "tool_use",
+    "id": "toolu_01JzMnEt6VwMRCQnffDkRBaZ",
+    "name": "get_function",
+    "input": {
+     "name": "historical_simulation_var"
+    }
+   }
+  ]
+ },
+ {
+  "role": "user",
+  "content": [
+   {
+    "type": "tool_result",
+    "tool_use_id": "toolu_01JzMnEt6VwMRCQnffDkRBaZ",
+    "content": "{\"function\":{\"name\":\"historical_simulation_var\",\"display_name\":\"Historical Simulation VaR\",\"domain\":\"Market Risk\",\"summary\":\"Non-parametric Historical Simulation VaR.\",\"description\":\"Re-prices the portfolio under each observed historical return and reads the\\nempirical loss quantile \u2014 making no distributional assumption.\",\"parameters\":[{\"name\":\"returns\",\"type\":\"object\",\"required\":true,\"default\":null,\"description\":\"1-D array of historical portfolio returns (fraction, not pct).\"},{\"name\":\"portfolio_value\",\"type\":\"number\",\"required\":true,\"default\":null,\"description\":\"Current portfolio value in base currency.\"},{\"name\":\"confidence_level\",\"type\":\"number\",\"required\":false,\"default\":0.99,\"description\":\"VaR confidence in [0.90, 0.9999], e.g. 0.99.\"}],\"formula_latex\":\"VaR_\\\\alpha = L_{(\\\\lfloor \\\\alpha n\\\\rfloor)},\\\\quad CVaR_\\\\alpha = \\\\frac{1}{n-\\\\lfloor \\\\alpha n\\\\rfloor}\\\\sum_{i=\\\\lfloor \\\\alpha n\\\\rfloor}^{n-1} L_{(i)}\",\"symbol_map\":{\"confidence_level\":\"\\\\alpha\"},\"caveat\":null,\"citation\":null}}"
+   }
+  ]
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "text",
+    "text": "The default for `confidence_level` in Historical Simulation VaR is 0.99 (99%). It accepts values from 0.90 to 0.9999, so you can change it within that range."
+   }
+  ]
+ }
+]

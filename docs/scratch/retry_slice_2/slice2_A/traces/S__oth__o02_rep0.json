@@ -1,0 +1,91 @@
+[
+ {
+  "role": "user",
+  "content": "<page_function>sortino_ratio</page_function>\n<question>When would I use Sortino Ratio instead of Sharpe Ratio?</question>"
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "tool_use",
+    "id": "toolu_01GvexFxCCfobnuUeyteSfTu",
+    "name": "get_function",
+    "input": {
+     "name": "sortino_ratio"
+    }
+   },
+   {
+    "type": "tool_use",
+    "id": "toolu_01JMTzaQsnB2N1zn1XszQnvD",
+    "name": "get_function",
+    "input": {
+     "name": "sharpe_ratio"
+    }
+   }
+  ]
+ },
+ {
+  "role": "user",
+  "content": [
+   {
+    "type": "tool_result",
+    "tool_use_id": "toolu_01GvexFxCCfobnuUeyteSfTu",
+    "content": "{\"function\":{\"name\":\"sortino_ratio\",\"display_name\":\"Sortino Ratio\",\"domain\":\"Portfolio Analytics\",\"summary\":\"Annualised Sortino ratio.\",\"description\":\"Like Sharpe but penalises only downside deviation below ``target``, so\\nupside volatility is not treated as risk.\\n\\nThe numerator's excess return is measured against ``risk_free`` while\\nthe downside-deviation denominator measures shortfalls of the raw (not\\nrisk-free-adjusted) returns below the separate ``target``, so when\\n``target != risk_free`` the two are distinct reference rates by\\nconstruction.\",\"parameters\":[{\"name\":\"returns\",\"type\":\"object\",\"required\":true,\"default\":null,\"description\":\"1-D array of per-period simple returns.\"},{\"name\":\"risk_free\",\"type\":\"number\",\"required\":false,\"default\":0.0,\"description\":\"Per-period risk-free rate subtracted from returns.\"},{\"name\":\"target\",\"type\":\"number\",\"required\":false,\"default\":0.0,\"description\":\"Minimum acceptable per-period return for downside deviation.\"},{\"name\":\"periods_per_year\",\"type\":\"integer\",\"required\":false,\"default\":252,\"description\":\"Annualisation factor.\"}],\"formula_latex\":\"Sortino = \\\\sqrt{T} \\\\cdot \\\\frac{\\\\overline{r - r_f}}{DD(MAR)} \\\\\\\\ DD(MAR) = \\\\sqrt{\\\\frac{1}{n}\\\\sum_{t:\\\\, r_t < MAR} (r_t - MAR)^2}\",\"symbol_map\":{\"periods_per_year\":\"T\",\"returns\":\"r\",\"risk_free\":\"r_f\",\"target\":\"MAR\"},\"caveat\":\"The numerator's excess return is measured against risk_free while the downside-deviation denominator's threshold is the separate target (MAR) applied to raw (not risk-free-adjusted) returns; when target != risk_free these are two distinct reference rates by construction of this implementation.\",\"citation\":null}}"
+   },
+   {
+    "type": "tool_result",
+    "tool_use_id": "toolu_01JMTzaQsnB2N1zn1XszQnvD",
+    "content": "{\"function\":{\"name\":\"sharpe_ratio\",\"display_name\":\"Sharpe Ratio\",\"domain\":\"Portfolio Analytics\",\"summary\":\"Annualised Sharpe ratio.\",\"description\":\"Mean excess return divided by return volatility, annualised by\\n``sqrt(periods_per_year)``.\\n\\nBy default (``ddof=0``, unchanged from prior behaviour) volatility is the\\n*population* standard deviation (divide by n) of per-period excess\\nreturns. Pass ``ddof=1`` to use the *sample* standard deviation (divide\\nby n-1) instead \u2014 the usual unbiased-estimator convention when\\n``returns`` is treated as a sample drawn from a larger population. The\\n``n``-vs-``n-1`` divisor only matters materially for small samples; for\\nthe sample sizes typical of return series (hundreds+ of observations)\\nthe two converge.\",\"parameters\":[{\"name\":\"returns\",\"type\":\"object\",\"required\":true,\"default\":null,\"description\":\"1-D array of per-period simple returns.\"},{\"name\":\"risk_free\",\"type\":\"number\",\"required\":false,\"default\":0.0,\"description\":\"Per-period risk-free rate (same period as returns).\"},{\"name\":\"periods_per_year\",\"type\":\"integer\",\"required\":false,\"default\":252,\"description\":\"Annualisation factor (252 daily, 12 monthly).\"},{\"name\":\"ddof\",\"type\":\"integer\",\"required\":false,\"default\":0,\"description\":\"Delta degrees of freedom for the volatility divisor: ``0`` (default, population std, divide by n) or ``1`` (sample std, divide by n-1). Any other value raises ``ValueError``.\"}],\"formula_latex\":\"S = \\\\sqrt{T} \\\\cdot \\\\frac{\\\\overline{r - r_f}}{\\\\sigma_{ddof}(r - r_f)}, \\\\quad \\\\sigma_0 = \\\\sqrt{\\\\tfrac{1}{n}\\\\sum(x-\\\\bar x)^2}, \\\\;\\\\; \\\\sigma_1 = \\\\sqrt{\\\\tfrac{1}{n-1}\\\\sum(x-\\\\bar x)^2}\",\"symbol_map\":{\"ddof\":\"ddof\",\"periods_per_year\":\"T\",\"returns\":\"r\",\"risk_free\":\"r_f\"},\"caveat\":\"Volatility defaults to the population standard deviation (ddof=0, divide by n) of per-period excess returns for backward compatibility. Pass ddof=1 to use the n-1 sample standard deviation instead.\",\"citation\":null}}"
+   }
+  ]
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "tool_use",
+    "id": "toolu_01EjxRDooKU7TVEcPhjjUtmm",
+    "name": "propose_parameters",
+    "input": {
+     "name": "sortino_ratio",
+     "values": {
+      "returns": [
+       0.012,
+       -0.008,
+       0.021,
+       -0.015,
+       0.009,
+       0.004,
+       -0.011,
+       0.018,
+       -0.003,
+       0.007
+      ],
+      "risk_free": 0.0002,
+      "target": 0.0,
+      "periods_per_year": 252
+     }
+    }
+   }
+  ]
+ },
+ {
+  "role": "user",
+  "content": [
+   {
+    "type": "tool_result",
+    "tool_use_id": "toolu_01EjxRDooKU7TVEcPhjjUtmm",
+    "content": "{\"ok\":true,\"errors\":[]}"
+   }
+  ]
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "text",
+    "text": "Use Sortino when you care mainly about downside risk. Sharpe treats all volatility as risk, including upside swings. Sortino penalises only returns that fall below `target`, so it suits strategies with uneven or skewed returns, where big gains are welcome and only losses should count against them.\n\nBoth divide an excess return by a volatility measure, annualised by `periods_per_year`. Sharpe uses the full standard deviation of excess returns (`ddof` sets the divisor). Sortino uses downside deviation below `target`, and its excess return is measured against `risk_free`. If `target` differs from `risk_free`, those are two separate reference rates.\n\nThe example below shows a valid set of inputs for `sortino_ratio`."
+   }
+  ]
+ }
+]

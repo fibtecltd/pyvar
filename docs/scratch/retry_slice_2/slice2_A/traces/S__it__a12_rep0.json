@@ -1,0 +1,43 @@
+[
+ {
+  "role": "user",
+  "content": "<page_function>average_drawdown</page_function>\n<question>Does it support custom date ranges?</question>"
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "tool_use",
+    "id": "toolu_01KAcnmd4CATuw54CL4tPHTM",
+    "name": "get_function",
+    "input": {
+     "name": "average_drawdown"
+    }
+   }
+  ]
+ },
+ {
+  "role": "user",
+  "content": [
+   {
+    "type": "tool_result",
+    "tool_use_id": "toolu_01KAcnmd4CATuw54CL4tPHTM",
+    "content": "{\"function\":{\"name\":\"average_drawdown\",\"display_name\":\"Average Drawdown\",\"domain\":\"Portfolio Analytics\",\"summary\":\"Average drawdown \u2014 mean of the drawdown series magnitude.\",\"description\":\"\",\"parameters\":[{\"name\":\"returns\",\"type\":\"object\",\"required\":true,\"default\":null,\"description\":\"1-D array of per-period returns, or an equity curve.\"},{\"name\":\"is_equity_curve\",\"type\":\"boolean\",\"required\":false,\"default\":false,\"description\":\"If True, ``returns`` is a value series directly.\"}],\"formula_latex\":\"DD_t = \\\\frac{P_t - V_t}{P_t}, \\\\quad P_t = \\\\max_{s \\\\le t} V_s \\\\\\\\ \\\\overline{DD} = \\\\frac{1}{T}\\\\sum_{t=1}^{T} DD_t\",\"symbol_map\":{\"returns\":\"V_t\"},\"caveat\":null,\"citation\":null}}"
+   }
+  ]
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "CAQSmQoKEAgUGAI4AUIIdGhpbmtpbmcSDDK/V/DVgy8F0m8eghoMbQj2MRSFNrgBZJ/eIjDwUbhAotsnYqGzVEu6UYsOgl/uhgvRS6QeM1W4qsBRc9qF9lMO0H1DjgRdoLK138gqtgmWy8gfz9i2kdkHRPmFT8/SQTEGr9LXAhEBSs2SdV5GZwz4waWWCc8Cj+3iPH/HagT9zX5ekkQlHeCqGxonebQPBwzh0OuZY+4Ic7rQJHNYbM1DIOPDvhUIZAOtai6HECUVxw/qleBaiXsFTOUGqb8xUo/AqR1EY9osvGy/wzzcrP0ZM3j9rcsF5w+wJwXlgUpAGzXax5ogBFt23NsrUnC6W0N/G10xhtAUDmw27xFcvNImL/bljjzDA9RwzUSgmIx9m32tcCaDZvMMDkG4BUsGlQv6+IP1K5gqwxHlj8j1pgEqNMXTNeN/+s9tqA7ca3ntxBrKwbFCOCYSj+ny9zpYAh95uEs7ZPuj+VK0ciwVBjjChNMvZHxnPtgXgkl4aMel9yiJbx0T0Rcxpy6zDdJ/gbVAjOxWU2kVjKH/JXOjZY5pivnrkIh+AJUQN/oQpzu9YLN6au5sJzzG6IOyJ8jcA0pCRnoV1JaojOPgXp/tKQ8PX+qlk0Bv4QWwCijmBEuP9OBGrdOA0rlcJZK7qivu3FQDV0mjQzYEtyF0kqz0Gs2z5twvDB4l3OOIjxxDxD8wflFd5S4oMCXppPaeStH6JOn5L04Nb1j/ihMxfETM1fxy9t7CKZzRIPDgX733HtX3EzrvU5+RznqWE0keYQww7MIqeY3XdA7O/dm7rsz1qN12INTi3DUegCDcj1dEXOJ8JNNO6ZldLva6lX70z5CUN10xpzYd+K4rxS7+FHtkKvztFzvwhP9Weyae7E0NMCuQPFE7wqfywO3oVO/l8ZBBwbUnajAFe7cHZ1nQSCmlYtlxZEFChjkcHHeAp/iQNwHmlLRaDevG3gLCQEWo5JtbWXgpgApQZUnGtJTjO3skZonibSKVbe0YLWtnr+b9QjLZWhEz0nZju+OJUHSvBJMGOWZE3Bv1ae2OwXHDkx5LloGDFA9j0PyFUAfwZRSpp5L2NO6pZnJOzPcYMuiDqwSHEu9AZL9m0E5fJRx+PcTbeVA8OAJJJEOWIux1fYLV+qJmrje6tMQaW5NLJwKrhx4bTOGLYfkOVEwdt0SF4lFyl8NlmIxZR+fe1sEXaoPpH8J9uEgJBhVpVYkVplg17bZqoBUTJP+zkCx4UrxbUQ3QD/ysE/i3aZ+EoG8BWUg7l4mghlX/il562zWN1fRtjRhaQZmJCkR96IaucjDGnSxE0ZJl4TiTfcgbUeNfE7rhTyVQceIuweGAcS+HDpQn+YRnKNxXxYz5oNaI3mE1DIP9ilgzo1PN4/HNorf8uBOAYqCo0zhNmI7EoYsN+GjrF5TIbyzvZysHu06qCeq7AibqtBb+9NC5aOmZo7xP7F6fn++paOxxo4x7hUYy95XS3Vb6ykeeJyzsjMmNP2ysf3LDY2uwrdcAI1dUhN3k7cHi2+ytyZaWt1/ntCU3TtYpFxaERVBaI+m5ClDty5besspQry6UADIFW+jRlFJBEmEKpAfXsqBDDATW9IQnfOyopWOapR1F77B+Cuwz9MgYyt8+MV6SkwO9z5uqR67L68iufws2Lnv/6EAcBvfqg2pnQV10aenCmQnkcVp9X+1CwHwwY8BkP4MsiBpJX780MQWkW472HWZ6XcgYAQ=="
+   },
+   {
+    "type": "text",
+    "text": "`average_drawdown` has no date parameters. Its inputs are `returns`, a 1-D array of per-period returns or an equity curve, and `is_equity_curve`, a flag that tells it whether `returns` is a value series. It returns the mean of the drawdown series, measured from the running peak. Nothing in its inputs lets you set start and end dates, so it does not appear to offer custom date ranges. The period it covers is whatever array you pass in."
+   }
+  ]
+ }
+]

@@ -1,0 +1,43 @@
+[
+ {
+  "role": "user",
+  "content": "<page_function>historical_simulation_var</page_function>\n<question>Does Historical Simulation VaR work with intraday returns?</question>"
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "tool_use",
+    "id": "toolu_01X9Aws1VTpwFjAXMUhycxeG",
+    "name": "get_function",
+    "input": {
+     "name": "historical_simulation_var"
+    }
+   }
+  ]
+ },
+ {
+  "role": "user",
+  "content": [
+   {
+    "type": "tool_result",
+    "tool_use_id": "toolu_01X9Aws1VTpwFjAXMUhycxeG",
+    "content": "{\"function\":{\"name\":\"historical_simulation_var\",\"display_name\":\"Historical Simulation VaR\",\"domain\":\"Market Risk\",\"summary\":\"Non-parametric Historical Simulation VaR.\",\"description\":\"Re-prices the portfolio under each observed historical return and reads the\\nempirical loss quantile \u2014 making no distributional assumption.\",\"parameters\":[{\"name\":\"returns\",\"type\":\"object\",\"required\":true,\"default\":null,\"description\":\"1-D array of historical portfolio returns (fraction, not pct).\"},{\"name\":\"portfolio_value\",\"type\":\"number\",\"required\":true,\"default\":null,\"description\":\"Current portfolio value in base currency.\"},{\"name\":\"confidence_level\",\"type\":\"number\",\"required\":false,\"default\":0.99,\"description\":\"VaR confidence in [0.90, 0.9999], e.g. 0.99.\"}],\"formula_latex\":\"VaR_\\\\alpha = L_{(\\\\lfloor \\\\alpha n\\\\rfloor)},\\\\quad CVaR_\\\\alpha = \\\\frac{1}{n-\\\\lfloor \\\\alpha n\\\\rfloor}\\\\sum_{i=\\\\lfloor \\\\alpha n\\\\rfloor}^{n-1} L_{(i)}\",\"symbol_map\":{\"confidence_level\":\"\\\\alpha\"},\"caveat\":null,\"citation\":null}}"
+   }
+  ]
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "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"
+   },
+   {
+    "type": "text",
+    "text": "Historical Simulation VaR takes a 1-D array of historical portfolio returns, entered as fractions rather than percentages. It has no separate setting for return frequency, so you can pass an intraday return series as that array. You also supply `portfolio_value` (the current value in base currency), and `confidence_level` is optional (default 0.99, range 0.90 to 0.9999).\n\nThe function re-prices the portfolio under each observed return and reads the empirical loss quantile, with no distributional assumption. Your return series should match the horizon you want the VaR to describe."
+   }
+  ]
+ }
+]

@@ -1,0 +1,48 @@
+[
+ {
+  "role": "user",
+  "content": "<page_function>historical_simulation_var</page_function>\n<question>Is there an option to stream results from it?</question>"
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "CAQS+gUKEAgUGAI4AUIIdGhpbmtpbmcSDHZ0jyH0DwmnqJka5RoMDsDpjexe9ZlV9vA2IjBwm8RZPxeByvhGo2TlZmXF5Ype5YUjnJY19hNHHnQ9gGdwtnoelk/A0nJUNOC/qTEqlwXzGDyscie4iApssHWbpvhBgVAwikTKcwVpjRJS4UZKCeGhPZ/nb8EojkQIlcqUM7RC6ZeZH5CRwVkaGCtwZex1ogBJAX47MR8N9+5+6VOZdvBC92ygJI8Qd2Pxr30iYpOMjYGRQGG9zrTeG0oygAvuKHM/t+wMqSxJZZv3V+cACP5hpJEYd9lF1US0QMdSDobBJ3ezNeC/iwBxNMAOgas3V9fcMsstn2ueSjITaEtRETZ5nq07RBdZWUTQ3q+FaCYnUgeIkTdSX7T5bUNtoiB7KxGiZBzBZcmCO9xdGDKh4QcOc0+UDsLJwpO/CLygEE/C1Lb6ABQBZUFBfdDT/espuz1lu5J6AkEngR76N1/S9+8CkBxLKAgH8smwD+T8UknC8vLfsMCLwmZWb7D1WWcfYkC/h2r/Qwcc+7Wi0xiNwRetraqVwa2jRdGmCS/ngCK2qmh9IRNrRVsvsS40tbo15d+WMVF+sWuGDawgSkOQylXG6sCPUOwOy23R5bJV7+nX/lriW4RJxSXl+FFmk4cuDenk/noKx3DMetTZhV7tRMjbEB5azdJNHgh9Mt1N4oGmBMPYzjd3LkRWo3EX0167kZu2MSuZzsh+rkaWZNPeya2UPyzHEBEVXR5ogM/y76LN+5eFosvbYbyGEwnKb8Mzxe28PCly7QP0VTcGSbceCy7Ve47Zj8yrHZ780WcoiWNY5tbGIctRAyX81ikT3mOXb1U2CgUYv5FkVDqiiKt+vV9CbcVrCUcpOKcGF/uaEIyCi9aePVZCeBRBCqtjxaxxZrXvtYQQEdarUz2qlUkweBdLPWMpmDgZukYJC6siB06FfosPV5Ri1G/B0t8FkRl3F6lHvzAtC3lXOKJqbXH509NJbUKXM4gYAQ=="
+   },
+   {
+    "type": "tool_use",
+    "id": "toolu_01XtCDxKwKGWGvcbLVewPkz5",
+    "name": "get_function",
+    "input": {
+     "name": "historical_simulation_var"
+    }
+   }
+  ]
+ },
+ {
+  "role": "user",
+  "content": [
+   {
+    "type": "tool_result",
+    "tool_use_id": "toolu_01XtCDxKwKGWGvcbLVewPkz5",
+    "content": "{\"function\":{\"name\":\"historical_simulation_var\",\"display_name\":\"Historical Simulation VaR\",\"domain\":\"Market Risk\",\"summary\":\"Non-parametric Historical Simulation VaR.\",\"description\":\"Re-prices the portfolio under each observed historical return and reads the\\nempirical loss quantile \u2014 making no distributional assumption.\",\"parameters\":[{\"name\":\"returns\",\"type\":\"object\",\"required\":true,\"default\":null,\"description\":\"1-D array of historical portfolio returns (fraction, not pct).\"},{\"name\":\"portfolio_value\",\"type\":\"number\",\"required\":true,\"default\":null,\"description\":\"Current portfolio value in base currency.\"},{\"name\":\"confidence_level\",\"type\":\"number\",\"required\":false,\"default\":0.99,\"description\":\"VaR confidence in [0.90, 0.9999], e.g. 0.99.\"}],\"formula_latex\":\"VaR_\\\\alpha = L_{(\\\\lfloor \\\\alpha n\\\\rfloor)},\\\\quad CVaR_\\\\alpha = \\\\frac{1}{n-\\\\lfloor \\\\alpha n\\\\rfloor}\\\\sum_{i=\\\\lfloor \\\\alpha n\\\\rfloor}^{n-1} L_{(i)}\",\"symbol_map\":{\"confidence_level\":\"\\\\alpha\"},\"caveat\":null,\"citation\":null}}"
+   }
+  ]
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "CAQSggcKEAgUGAI4AUIIdGhpbmtpbmcSDDBbOSUl3x+C541MPxoMw0leyuAbiZgFws9tIjA3r5DqnFqBFmZ7UD20PS10eQ5pp/7IXFZ3BgwM51zIZP1z/taarFURHrD52VD+I3EqnwY8eiKJyg250krWVKLqLgWbOTp0GKSqmtNX4SxbUJUGGmIb48h0pA/52jI00uuoUrAQAQu9OkaplqGN8kTlYxBHyOKOOzktifcYmo8pT4X5aOdzf3LxIdQWbnSX9iUQvml6RD7rjFXzScg2Z1zriEuRpoH3XeOPuO1twjRZzjRWZPQPPZXjGQ8y+bpd6pirl7oaL3GmugSq2w/yOz4p033nwDhRMIvXfB4+cDm7RPg+olfeSqTsPg27gq+JXdBF2ntDplZz2ZHj+AtLbbEYbFDLOc7MU3deZw3Z4qFrt8PiRLOhZbt6hv5AmkPbT11iN5AyOML9D8GoIFScaxaz/hXq8R9BwQ6m1/JM/KOZkrUjK9ACPcbyjWX19Z3CHyFqHFqAc1Nh3kw+iY77Spel14kd/eJy+lqSBQSU3eslKrQ9T5jb7yHr8Ilv8iJnpwdf2qI0+lEujCnHcvmZaEJVKAzD+dd6KlKkeNEDIiZCTk471OH+UcnkzMKrQrEi4RCepkN3uJfZIF0vHJLE4RrNemYQ2BEOoOicGTRuIv8q3LUjUSLaz7E9XNPcalEbhmzJ+q00q3GqM2VD6ccYny2QnbagUWmjvVWgqskKSQAQldAP07ylAWWt59Z93yqD+8+9o3AxUj07u/zhAe+Z0uEPtQT+wmj4Ku/0o+RxfyN2fm7AEAsFoohWvcoYn3caqOwJh5XlDvJOGIfOVtS7Cg4mrxwVdg41+UGZO8h9tDjGE4w/kwLSq0OBYK9UdBHDEyMo1PwKmH/cCfcb/NsDM8ZcxF9cipEeh8dB9f2xECnqShU+ERm0q6C8ros3EywG7uJZn7ynR30D72y59sVsvbDI2L9mkcVmcJNbuklS4jOE49gZ7GGme7zEH6cCHeZqemEL77m4cXnpUgq2svpwYkBVjirL1GqbwcyObMRR+RcUhQDpEt8pnWzdMGnJfl1GCKG7pRZtYIxRwZes0P9xjNR6/cz9MCpHVC9cBBaXXA7iiWUyULWGYLph7OEyr6/NtNUeNUO9TPylluMnBHQ8hv3gRLpLEncEXlthljGGi3IKDlvTGAE="
+   },
+   {
+    "type": "text",
+    "text": "I don't see a streaming option for `historical_simulation_var`. It takes three inputs: `returns` (a 1-D array of historical portfolio returns as fractions), `portfolio_value` (current value in base currency), and an optional `confidence_level` (default 0.99, range 0.90 to 0.9999). It returns the empirical VaR quantile and the CVaR (expected shortfall) beyond it. Nothing in those inputs or outputs covers streaming or continuous delivery of results, so pyvar does not appear to offer it for this function. Results come back as a single calculation per call."
+   }
+  ]
+ }
+]

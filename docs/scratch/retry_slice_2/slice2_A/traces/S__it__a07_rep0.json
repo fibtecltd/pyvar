@@ -1,0 +1,66 @@
+[
+ {
+  "role": "user",
+  "content": "<page_function>net_stable_funding_ratio_nsfr</page_function>\n<question>Does it work with intraday positions?</question>"
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "tool_use",
+    "id": "toolu_012XUextZVVvfZnkjj6mNfiR",
+    "name": "get_function",
+    "input": {
+     "name": "net_stable_funding_ratio_nsfr"
+    }
+   }
+  ]
+ },
+ {
+  "role": "user",
+  "content": [
+   {
+    "type": "tool_result",
+    "tool_use_id": "toolu_012XUextZVVvfZnkjj6mNfiR",
+    "content": "{\"function\":{\"name\":\"net_stable_funding_ratio_nsfr\",\"display_name\":\"Net Stable Funding Ratio NSFR\",\"domain\":\"Liquidity Risk\",\"summary\":\"Basel III Net Stable Funding Ratio.\",\"description\":\"``NSFR = ASF / RSF`` and must be >= 100% (BCBS 295). Measures the proportion\\nof long-term assets funded by stable funding sources over a one-year horizon.\",\"parameters\":[{\"name\":\"available_stable_funding\",\"type\":\"number\",\"required\":true,\"default\":null,\"description\":\"Total ASF (see :func:`available_stable_funding_asf_calc`).\"},{\"name\":\"required_stable_funding\",\"type\":\"number\",\"required\":true,\"default\":null,\"description\":\"Total RSF (see :func:`required_stable_funding_rsf_calc`).\"}],\"formula_latex\":\"NSFR = \\\\frac{ASF}{RSF}\",\"symbol_map\":{\"available_stable_funding\":\"ASF\",\"required_stable_funding\":\"RSF\"},\"caveat\":null,\"citation\":\"BCBS 295\"}}"
+   }
+  ]
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "CAQS7gYKEAgUGAI4AUIIdGhpbmtpbmcSDI+QWVWyxcY19W/PaxoMfuEjpntvI1QSU6JHIjC8yYc9Q75bkOvpKqW+1IYhsMKhReqdQGZ4o94D5c4PhZfNPJGAbHcUNXMX8FbaoTIqiwbd3iDX79eTaFZsYtCVdxUaSvMxEf6uKz2dbq11Ee5NzHaWVbXsbpjTQM49RELkwL+PHXwRFMr01uLm9Ab1HpbJp0mclXOYn+S2DuGdZwsf38/Iz/YapGMQjkk4xPUJHETgqbtxfwDmOZgJ+/n9Rw5Jh5Oh+5bNcHsDBkW+pHbH7tSMt5ig6kn0dvthIQiMgKzBjObAHLm3Z0z0GP52OR4YkURTCj/He254C/QDSewgltKR9JdY7Lyu8PrC0RJLl5jRw6jLURUA8xWt7e7SO5drfGy7/ez+VC1ovxQURc+ECvbm+BjbD3N0jmjaWZvFtd/pVek4IWy0Le+nkuRpEBooczNX4+xJoZ7dgZF5Ngd7vpt7Nds9SKIuwshtylVkX+VDsCm+osKYpTlHIFPBiLq6W0s7bTElOLDqSzsxXfWxY+e6LecsRXtAHta3pdrC9SlXG51PCakYG/gDwtJ3aFOuaY56nBZ5Fk2IJIHFxB2TzRbSamgSZzdDunaqJSA52ANnBMTQ9bHbzwWrZAvwV5Yw+GP6wBc10PIHP90Rz201XI1K2jbB/8Ei94HMMmRIRvOtCR+l1H+DHBWdSH8Abs9QLkHgEeZQK7rYPbGeW8ox93G7pBVol/a2pU1jpCZ4HCcqVeWlqg2dvwfo32JBcd9sURZBeOZu60RNqEhKHbCMF9Ui/DL/P0VcDbVSanowM3pE7xNZhXNtW3NAOHnKQfLnE3h1Y6M7MThKY0Z3gf6NF1JcBw5jbWl/QQJj+hcxtfJLznDW6V3lAdUDKwzk37a+nJOSwa6LZtro378XDO3m/9RUFuS1wyqLbH8ExOYf2Fed0WdClwRKYoupaclPe8vboRNF55pom+URGcDx8RB4+RmcwUM9LBdbYkn5MjxipALSaX7VqkNQmSlmgW1kBrpSdFXYaz1ouWmEqqfZAjo7Fvd0JgeuAOmtYAJotNcN/WY3pF0aEMRkiLSv4wrYnh1cyDytjKnGn/pe63Bw8TSWjZqS2QTIYqYm21kRgyoVuS+pKFm7P1XQbrbLBhgB"
+   },
+   {
+    "type": "tool_use",
+    "id": "toolu_01BwntaMU5agZK9XypaieGg8",
+    "name": "search_functions",
+    "input": {
+     "query": "intraday liquidity positions"
+    }
+   }
+  ]
+ },
+ {
+  "role": "user",
+  "content": [
+   {
+    "type": "tool_result",
+    "tool_use_id": "toolu_01BwntaMU5agZK9XypaieGg8",
+    "content": "{\"results\":[{\"name\":\"intraday_liquidity_monitor\",\"display_name\":\"Intraday Liquidity Monitor\",\"domain\":\"Liquidity Risk\",\"summary\":\"Intraday liquidity monitor (BCBS 248).\"},{\"name\":\"intraday_liquidity_stress_test\",\"display_name\":\"Intraday Liquidity Stress Test\",\"domain\":\"Liquidity Risk\",\"summary\":\"Intraday liquidity stress test (BCBS 248 stress scenarios).\"},{\"name\":\"fx_liquidity_risk_by_currency\",\"display_name\":\"FX Liquidity Risk By Currency\",\"domain\":\"Liquidity Risk\",\"summary\":\"FX liquidity risk \u2014 net position per significant currency.\"},{\"name\":\"liquidity_transfer_pricing\",\"display_name\":\"Liquidity Transfer Pricing\",\"domain\":\"Liquidity Risk\",\"summary\":\"Liquidity Transfer Pricing (LTP) charge for a funding position.\"},{\"name\":\"intragroup_liquidity_flow\",\"display_name\":\"Intragroup Liquidity Flow\",\"domain\":\"Liquidity Risk\",\"summary\":\"Intragroup liquidity flow netting.\"}]}"
+   }
+  ]
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "text",
+    "text": "The Net Stable Funding Ratio function does not take positions as inputs. It takes two totals, `available_stable_funding` (ASF) and `required_stable_funding` (RSF), and returns ASF divided by RSF, which should be at least 100% under Basel III. It measures how much long-term assets are funded by stable sources over a one-year horizon. Nothing in its inputs or outputs covers intraday positions, so it does not appear to handle them.\n\npyvar has separate functions for intraday liquidity: `intraday_liquidity_monitor` (Basel BCBS 248) and `intraday_liquidity_stress_test`. Would you like details on either of those?"
+   }
+  ]
+ }
+]

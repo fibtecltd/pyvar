@@ -1,0 +1,43 @@
+[
+ {
+  "role": "user",
+  "content": "<page_function>sharpe_ratio</page_function>\n<question>Can I use it for a single stock?</question>"
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "tool_use",
+    "id": "toolu_01V6q3zzFYeUR78EW2GQY38c",
+    "name": "get_function",
+    "input": {
+     "name": "sharpe_ratio"
+    }
+   }
+  ]
+ },
+ {
+  "role": "user",
+  "content": [
+   {
+    "type": "tool_result",
+    "tool_use_id": "toolu_01V6q3zzFYeUR78EW2GQY38c",
+    "content": "{\"function\":{\"name\":\"sharpe_ratio\",\"display_name\":\"Sharpe Ratio\",\"domain\":\"Portfolio Analytics\",\"summary\":\"Annualised Sharpe ratio.\",\"description\":\"Mean excess return divided by return volatility, annualised by\\n``sqrt(periods_per_year)``.\\n\\nBy default (``ddof=0``, unchanged from prior behaviour) volatility is the\\n*population* standard deviation (divide by n) of per-period excess\\nreturns. Pass ``ddof=1`` to use the *sample* standard deviation (divide\\nby n-1) instead \u2014 the usual unbiased-estimator convention when\\n``returns`` is treated as a sample drawn from a larger population. The\\n``n``-vs-``n-1`` divisor only matters materially for small samples; for\\nthe sample sizes typical of return series (hundreds+ of observations)\\nthe two converge.\",\"parameters\":[{\"name\":\"returns\",\"type\":\"object\",\"required\":true,\"default\":null,\"description\":\"1-D array of per-period simple returns.\"},{\"name\":\"risk_free\",\"type\":\"number\",\"required\":false,\"default\":0.0,\"description\":\"Per-period risk-free rate (same period as returns).\"},{\"name\":\"periods_per_year\",\"type\":\"integer\",\"required\":false,\"default\":252,\"description\":\"Annualisation factor (252 daily, 12 monthly).\"},{\"name\":\"ddof\",\"type\":\"integer\",\"required\":false,\"default\":0,\"description\":\"Delta degrees of freedom for the volatility divisor: ``0`` (default, population std, divide by n) or ``1`` (sample std, divide by n-1). Any other value raises ``ValueError``.\"}],\"formula_latex\":\"S = \\\\sqrt{T} \\\\cdot \\\\frac{\\\\overline{r - r_f}}{\\\\sigma_{ddof}(r - r_f)}, \\\\quad \\\\sigma_0 = \\\\sqrt{\\\\tfrac{1}{n}\\\\sum(x-\\\\bar x)^2}, \\\\;\\\\; \\\\sigma_1 = \\\\sqrt{\\\\tfrac{1}{n-1}\\\\sum(x-\\\\bar x)^2}\",\"symbol_map\":{\"ddof\":\"ddof\",\"periods_per_year\":\"T\",\"returns\":\"r\",\"risk_free\":\"r_f\"},\"caveat\":\"Volatility defaults to the population standard deviation (ddof=0, divide by n) of per-period excess returns for backward compatibility. Pass ddof=1 to use the n-1 sample standard deviation instead.\",\"citation\":null}}"
+   }
+  ]
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "CAQSoAkKEAgUGAI4AUIIdGhpbmtpbmcSDANFLDGH6yM0Yvub7BoM2TOhNVG3LwCc9oCxIjC/I1jGHeuu0Kc16W+ZRvKZlcGv9sR0bnC1z6+JV3DsMtsTwZZt2e+nHtMjRuJnmfUqvQil9ixNVkBc12xOntXzp6nam0/hMfs3RUpYVtIVLT4XrfVaXq3qg1R7b72z1bIDC3E8EFdtAoArMG3Un4bSeHtMEtAVwWow603u+CHjFDki4bYQ4/CmJyFzzFNZn3PANShWMLx0XFwlMS+A7RNYhwVhOYPHBdY3eQVINd1kWPz7d/YK0aRkxq5QjlaBmqtDrU3XE4Hkf+wwy3L923agTQIzXxeOwZw7K0U3/dgow68YZxsSE8JJ7gYj3zKMbrB7pwK1ESYwUwJTdlsSx2U2PiIaVWYFg6AMw5667fxDsnR4OlrzTmQdOl4cWevar5kRGFIfL7kEXNKCzEMUV+oD0ea/DDbebXd7CZ0k0RydD3qzSvbIfW2ssy4Upbq+KghwK+9PX4lkXs00BXLNQlseo/I+F4siD5DoEbXZl0qMrsgrUr+Fj9Olya588Cz2NFv1DNlYaE1dV5w1NSyIyjwYu23dFPleKg+i351D7n+Rygp7tIyRRBqwSfVS6BQ0Upvw5/oL+1EX5SjKabmsK/68+rOYBFFvNxuhbquYeJKzw3zysapQ+VeVAzlY495ZkbOKvhWYUXyZ7kNxJ1/OCNIOJzPd2CguxaRbx2wlUTYtlHu3y044SinIEwo5j8myGy+mq9Y1PEjr4CmpQBKEm7Tu6w9UWmMeHVwxriQqOWTDCZmDXH1v/0Wo5jBt3z4zAm2FxAFM5qsJeS03vAG2Xp4NDfbuUfijbnK9xrd5uc7V5YSrGhw6RxHuwtoMcIhhgkjOrFroWQ88+KrIFYCIZqrbiOr6tUXRbPmk1pyWsCj7RyjE9KYq78LHyX0PBQNgZWbmExAfrQkDgM3T41IWuq2f8wFx/BQpd62apPZIOPyo3HClvpcZ9xD3i7cmt1OeO2Z5KIKRGaEoyZIDPIqQk5pf9fAiiwaK1+soXVIJeqh3OFgulZniOQsYmP6+H8mldlveJur8JalMMn0JPFJgkrvfJdKZyoteKyjrdSBGxSzoJCUKDzFra38xMz2kwzKf6ZyLMBR4ATEVpQCis+C8WLkIV7ayxMv4/HJZFRMXEAPUeVpqc6ddayMHoBNBfupoPSbcvyJNaFtW2gZXGqHd70ACMdKOXeEtiH097JzLWkZffEg7jI1wYQHzy1ke7g+HzkGWJ4gSuS3bVcYEtYLlw435db315ei/mr7D5R/gKd/RwPxjPYporxtRYb4m3AyNnpYmNyAlvOikrAC2dj53UZt3iOIBs5HofcZwHk8PNG4x2oescIwBw8/oU/tUbiff+SiI1mjVJp9gwAsL+inmf8mTwpOBD3o8Bg2ZMl18f8QC+mborhDmSOrGEgsTKH/7VuhFzbxlY6f8YqWJWVcx9+ZCKuqBeEfxHW9DeZ0jWQARrLDmdiayVunFE/X7esTTI5tv+YhMU8t1eL5KxuRQ/gIj+3wxlwVFB+UX8BeueflZPRgB"
+   },
+   {
+    "type": "text",
+    "text": "Yes. `sharpe_ratio` takes a 1-D array of per-period simple returns in `returns`, and nothing in its entry requires a portfolio, so a single stock's return series works. Its `domain` is listed as Portfolio Analytics, though, so the function's entry doesn't address single-stock use specifically.\n\nSet `periods_per_year` to match your data (252 for daily, 12 for monthly). Set `risk_free` as a per-period rate in the same frequency as the returns. The default `ddof=0` uses the population standard deviation, and `ddof=1` uses the sample standard deviation."
+   }
+  ]
+ }
+]

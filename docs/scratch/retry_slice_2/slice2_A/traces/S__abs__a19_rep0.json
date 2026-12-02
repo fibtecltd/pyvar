@@ -1,0 +1,43 @@
+[
+ {
+  "role": "user",
+  "content": "<page_function>kupiec_pof_test</page_function>\n<question>Is GPU execution available for Kupiec POF Test?</question>"
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "tool_use",
+    "id": "toolu_01S3yBV2J3ju2qnQ1bfz66ax",
+    "name": "get_function",
+    "input": {
+     "name": "kupiec_pof_test"
+    }
+   }
+  ]
+ },
+ {
+  "role": "user",
+  "content": [
+   {
+    "type": "tool_result",
+    "tool_use_id": "toolu_01S3yBV2J3ju2qnQ1bfz66ax",
+    "content": "{\"function\":{\"name\":\"kupiec_pof_test\",\"display_name\":\"Kupiec POF Test\",\"domain\":\"Market Risk\",\"summary\":\"Kupiec Proportion-of-Failures (POF) unconditional coverage test.\",\"description\":\"Likelihood-ratio test that the observed breach rate matches the expected\\n``p = 1 \u2212 confidence_level``. The statistic is chi-squared with 1 dof;\\nrejection uses the 95% critical value.\\n\\nAt the boundary cases ``x = 0`` or ``x = n`` (zero or 100% observed breach\\nrate) the likelihood ratio is computed with a simplified one-sided form to\\navoid ``ln(0)``; the general two-sided expression applies for ``0 < x < n``.\",\"parameters\":[{\"name\":\"n_breaches\",\"type\":\"integer\",\"required\":true,\"default\":null,\"description\":\"Number of VaR breaches observed.\"},{\"name\":\"n_observations\",\"type\":\"integer\",\"required\":true,\"default\":null,\"description\":\"Number of backtest observations.\"},{\"name\":\"confidence_level\",\"type\":\"number\",\"required\":false,\"default\":0.99,\"description\":\"VaR confidence level the breaches were measured at.\"}],\"formula_latex\":\"LR_{POF} = -2\\\\Big[(n-x)\\\\ln(1-p) + x\\\\ln p - (n-x)\\\\ln(1-\\\\hat\\\\pi) - x\\\\ln\\\\hat\\\\pi\\\\Big], \\\\\\\\ p = 1-\\\\alpha,\\\\ \\\\hat\\\\pi = x/n\",\"symbol_map\":{\"confidence_level\":\"\\\\alpha\",\"n_breaches\":\"x\",\"n_observations\":\"n\"},\"caveat\":\"Boundary cases x=0 or x=n use a simplified one-sided form of this likelihood ratio (avoiding ln(0)); the general expression above applies for 0<x<n.\",\"citation\":null}}"
+   }
+  ]
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "CAQS7AYKEAgUGAI4AUIIdGhpbmtpbmcSDGONQbfM2gkC4tcglBoMiXKoEjVWpgwBWDyuIjDjMRXeuI25eJYkbSYkWDOvft/mRCnp/vr5NP/THA3q7huCQvppVldkAgYVjYjEq9gqiQbVw6oMycAyGQpp0FVMlZjQrsOApaWuLTvVlPdNSAD7hzlV3jJ23+7GyI+insI1jdK8qXCkxJu9cMivsdJrHugm+cm1KX25MFj9yRBU1FjK52Y14GYkekAdU2X2eK+SdXHcQo1kYOXTksFsdcoIzIQDbhP0hEiVx3C7DEPi5H2IITPq7ejaLzps8wTq5Tqwpl5GZU0zpV6tPXghRsaI2WEHnEDEeemIcaan0d1h82BNkOW+DX2IuAMr9psH1X+riLHSo5nR7aZ6oFfjD7Db23iRZ5MAPNyoCfIh+i/CHAakgfETPYQ14GG9pvsBnGkCCrmScROlnl+MwwHFPXuei1BvGWu92LkmU1tgQROT/4NKhqEDDVaVU4fA6uYPHaNAq8iBXlzD522Z0tS7tpm+otJhfqffiW51imgx95qTJfLtDTessmDgWXKguyD7s9GgSuAffHoVTnjydpu5mbyugLWR3MrQnKBTzP84oTMChr44rbCCOCxFfdvtVdyPWifl0MOcJYUzVztbdI9mSoROxIGLJ1XPJc4LSZTzsgKn9bETexC6qIabXsC7ih+H8jhkpkEuIBy/8imdkPXjlY/UAY62hVCxFCG+DpCHGJQ/LmQAv/U9rGTD+/3RoovYlhIP3sNv6W6Yhe8tXen2oUT1MT290eVunIF7ynT/BTyIo255pFg9nDS8NDg3pkwFiv1zv1K8suhfQkhcfx/atpDS4EHysx6GWDt9A2TimU/khIAASaNRtOB1H559eiCm/mfVGeNu13hTtPPtNl+YdebWGsTlxHRPrcbDBbWT1rjy2gstNhsjcjKXi5w88R9PZkO4jpZf3ovF99XjltAGEKftQyoqDLjcWVO1YV6j5F6J/kmK7Os/FCdOpQ/LkL9BCVzqpsVEfbX0/LnFKkCGyFRj5EJqSiR3x7HCt5jtkrgPb8iN92ccIzyjtpppaG6H2TcEXP1XBGbIqhYCYF9toL3L4gfSpzVPP+AlTsjSDd/AOAvs/Yo661vausNLCpdhoLWkygc4p/aorfrsS5EYAQ=="
+   },
+   {
+    "type": "text",
+    "text": "Kupiec POF Test does not appear to offer GPU execution. Its inputs are `n_breaches` (observed VaR breaches), `n_observations` (backtest observations) and `confidence_level` (default 0.99). It outputs a likelihood-ratio statistic that is chi-squared with 1 degree of freedom, and it flags rejection against the 95% critical value. Nothing in these inputs or outputs covers hardware choice or GPU execution."
+   }
+  ]
+ }
+]

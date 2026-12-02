@@ -1,0 +1,48 @@
+[
+ {
+  "role": "user",
+  "content": "<page_function>calmar_ratio</page_function>\n<question>Will it accept tick data?</question>"
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "CAQSugUKEAgUGAI4AUIIdGhpbmtpbmcSDOIzhjfLswtfLhHE+RoM/LHeznRgs/Ra8sr6IjC832sImqIQRA/Mts2BIocfS9k52lFdspudYban9+cQ8NySX1nyKa+9ThyjxThfjooq1wTz/q/USZqnEjo4/yO8Iiv38sGhqhmIgBV8A6D6JFeKPN3gw1QiFnVMe1q6LazCsQn6mVci8wfK4FPWEw/xIJ2wkKYDMSM371szHmJOjQvgsPwQHKGKICefQKKmAwJX9apoof/a+0Fwne7NeI2TperQh6j3PozyWJAV8bDeJ92QOxzkN/raS/bDF7KUdeQUQaDmsdAK4RjXK1QZ61nomRWHlbYpsiHUFn0YFPaef4zxvvB1iYlPQ+iOeV4nc3K+YuCu3yg7z4YkrM3d69z/ol4Zm1HmJljnoqc4CpWFcV0E225q9raJHgsAGF+GNJ89Fq8jRMEHfa6Z6FntXwk5XHR9PE+ynrPO5BWu8PRnGdUY+iKaZJ+h7Zn6Vt7wmBCgSgbdQ8LabAWt5mh5LOHDNd4vZcNQOjS6LGYtBt6g78fccg4ahyno0j/Yb6Nj5LkH9z3zrsiie/bMoMAx5qGX4Ihc8JDOBaPjxl34SrMJ0btzdjQDPW7abRvhzynZ3XHtgHvMpN2jnGuiXGiYk2K9LxFQF5LVCmoBqlKE6sPaRDYvs4K9acwC5pXa7Q3MGs9+Oxzxg3sG30J2pZYbWvnVGCHxLuTxhGVWum3SKC/95yTlNsLTBqHoNsyfZoxEx0JEAa/4j5FtukhwDQvkUrGQK1qrvdlwHoYHAHromRTqDcJWplEYvTJJN1jVTyYmT2aq7L5CkvIJVZcKmACbXfewLn/qZWX07BF+7+eisbGBKGwOJj7GSgV8XWyddnjIOsZy0kCmrTFAgGqwlSlAZ0dtxYrzjk+oQP2y7hgB"
+   },
+   {
+    "type": "tool_use",
+    "id": "toolu_01MGaokcVK2bGpdgitrgoFKQ",
+    "name": "get_function",
+    "input": {
+     "name": "calmar_ratio"
+    }
+   }
+  ]
+ },
+ {
+  "role": "user",
+  "content": [
+   {
+    "type": "tool_result",
+    "tool_use_id": "toolu_01MGaokcVK2bGpdgitrgoFKQ",
+    "content": "{\"function\":{\"name\":\"calmar_ratio\",\"display_name\":\"Calmar Ratio\",\"domain\":\"Portfolio Analytics\",\"summary\":\"Calmar ratio \u2014 annualised return over maximum drawdown.\",\"description\":\"\",\"parameters\":[{\"name\":\"returns\",\"type\":\"object\",\"required\":true,\"default\":null,\"description\":\"1-D array of per-period simple returns.\"},{\"name\":\"periods_per_year\",\"type\":\"integer\",\"required\":false,\"default\":252,\"description\":\"Annualisation factor for the CAGR numerator.\"}],\"formula_latex\":\"CAGR = \\\\left(\\\\prod_{t=1}^{n}(1+r_t)\\\\right)^{T/n} - 1 \\\\\\\\ Calmar = \\\\frac{CAGR}{MDD}\",\"symbol_map\":{\"periods_per_year\":\"T\",\"returns\":\"r_t\"},\"caveat\":null,\"citation\":null}}"
+   }
+  ]
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "CAQSyAkKEAgUGAI4AUIIdGhpbmtpbmcSDO18dm2P9g62iwtq9BoM3dyX6BSGnkLr1yioIjCk9FPdFUqrUfeR/GPgtB8y/hiaU+eRbqwA+TGChA4Db7Zl2Gq96JwWC/jRlTNSAWYq5QiRgy6Oxi/3dMCw25HpNUkGwEjG7xJISndxyIyuyoFPnORT7mj4rbYdPMqr4VnnXZq+0zEiSzjn2t242SfdIbNw4+SvWUp+rPbR8BZ3XElWuNre7r+XAqevm00Jb1WCaqIAbv6LKD3qND8CgLndJ4qh6GXdzOvCUougib14aOiLK9wacGw1s0O1GrekYj++RvzRn6e7C4o4gJWoZSFKZYMI+Rm9POWEGfzWABt6PToG10LN4pqxvZhObkqztv6rCT6FhSQ21r1D4LsyMDU/VMt2f6wwIFRS6XupEPNDxDJn3deYMj3ckvOxJHWoiY4Et9PfMrMmVH9c+WdJFH2CMQGN3vAbs5ftAOd6QYqU+O52vBv8uBb6zrXDKADnoiffwr7cEwUDUr4HvhFwDMCj1WP3vDgn6oRRj5yfLAbGNccHmgo6rLTYMt5IkMTJHsIedr3iceAu+QNDyKgD7tj9/LEyprIsPPNprHZq8QoT3Nk1RScN44hOIk2VCM2zshJmkk+gT3RXs/U3GQTkDi0JoPPP7i5+XhYhrhg1eiKPr0dUPTs08ZdZK9abjYEIPAHpEWPnu4tY9DXwP/w9A9fBQb85hbZ2DA3EEi0MBV24bU5iIRVR2BanePHfCFRn3ZQlzcurp5zESRy75Q/blnh7g4WXSZHj1MWsfWiO4WvNINOEQhrZzI3Ii4lmhZHy5mMRt4+Uq38/E0XJq9nJT/61WljVBZihzUtEGUMTEiOerf3D1e0TgAGsVQ04rtszCa/7CpRO/mlBlFCCJE+fuPsAyMbZqRtxsZUVokRNKgllVyjeYA8YDxPBgeZoDf/GdX3fZoJbBX/XebNislZ7JU7ZTJIEgEix4wUQdkQXre+IdWuUJg+ofF/Cuf/2SRY68I+2zeJQDn9E11R3ibRRmwbcXdal24al/nRwuhlNONL9w/1d41EjpLTXgMHGqCX421RmcCc3CYgS+Zhc0AiGwoUga5CubPRe9vqpubMJAg6xpmveASCaDYOev/oxN3MFOiL5C6qSTc81gef6B5AQ//fj/3pYtnD71a2FqrQUn/kSOov4IVEtymMa2Xo5BVgKx/CV+JYhpVSYrKL94Wuw8KmOeUlFdc0oCCxgasrRbI7sBJWTbaxN7fIYPZPf4qjwbFrxD7A5To0wD8TPHGbBITAhxNjT3qqh+jmjqEW7bWDEF6g0LuoEVAO5xXtvjkzxzibFTPjzbqvsflDHBL9lxswBnRh0+myRnu50tQgU6H35GWEDgY3yOvCCubTjGJFQZSwH5gpiEbZKVOpG/Ir2VkQpNzcuXpdiCId0E4P4egmxzZ8ftDA6Fa631oULrk+YXn0cnonw0Xxk9YXPWwACosX6t5ksjq2gX02fDF4z6YyegZE87H8ASMzGGRXNi/8/sLaH6lF/Qlo+fr+FanKC12MNJ39H81xxDF/cTFUsfBel3d/HSsnSaHOQMuMK1OMhFBmjGACsJwNfmoXtmAmOOb2hBQsN6V/ERzUYAQ=="
+   },
+   {
+    "type": "text",
+    "text": "`calmar_ratio` does not take raw tick data. Its only data input is `returns`, a 1-D array of per-period simple returns. The other input, `periods_per_year` (default 252), is the annualisation factor for the CAGR numerator. Nothing in its inputs covers tick-level prices or timestamps. To use tick data, you would first need to convert it into periodic simple returns yourself, then set `periods_per_year` to match that period length."
+   }
+  ]
+ }
+]

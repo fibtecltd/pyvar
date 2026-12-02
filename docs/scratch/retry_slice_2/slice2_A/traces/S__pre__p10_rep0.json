@@ -1,0 +1,38 @@
+[
+ {
+  "role": "user",
+  "content": "<page_function>sortino_ratio</page_function>\n<question>Does Sortino Ratio support a target return?</question>"
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "tool_use",
+    "id": "toolu_01SdhWB1f4fYonimgjSAhyNy",
+    "name": "get_function",
+    "input": {
+     "name": "sortino_ratio"
+    }
+   }
+  ]
+ },
+ {
+  "role": "user",
+  "content": [
+   {
+    "type": "tool_result",
+    "tool_use_id": "toolu_01SdhWB1f4fYonimgjSAhyNy",
+    "content": "{\"function\":{\"name\":\"sortino_ratio\",\"display_name\":\"Sortino Ratio\",\"domain\":\"Portfolio Analytics\",\"summary\":\"Annualised Sortino ratio.\",\"description\":\"Like Sharpe but penalises only downside deviation below ``target``, so\\nupside volatility is not treated as risk.\\n\\nThe numerator's excess return is measured against ``risk_free`` while\\nthe downside-deviation denominator measures shortfalls of the raw (not\\nrisk-free-adjusted) returns below the separate ``target``, so when\\n``target != risk_free`` the two are distinct reference rates by\\nconstruction.\",\"parameters\":[{\"name\":\"returns\",\"type\":\"object\",\"required\":true,\"default\":null,\"description\":\"1-D array of per-period simple returns.\"},{\"name\":\"risk_free\",\"type\":\"number\",\"required\":false,\"default\":0.0,\"description\":\"Per-period risk-free rate subtracted from returns.\"},{\"name\":\"target\",\"type\":\"number\",\"required\":false,\"default\":0.0,\"description\":\"Minimum acceptable per-period return for downside deviation.\"},{\"name\":\"periods_per_year\",\"type\":\"integer\",\"required\":false,\"default\":252,\"description\":\"Annualisation factor.\"}],\"formula_latex\":\"Sortino = \\\\sqrt{T} \\\\cdot \\\\frac{\\\\overline{r - r_f}}{DD(MAR)} \\\\\\\\ DD(MAR) = \\\\sqrt{\\\\frac{1}{n}\\\\sum_{t:\\\\, r_t < MAR} (r_t - MAR)^2}\",\"symbol_map\":{\"periods_per_year\":\"T\",\"returns\":\"r\",\"risk_free\":\"r_f\",\"target\":\"MAR\"},\"caveat\":\"The numerator's excess return is measured against risk_free while the downside-deviation denominator's threshold is the separate target (MAR) applied to raw (not risk-free-adjusted) returns; when target != risk_free these are two distinct reference rates by construction of this implementation.\",\"citation\":null}}"
+   }
+  ]
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "text",
+    "text": "Yes. `sortino_ratio` has a `target` parameter, the minimum acceptable per-period return. Only returns that fall below this target count toward the downside deviation in the denominator, so upside volatility is not treated as risk.\n\n`target` is separate from `risk_free`. The numerator subtracts `risk_free` from returns, while the denominator measures shortfalls of raw returns below `target`. The default for `target` is 0.0, and `periods_per_year` (default 252) annualises the result. Inputs are a 1-D array of per-period simple returns in `returns`, plus the optional `risk_free` rate."
+   }
+  ]
+ }
+]

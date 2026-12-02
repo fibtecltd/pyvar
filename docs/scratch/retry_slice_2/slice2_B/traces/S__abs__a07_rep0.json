@@ -1,0 +1,43 @@
+[
+ {
+  "role": "user",
+  "content": "<page_function>net_stable_funding_ratio_nsfr</page_function>\n<question>Does Net Stable Funding Ratio NSFR work with intraday positions?</question>"
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "tool_use",
+    "id": "toolu_01JuT97D95RzeB9yQf9YT2GN",
+    "name": "get_function",
+    "input": {
+     "name": "net_stable_funding_ratio_nsfr"
+    }
+   }
+  ]
+ },
+ {
+  "role": "user",
+  "content": [
+   {
+    "type": "tool_result",
+    "tool_use_id": "toolu_01JuT97D95RzeB9yQf9YT2GN",
+    "content": "{\"function\":{\"name\":\"net_stable_funding_ratio_nsfr\",\"display_name\":\"Net Stable Funding Ratio NSFR\",\"domain\":\"Liquidity Risk\",\"summary\":\"Basel III Net Stable Funding Ratio.\",\"description\":\"``NSFR = ASF / RSF`` and must be >= 100% (BCBS 295). Measures the proportion\\nof long-term assets funded by stable funding sources over a one-year horizon.\",\"parameters\":[{\"name\":\"available_stable_funding\",\"type\":\"number\",\"required\":true,\"default\":null,\"description\":\"Total ASF (see :func:`available_stable_funding_asf_calc`).\"},{\"name\":\"required_stable_funding\",\"type\":\"number\",\"required\":true,\"default\":null,\"description\":\"Total RSF (see :func:`required_stable_funding_rsf_calc`).\"}],\"formula_latex\":\"NSFR = \\\\frac{ASF}{RSF}\",\"symbol_map\":{\"available_stable_funding\":\"ASF\",\"required_stable_funding\":\"RSF\"},\"caveat\":null,\"citation\":\"BCBS 295\"}}"
+   }
+  ]
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "CAQS6wcKEAgUGAI4AUIIdGhpbmtpbmcSDOrMjPUZGYJ+7xuRUhoMUidjiywACsKBAonMIjDJv4t5d6fg4ipQLYUp2Fs5S9mvLgG4jlYcND9qV2Zn9pWSmFw++f5dRv5jTUjLlgYqiAdg9+4kQwTSoijc2URzWG6ZdZEf+NTimRh7QHwhbZ19mCzpUwiMbLOMrGoQwGld1oHuayRdqzGGl8YoQTNDwtxF9cFufiYa4ipPGVfF7zwo39UCgmMhSlDzDad7YKMospGgYtY8RfiYoRt2WZRjIrVnmO/J3yZuZXkNwxW0q89o7RSKFzp4ptS5KRKlJDAYbdv9Ox7XsMbtXizVPIphJHGVL5HuENsXrk3wFpJxUKufRRKTO/k5hVsULU59jL1ho66wlFhlt4hlaDzn0xuHjOnaD+cT/UELA80iTkQ0F7+rUGpKhPO3QIVUqSP35ZV/kPnQIT744w2MNTaKuQd/vCESTx04JbbmXjDql5b806TfdJhCn0yfR8ThNgYUgqWcW80JH9yDlAsjY/JjqI6P7J9wMDQoywrH+pO1gGkj9jU674U2ku9ex3AVqFgn/RSdm2D5c0ZsYGT9mckmrWafi+1wtnIOsP/DVnCjkIUDWBQITScR6I1gRAcwUSkn6F05mwiubUhIkMEVh2nSNc4783K+pk33MWjSjADlIRpSiZYiUpRigSMDTug//nonG1nfEUcTHWJgNbghmaxdnpv3HZ+vropvTiZbmq5GSBnRxg07xaa1CQfiTHWfYmTgZBEJB56ulQi3Kw4ACVJUnKc7nH9UJW7kK8YigJRbTNUfaI24Ld70sT2VFDK9TqCxuACbSOlkt1OqEl/gk6npJxkFGUN9C1rxknNjAkHCUxmApO+wKapDWYb+Fmad++8WYVUZ1vvFhta9PSGRLL9djtpB1rvtuU3Yvi7sOeWqEn32mfMoZo6WhtEQH0rfBC3wvI/drDHW5ezZE4o2FiUBjfHjfIlZU2uWit4GMptVVlFhOZbpw2+4aE9R76WASoVM1wDXsJthVg3sI13DTShSJLVP1MQIctqlkh8czrC/lTeVxeaBhHWEzXs86fwVvoGKgSSTHnlzpMVqhdrOTULzKLGoMuJsnDWCZG4My+E7n2mZZSSoxAm3WzQwrRd4dNG6Ekeafp8yJGNdRMoK7ULCiODeaHTw/zp1x/feCK/pdV/CLANyX3sjKcZmklJfSVJeJuj+XaAgZ0aIAZm4zQpAaiLjNFXx3301GX4SkMrOpLEeIHL3RaVyQ/xr6kRRPSJQ5LG3rTay1BPu6ieR9dSxQI0xrrvP+EI2ydTdi+/MSCQu1x655UyePO828XhAGAE="
+   },
+   {
+    "type": "text",
+    "text": "The `net_stable_funding_ratio_nsfr` function takes two totals: `available_stable_funding` (total ASF) and `required_stable_funding` (total RSF). It returns the ratio ASF / RSF, which must be at least 100% under BCBS 295. It measures the share of long-term assets funded by stable sources over a one-year horizon.\n\nNeither input is described as intraday or position-level data, so nothing in this function covers intraday positions. You would need to supply the ASF and RSF totals yourself. For the ASF and RSF calculations, see `available_stable_funding_asf_calc` and `required_stable_funding_rsf_calc`."
+   }
+  ]
+ }
+]

@@ -1,0 +1,48 @@
+[
+ {
+  "role": "user",
+  "content": "<page_function>average_drawdown</page_function>\n<question>Can Average Drawdown be computed in real time?</question>"
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "CAQSigUKEAgUGAI4AUIIdGhpbmtpbmcSDPzCVMMfxuMAVcdQxRoMkRidMcr77Tggfj7BIjBElZcsPPKiLjynMSeQu9QVtOTIINBuU6/WiIzKQVG1XjlP9jyVlBUBDYhcxKiInM0qpwT2xEPIlybDPZVqbnE+2F1HRyrinICzljohspb/z8eDet9LAcpThR8b/QHHc3O21B/yDScZnj72jsvhapWoh77LHCU72MxdCo5++a5niS8yFm7WU4S56FJkHx7pk8a5NmOq1Cm2Lxw0hZ0DkW22fb4AeTkNWeuHlNPnSBqjL2s8fM9sWWBQnNPKCiXLtZnT/9q3inbJWqUHaUZniGpEQl+8NWa3n3N/r11iPOlEm2U6bETPPo9e7bs5lhzW55nAWbJl84qs9pBi4bsNl1Eedr7qwzkqx2b/PhOJurm7xwIWWOqau+2JCbamPJ3RfW1mqLFbgH3/TeYpZTzy3qDIfRbA4fCew01Dip9zyT9oRZ16YQz6VHubVl0RTu3RRCRCMSDrtsvoKSxDQwhOrsKYKzsFol15pId6NUAK2fgTfgDaclvrIXufPrG73n2EzH/tgzldIR+BezZhRqLWRvQBubXKmwfX45mWmOFS3vhwM+5HnNicH/laiDa7tTBDumPMfezCLsd3P9zElIpflil9Gj3cF57Xfv7Ix1NdUMuIrhSsATrR9wgeq0CVasdDEqjAdL1l/yyLSjjFsfN5eN4Pd8n4GNnNvykaLd9BcgKFSmzB0jRNwR2CSrYEkD/4Uoj9rGjoA3OXlXvEPKBOHPdvwOE+CV7vYlT1WY9OCV2i0uBFmgn/JWEk2AaPY+8MJz+brQJlV3GdR6ciiGoKaoMeTT4P3nA0CXXDyRgB"
+   },
+   {
+    "type": "tool_use",
+    "id": "toolu_01FVdPmk9SCztdsGqn3RbPJ3",
+    "name": "get_function",
+    "input": {
+     "name": "average_drawdown"
+    }
+   }
+  ]
+ },
+ {
+  "role": "user",
+  "content": [
+   {
+    "type": "tool_result",
+    "tool_use_id": "toolu_01FVdPmk9SCztdsGqn3RbPJ3",
+    "content": "{\"function\":{\"name\":\"average_drawdown\",\"display_name\":\"Average Drawdown\",\"domain\":\"Portfolio Analytics\",\"summary\":\"Average drawdown \u2014 mean of the drawdown series magnitude.\",\"description\":\"\",\"parameters\":[{\"name\":\"returns\",\"type\":\"object\",\"required\":true,\"default\":null,\"description\":\"1-D array of per-period returns, or an equity curve.\"},{\"name\":\"is_equity_curve\",\"type\":\"boolean\",\"required\":false,\"default\":false,\"description\":\"If True, ``returns`` is a value series directly.\"}],\"formula_latex\":\"DD_t = \\\\frac{P_t - V_t}{P_t}, \\\\quad P_t = \\\\max_{s \\\\le t} V_s \\\\\\\\ \\\\overline{DD} = \\\\frac{1}{T}\\\\sum_{t=1}^{T} DD_t\",\"symbol_map\":{\"returns\":\"V_t\"},\"caveat\":null,\"citation\":null}}"
+   }
+  ]
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "CAQS6QkKEAgUGAI4AUIIdGhpbmtpbmcSDL7wKrOQ7mihc7e6FxoMUeu+lvePsNTZefTwIjCJs8wXcNBGU55fXcISa/Rqlqu6OBhb/4/1TcH8rG4wFtHEYFUwwSXP13E5VrNeFzIqhgmHPLBfr4/YfWOlwu1su+DEv7rAibcq3guzbT5qO5nWAuTFuHHTsmKr7UoKhPdS7bK/6YGbMNYqgdBNNSuRowvj6HC+ksDh8arLU1uK2Ela/EmcAjWn45SuRhNRLVAJxU/w0vOozN1afX05pJh2bNfNYjHJ/lZI8LVdqTavE52x6afy5FBeHHBhcHNqe8GJKvmv/L4TEUmdLtiuYT4+YyLraUgiOyFIlQtQER5CNS+ChBtw2mfmpcfB5D1qvBBoRE12q/M47ODaO2jXD6W0s9Mco1SHi7+jTMYl+6K4Wrh0ynGHTd/bghjI1ERvVBnagRzIu8T17xShwl0RextYx7w1e+0u10vTdJM/xNtUF+mJXYOA+Sx/W4CaIsgMmQ+IrzL0utx3uO8oB/imn1a3p3XQpyBHUNtLdAPXMkBl/8n8tOsYogiOwxaZHG6tdo+tXdE2HLAlq0ukJnvZhQ17/YX7OnTzIGcl2+jRciJrHTDtD3uf1VsHulws9DUwbd5GBCHF9c0KxHc1+F4HUehIIxRrB+pDEoxBUuXMaWtCoZLCMso2lV3YQLtMP6qyeM3xi1GPiusmiFOg6iD0n6OR7I7c5JqrWlMvHjOeTcORnocI+RFbdrEMzLr3rS2JjfMhW/lwv6k7w6Qw58wfV389BE26I5ZH4sz+TP8wO7WGHegi/1Mb5mvxutc0qdjJHpRZDIojSB/oq2pOlpgXaL04U7X2+1nsw4FMFAKdlgkSrOKr6OECJ88rSvSC0YsaQRPYBu+ZVBdHz42gthhUlm9/rq6RXyUoVTDVihX+lbW3ATOjX2s5zIkcPPDbH1CoZAy/wnXqWIYmRCqeFMm2kC/jmglFvgyyAsQy1QMB+S78w/+YdQif32RNtr+Y2mRF8dA7rwTQktc7EU34XvNwd77foULZL+IUqzewopQdojT3n/fXJa3ZpesyNebIrjRu++d9fzQa0QOG6SZZFMvxj8QPB82N4owQEnp320Ij1MAjhw3gsvTSSEBZVdX8X7cO1SJA8eYkBCzm/YOSn0RcR3I+UhDoJpWydbKBJIdcRqkO4L3bTLe7dmBcoXNdyfH8y+80sGhQHkZn4fKOaLnZC4XcJnzq9ZAqwo+oz7OdU/pBAmEppNoAyM0hOGuJBSLhIMXy1Z8awdH/3ag2qzrrkyotcckW2O4Qx7MWdQ066CmDsJv6HGdIZj/F45sBdpopKBMELXB19em1WDYI3JnkPTiQxSky6myClh3omX4XVIZesdSJ+XwSdp6MwHUilNU52Ta/7CX6hwKWMG0DyvJqOuzd39/kvQZeD29dDZDCw9v88nZJaJ9rr+xMZ8Q9xk3WqaR7DwNM1WY7K2Iyowrx8S0JVeYMlvMi6NfB05D0OlRLWcuaMgVey9zlPVOZuIlF2dDnJRNv0MfW0UguUyQSJPhPtTeJfBBrrTx/ShMtOJ4NjIoe8sJfCtSXJoj0F2/avn60nLfMc8jVPa+KAkX3eomGQe6Cc81KOquPFC1GZ88sLVRZnFZDx6a1IwyzERHRHDogdAegDWmu3pgYAQ=="
+   },
+   {
+    "type": "text",
+    "text": "Average Drawdown does not appear to offer real-time computation. It takes one input, `returns`, a 1-D array of per-period returns or an equity curve, with the optional `is_equity_curve` flag set to True for a value series. It returns the mean drawdown magnitude, where each drawdown is measured from the running peak of the series. Nothing in its inputs covers streaming or live data feeds, so it works on a complete array you supply."
+   }
+  ]
+ }
+]

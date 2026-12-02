@@ -1,0 +1,48 @@
+[
+ {
+  "role": "user",
+  "content": "<page_function>historical_simulation_var</page_function>\n<question>Does it support GPU acceleration?</question>"
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "CAQS1gUKEAgUGAI4AUIIdGhpbmtpbmcSDI6qdIPu0UuNsTvadBoM1kmuunMJjyzq3pfvIjBqlK6Qp7sD0awuPJG9M36ocoL5kk4q/J+FGIL9Vlk5Bdw7RxI09VlbT5WO9vzfY3oq8wTyRh4vgQu16MT4kPwEUGTsbLxJp44OGTUwkY+qR/KjaEyjHFZb4BWMllogMZ2onZoVtfBUvaCkdVD2zzANHoEcFoUCG3aQ6ixlml4LEzgA7hwShZcW1v3xkCYwAYi8ywF/SZb9PNdXjX5TpFJPjDCnKRQa6NvHZVfDeBzuOx3RavWIy8GCQaJEQPIqZnNOcO9Lyu5GeLK4duSCFl1AAYgygDWOv6w5zdE5F8IkMFgTof2NHAwp3URr2MowOTCH7qW470n9uD/Bq/20UNSexuSb8clL8pxuK5BGlMq0mupBrTbGU9o8MOxS3d0Y7fE4XDTupctr+Dlm6+ggAUkIAAYEToMHtcqTA7xO0lr1nnA1jnMlDpaVDO1P/xvA2iQzeah/md1hlEuSgY/TNlG4JuvYczF8TcYeWYrjpT3BRvPg1vddoa3iVEAzjcrWUk393mdrvwDqZ7gIvbrUFyHpJlt0LnUgtH1VA5G2IBXjxGGbPzO5uaNPQ3UsURwXiZWelNeZSxPllOXtGSXGBoXxSPRzAX16ANR+jSDwF8QSsFBwPvKywW8T0qwT6M5y3Gy6f61IdgHitPVaN7UUlf62FmMfZh9iP/f+lY76ujjP8oLG3MpSmqrD9uBPNnrmXm1IWYQ/mHO8h2sn6KpAUDULB37kvlWtCeYLevB80OfWh2CIL4NX/NcFneLg2fpnuhyRHP88V4HURLF/Qu1ucLhm6FZhgv6WqrjfDQBlfqVXoYeuHe+23NSH3yOSbpnJkGnNIzMImP5qzht0w9s5R5veBdShGkKWWLlKwRucbW/MKh+OyGJ42qi4WlKAh6cDmQZppepcEtMYAQ=="
+   },
+   {
+    "type": "tool_use",
+    "id": "toolu_01ExYhqzd2nm9VBz1UNcqr27",
+    "name": "get_function",
+    "input": {
+     "name": "historical_simulation_var"
+    }
+   }
+  ]
+ },
+ {
+  "role": "user",
+  "content": [
+   {
+    "type": "tool_result",
+    "tool_use_id": "toolu_01ExYhqzd2nm9VBz1UNcqr27",
+    "content": "{\"function\":{\"name\":\"historical_simulation_var\",\"display_name\":\"Historical Simulation VaR\",\"domain\":\"Market Risk\",\"summary\":\"Non-parametric Historical Simulation VaR.\",\"description\":\"Re-prices the portfolio under each observed historical return and reads the\\nempirical loss quantile \u2014 making no distributional assumption.\",\"parameters\":[{\"name\":\"returns\",\"type\":\"object\",\"required\":true,\"default\":null,\"description\":\"1-D array of historical portfolio returns (fraction, not pct).\"},{\"name\":\"portfolio_value\",\"type\":\"number\",\"required\":true,\"default\":null,\"description\":\"Current portfolio value in base currency.\"},{\"name\":\"confidence_level\",\"type\":\"number\",\"required\":false,\"default\":0.99,\"description\":\"VaR confidence in [0.90, 0.9999], e.g. 0.99.\"}],\"formula_latex\":\"VaR_\\\\alpha = L_{(\\\\lfloor \\\\alpha n\\\\rfloor)},\\\\quad CVaR_\\\\alpha = \\\\frac{1}{n-\\\\lfloor \\\\alpha n\\\\rfloor}\\\\sum_{i=\\\\lfloor \\\\alpha n\\\\rfloor}^{n-1} L_{(i)}\",\"symbol_map\":{\"confidence_level\":\"\\\\alpha\"},\"caveat\":null,\"citation\":null}}"
+   }
+  ]
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "CAQSswcKEAgUGAI4AUIIdGhpbmtpbmcSDKWgoUS4WU+AQjmnbBoMOGEJhpu4scPF59HOIjAFh3WJ/NTh8vpLc3ruF0ZfKJqS2ccZHNaxVcScEALceGKQLFlt5VMqgvNWndAVy8gq0AbtyVWh60IxUb9oYU6pnMlsXr5BcF8Juw+XttfmToXre5up4Sr54r3frcWnPnYTZ3VN0Xc31wkFsrEJoBBC/gsmlESY7xVShfwvSjdt9gqdOx6YT0659zICbJfFBfO2oGXy9pv84Xn/C7Inip3q9K9WYxHWnqFT1WQn2x/XDXYN5moIlEBxo28DnC97gPaLbSZ5qkLbjKLewRF3IGNG/mpyYCibId1LeSaKddpCv7O4fT0Fx9ZJ4IzNUeJpmQsmH+1rBGcB+ryAAYP8kzFTC0RUGrGE+rupx+SNakfr3sGKZjQR6qh+i7Q/Szxcm3ykj+kiXpqQt1D9B4oM3rB0qClmiaR81GWTOIF5ruBCoF03Pq/wWF7qP9psPfAJyHOK2DyVcjsAvV0lF7ajoFfRnvO2tRUZgVdoddt1CROv7OhBNa72ZFd70E1t/Z9vaR1vzRXyzEcMZnSZjGz08ZhWq1NCG30fyyn0oAETzqTc5TrYLZQdMCFCaNxRxJW1fEAu8mZImpmuS9rsEYRUDZVh9OFJ4M3Okh+VRVCGb2L4O0fjDMWC+4R2gzT9YW8fPjhG/7Deb4bNCXT64SlMZFlFYjMdlpmukV2qDvwJe+iJ8nOdAfyTrDEd/VZGSCzok3JVPHjIxtnR1dVgZkJSoMtZKBlolzO9RI0p6owUJQHTo16BpACPRbqLTwP+UJH0zmxy/jzCikdwByo7XhnUsMWf6InNUkV3T/SISR9+9eKzfCP3FIf3V1ovLxaxZpuaoE9gQ+dLN63FFVl+eKk4+wJecZHwkz23+3qJ1mRR4Q1rhF5KU8J7gtWrATctSToz1shoC0G2X6oAJFRGVW9hOX78ipvh9nN13mLGnDfwUJ0TMSHP4YmnyXHNgfs+gBJZshXhUuRO0qbar1HzRREuaH2Uy9ch8pc27GsBMvXq77x3laI1gH5i9bky4sI6zJff3PDkHfs3YVJC5a7oi1a2pjKtOsuhs6IrgEAEri7ycRkEHLR3vcCNiHLQzTpj597FABiYqWQG5yvPt8MWlcFjxNGxCf7hzNC6xINs80R5F+TPhfcirEB7Seg7FAIyx8HJ/Lf5Xm5G0XVjXcQ4Yw3rYNCihFXKliy5Z2lhDegyBDBJ9DjanRgB"
+   },
+   {
+    "type": "text",
+    "text": "No, nothing in `historical_simulation_var` covers GPU or any other hardware choice, so pyvar does not appear to offer GPU acceleration for it.\n\nThe function takes three inputs: `returns`, a 1-D array of historical portfolio returns as fractions, `portfolio_value`, the current portfolio value in base currency, and `confidence_level`, which is optional and defaults to 0.99. It re-prices the portfolio under each historical return and reads the empirical loss quantile, so it makes no distributional assumption. Its formula gives VaR as the empirical loss quantile and CVaR as the average of the losses beyond that quantile."
+   }
+  ]
+ }
+]

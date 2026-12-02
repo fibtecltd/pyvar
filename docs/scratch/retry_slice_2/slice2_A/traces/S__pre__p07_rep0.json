@@ -1,0 +1,43 @@
+[
+ {
+  "role": "user",
+  "content": "<page_function>liquidity_coverage_ratio_lcr</page_function>\n<question>Does Liquidity Coverage Ratio LCR support an inflow cap?</question>"
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "tool_use",
+    "id": "toolu_01P6bxz52YsuSfRPjddQSBt7",
+    "name": "get_function",
+    "input": {
+     "name": "liquidity_coverage_ratio_lcr"
+    }
+   }
+  ]
+ },
+ {
+  "role": "user",
+  "content": [
+   {
+    "type": "tool_result",
+    "tool_use_id": "toolu_01P6bxz52YsuSfRPjddQSBt7",
+    "content": "{\"function\":{\"name\":\"liquidity_coverage_ratio_lcr\",\"display_name\":\"Liquidity Coverage Ratio LCR\",\"domain\":\"Liquidity Risk\",\"summary\":\"Basel III Liquidity Coverage Ratio.\",\"description\":\"``LCR = HQLA / net 30-day outflows`` where net outflows are gross outflows\\nminus *capped* inflows. Recognised inflows are floored at ``inflow_cap`` of\\ngross outflows (default 75%), guaranteeing net outflows never fall below\\n25% of gross \u2014 the BCBS 238 \u00a769 cap.\",\"parameters\":[{\"name\":\"hqla\",\"type\":\"number\",\"required\":true,\"default\":null,\"description\":\"Stock of high-quality liquid assets (post-haircut).\"},{\"name\":\"gross_outflows\",\"type\":\"number\",\"required\":true,\"default\":null,\"description\":\"Total expected 30-day stressed cash outflows.\"},{\"name\":\"gross_inflows\",\"type\":\"number\",\"required\":true,\"default\":null,\"description\":\"Total expected 30-day contractual cash inflows.\"},{\"name\":\"inflow_cap\",\"type\":\"number\",\"required\":false,\"default\":0.75,\"description\":\"Maximum fraction of gross outflows that inflows may offset.\"}],\"formula_latex\":\"\\\\text{CappedInflows} = \\\\min(GI,\\\\ c \\\\cdot GO) \\\\\\\\ NO = \\\\max\\\\big(GO - \\\\text{CappedInflows},\\\\ (1-c)\\\\,GO\\\\big) \\\\\\\\ LCR = \\\\frac{HQLA}{NO}\",\"symbol_map\":{\"gross_inflows\":\"GI\",\"gross_outflows\":\"GO\",\"hqla\":\"HQLA\",\"inflow_cap\":\"c\"},\"caveat\":null,\"citation\":\"BCBS 238 \u00a769\"}}"
+   }
+  ]
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "CAQSzwgKEAgUGAI4AUIIdGhpbmtpbmcSDMjKINKqKRG2JxOUvRoMiSAgSStXfqgrXVa9IjBaIwHA/3ACWmBnL7w0nGSj9jmTUL1xLXZZmW+fnUKP0BpiUNC238gSBSjz5V+b2+sq7AfH+AZwUDzZJCdfZ9R832gWp0AEWIVlVV/pCLguL2AcemcLbYSt1NMyC0JoCqdwQ7tICMQxqIPNVKnYiCt3M1DUoaidDS86vA9r8r/kBblhRDYfjHik4+HjmDaPo27mLwwniYDdMaFoOYyAsY/l+jIgjDTF+Fsi/ufULHiJ2nIC/+9HJ4GIy4eUXuZHCAfdFsu2GUn6WoIVOhRRNvNreSoP7CKhPy4qZ9WKqB7ONKWVEOkqwtG/6paBZv/Xc5dJFTrvkVNPT5QnvIQBqM0SGXPFIzfDKey1BUIfG7fG/6cyMusrJGvXra8N47x5bw0kT1oaFasf7u39t78FtVlRruVuc4ORzDSydK615UWUcYyuTb9Yh9Il1FcMIfr3DEOkRvPBusOQ7A1QnZJKVCCtClwj8GC2GazQdRI/fhJ3nBVYMPcNug2FbwsZO+rqQ+/cOXYuj8VznMWXT1R64KJkKr/762K7kiGvN0g04Ktmz7B8EW2+enCFbqu9PzjnQSRF9nbJILJm7+HqCCWgikDJby5dRDRSMhdnVYjtO/3eMSGQIMqhahAZgdMqSb++yWujbs9mDWHLBnQIQdNtHQsacpMRXDuP32U9jBWOfkGw0gItrIJ2ai/x61mdEOYezKmvFB94FyOiXPtPQK+H6chmmAFPhxemPTbgxXAiC8nQOl06IcmA7BOsN1ixeoDgTYRprgsw+bxXnAS3CetFRgGOn0Z1Sbq8mopSi6S+x8IsdVe5r1ORvvCtdReiVGPCtUb4lEJo2TlNxPEqOfxGBkWSNmNcpGWTZI4abqSnmtQ5KIFdHMf0lr/2/k5WShp58ChVSJfX2Ka6jNNcmXjRmaHLWJFd2uYNJ5KnzAwTw4F/vWT+SGvAFFJK4T2SQI0kcMzj/pYsaOeXpIfpadAV9uBoHvHed0GGU8hh20LSA+uRuLdK0gQ6LJNWD02Y7Dp19tOgOpFHvLg/a8OfLKe+MgpDPqwxEVkEhC3h5vDBdZOZMP9+4qvWboHjzKxoOQRXqa9txaUlgAF728sJJK4I00q6XKeMM/1KMaP8kjozOSPmEh3evAU/3qd7LNX19Ev7VC2qXsBiZMVdPwqEFQUEQL7EDsFwydpCms6aI1qL56W06Cp0cog7xh9KouyYVxEqkDAyG63ijSSemz/nuJ7ocz6nTJohAiuYCyx/rTdrxetE36iMdNC3vuzwfbkVYJ8A8M6Qc5YvdMs/yyeEfNs4HOKacOpvHCa2gWykXm2UgHRDKrhtUVnydKeJL8dEIpEMDkLMUr1G4xk7EmQ5t+fX4fAEzTeEH5EzpOlYuRCAuZvqOZHt2YOcaP5XD+Zu0ehKixgB"
+   },
+   {
+    "type": "text",
+    "text": "Yes. `liquidity_coverage_ratio_lcr` has an `inflow_cap` parameter, which sets the maximum fraction of gross outflows that inflows may offset. It defaults to 0.75 (75%). Capped inflows are the lesser of gross inflows and `inflow_cap` times gross outflows. Net outflows are then gross outflows minus capped inflows, but never less than (1 \u2212 `inflow_cap`) times gross outflows. With the default, net outflows can't fall below 25% of gross, per BCBS 238 \u00a769. The function also requires `hqla`, `gross_outflows` and `gross_inflows`."
+   }
+  ]
+ }
+]

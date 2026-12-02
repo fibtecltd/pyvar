@@ -1,0 +1,48 @@
+[
+ {
+  "role": "user",
+  "content": "<page_function>kupiec_pof_test</page_function>\n<question>Could Kupiec POF Test handle fractional breaches?</question>"
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "CAQSzQUKEAgUGAI4AUIIdGhpbmtpbmcSDDFFBNmE1+gaiGEqARoMLpFi0zpa1vPVMjjdIjCAXLIkOFInEKs4kjY3ca4T6ZSii4rTvCulJsc1H3YU5Bn8U3b3rika992QPo69GsMq6gQnUSWq+o0YqFPCztcvvOsEtM0mUUVkg8diHzmGfL9WvcRV8PnmfK2DrgMM4OCak64chvuyfgs4uXsIUWiudXp2C7A3cVRGVNy1rrq2Xo1Mdw40e1BdzTF9yqSyC+h4PNwSZy0ZwS9R8T4cFLu56IBFgvLldWeoD/BUGczMHR5s6vwPyXMiR9ukmvhQvDIWSK38dF6wUpD91z8mVV4EL27DHDO7p0AOHrlpTigAaUMGtKFswLjlkOzN0DAIG4Usff6v8MIfeR+ylRV/SI/J1nKhFTVYsROAoeS/ceB/F75nzGhGr8Fad/VUucbzfAPk4buYsc5lb+LjCvcb4yYpe0yWAfioSVEIQd2XKcJKpi25g6KpRm814TAHWVkBN89fgJU40qFw/B0UKWJb4D22T+TDeXyuN48aX9MFfF7Jh17kp2UeWCueISCByufYaaKtSzo2F5lcV4K79dim9XPEkEID0Zkv2IBUqw5AYvX+8kQT1N0sPhR/EMvR/lny7riH8D2s//OO8Z+V8Tvz/Oev3lxgQcxkiPwfRv2EzSTetvZUjs2PVLMOv8IkeZYgm4NF9oN4o6QRvgMbexgY5SoNsZy1TBxK4ovPevxWMVQ09jT9tOTNrdR5odAgWt+cLBW9hy3dYgIeYtDAv94zs2xcR4xWQIvOoE7ehuHj2BJqLtdJ1L+QLS9fux/P1zRWg67Wb9APuuKUv5/3ppme7MUVtOPQL6p6tGtxHkD3A2ty/64VgOox5fxh6L2OwPwyrEofGK5hNWUj1TB78ZYyw0GhQHvtFGnLYwcqZs8aoxkMhYFo9PQyubCoY6LWFN8YAQ=="
+   },
+   {
+    "type": "tool_use",
+    "id": "toolu_01XBYPSBSBzxBRxKBrb1gVmk",
+    "name": "get_function",
+    "input": {
+     "name": "kupiec_pof_test"
+    }
+   }
+  ]
+ },
+ {
+  "role": "user",
+  "content": [
+   {
+    "type": "tool_result",
+    "tool_use_id": "toolu_01XBYPSBSBzxBRxKBrb1gVmk",
+    "content": "{\"function\":{\"name\":\"kupiec_pof_test\",\"display_name\":\"Kupiec POF Test\",\"domain\":\"Market Risk\",\"summary\":\"Kupiec Proportion-of-Failures (POF) unconditional coverage test.\",\"description\":\"Likelihood-ratio test that the observed breach rate matches the expected\\n``p = 1 \u2212 confidence_level``. The statistic is chi-squared with 1 dof;\\nrejection uses the 95% critical value.\\n\\nAt the boundary cases ``x = 0`` or ``x = n`` (zero or 100% observed breach\\nrate) the likelihood ratio is computed with a simplified one-sided form to\\navoid ``ln(0)``; the general two-sided expression applies for ``0 < x < n``.\",\"parameters\":[{\"name\":\"n_breaches\",\"type\":\"integer\",\"required\":true,\"default\":null,\"description\":\"Number of VaR breaches observed.\"},{\"name\":\"n_observations\",\"type\":\"integer\",\"required\":true,\"default\":null,\"description\":\"Number of backtest observations.\"},{\"name\":\"confidence_level\",\"type\":\"number\",\"required\":false,\"default\":0.99,\"description\":\"VaR confidence level the breaches were measured at.\"}],\"formula_latex\":\"LR_{POF} = -2\\\\Big[(n-x)\\\\ln(1-p) + x\\\\ln p - (n-x)\\\\ln(1-\\\\hat\\\\pi) - x\\\\ln\\\\hat\\\\pi\\\\Big], \\\\\\\\ p = 1-\\\\alpha,\\\\ \\\\hat\\\\pi = x/n\",\"symbol_map\":{\"confidence_level\":\"\\\\alpha\",\"n_breaches\":\"x\",\"n_observations\":\"n\"},\"caveat\":\"Boundary cases x=0 or x=n use a simplified one-sided form of this likelihood ratio (avoiding ln(0)); the general expression above applies for 0<x<n.\",\"citation\":null}}"
+   }
+  ]
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "CAQS/AYKEAgUGAI4AUIIdGhpbmtpbmcSDNvW4C81rCy092cdqBoME483eRugkfF0r/KSIjA2oXP9SitN8wB8mD3Yscwuai1v44CsT6q5jZkUuwoSDoAhB/Pr+arIgGH542wEfjwqmQaDd/KsPBxaL5We9B1RExwRt4uy/LARUyW82M56PBfMVB01oFLgvj5xsychSKuU95z0HJZvxUdhSe6BlE/4wgXVsXn15zTWK/t4ITj+ggZ/PYlYVBPeoJNFjo8qIZZxHQZqKUV+9xr6pb1tOcxYBOUomIVY7moSRwL76+AJqDiNqySSBaPM0LjpqLmzfM2eh7Y5UeGPrehPphBZVxJ0NJ7xn97eGMLkQBlzzNnrkdmXvRggighgDONTGAltf47Gg9xeapPFvPSdgxrjW0LSi1pF4fCevn8Eoh74zYpKbnCOVCAW32htZx70q36+4ahh0GIE69rSW+XTkoMDFgEC3rfkEjn2N90Yj370Ve9vl25+TZF0LZ0Jvq7qNnjpNT3mhtiW59aZzdj/JPA3GUb/pO1AFGB4+eJXP3Kc38XUXngPnBKkWEWa6nLo2SDpn3i10NlDdJR3+lHwc32VIxfx2yy0EaZqW3FBhKcxE4SXCOoQPi55s7Z1pA3RZzrKNwdBCme3GjQj79GzCyDCrPqkvsY6S57H2WuZA9WmhoUqNE1rzuQgYDpQc7fv0fwhfjrrDHLeTVOuGuGB1Lhmeocs61dhmAPux9GAFYQvroQuth7oA7dLLxJYBJ0D3Jpzx7n+usnmWkURn33yEOlvwKPA9bURyobIAOzGQuVo0uMEwS+f2nFTPwSnGMQ37b93I3/H3Ig4nEp34S9DMCIzfi43QP8wN3jhx5J95gU9l2nTk9ayQi+zEpcM78J25X/fyOIglVooIcWmzlGFWKhDlbdWjSqrOB+9r3/6uVTLfTg7jM4GyxEMjPKrxVXuiugwP6H8h1AedMCIHejHyRwANcuqtWLvAEC0pBfLvQtc2CyZnYNhFGYL4HxNiIi4D+Rv69BLBkdiwJSdctZoiIgzHPQ3WszLPctLwzGKy7HBsTH9fDjSGux+dLnP2h2TV+ZtaOy4QaeQOQtbc9XX/0c7eWo1gttOd/JbK3Lyc9I/B7UJ7zZS4XIQrTPTA1CBt6ndLXq7/YDQOhM2qZeBbI66RR4X06aK2XhQgFaE2BN4GAE="
+   },
+   {
+    "type": "text",
+    "text": "The Kupiec POF Test does not accept fractional breaches. Its `n_breaches` input is defined as an integer count of VaR breaches, and `n_observations` is also an integer count of backtest observations. Nothing in its inputs covers non-integer breach counts.\n\nIts inputs are:\n- `n_breaches`: the number of VaR breaches observed (required).\n- `n_observations`: the number of backtest observations (required).\n- `confidence_level`: the VaR confidence level, defaulting to 0.99 (optional).\n\nIt returns a likelihood-ratio statistic that follows a chi-squared distribution with 1 degree of freedom. It tests whether the observed breach rate matches the expected rate of 1 \u2212 `confidence_level`, and rejection uses the 95% critical value."
+   }
+  ]
+ }
+]

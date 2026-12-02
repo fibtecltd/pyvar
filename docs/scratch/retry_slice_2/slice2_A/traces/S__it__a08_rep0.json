@@ -1,0 +1,48 @@
+[
+ {
+  "role": "user",
+  "content": "<page_function>liquidity_coverage_ratio_lcr</page_function>\n<question>Can it export results to Excel?</question>"
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "CAQS3wUKEAgUGAI4AUIIdGhpbmtpbmcSDFkVT6H/byhwx96bCBoMIdaMDFG3GKZ4tjimIjA418LsBACYyVdCJAPMQSbjrX3KKelr6f7WlvtdCDNWxu7wrMN3ZQbW1Rgf+s82A70q/ATVAoJyktgLcJjdGZ5y9B9TsgWhx2/hi6G3+HKDVP+RpJO1d9ukdj1kcGsha2XzO49pn8ejWqACkPAbwR9tJ1Jd6dy3DP4D68zm1crhI7RZEUJyXUhaYFWRCOdR9YESjG9yAmb9DWNQrVDuXTfJpUicIM6iQFZynsNPHnYNcTUVN93T0hPmNBXK6oUSzQAftYRiARLg6DVkso8Ip1jA1Nzngju654ztZMV7Dnt3Cz/zk73bn5r6CFcoWyz9wDi7Rl9UTM0/Z02YiphQu2eHuWJVu86VwUiixri/mzQquWVzrcDdQJ1zYB6PsMFJPrvINOH8ZlCUcRaPmOZHfM2wDTdCJM9yObcMaZxgiBsqT8+kBm2D0EEQ+9O8jreLy001HGwA9O2HHKRWl+/ET3x0SKDh7ykkm5yFEf32FizzTqyhcRx1DwSkI00vOdOKsjJ7v0LSJSfvoN4ghi20diCoJXlQW9E69G58fbksqZTGZ5SS6X4QNfNCqvEi28he5fEa22B8BvrsMpSpBzixzmJaZKoxleTTh4D72x90J2jdxdhkVlTHKoNVqFadTtHTYI1xaeQX39vd7nIZ8FEeA96W7G45AeroGHfpcTv8qcagVLgo2/4hUmcXUGNKHaYQVx7+RMoUWuhWsu04sMvbI4f5Dl9krmBhIjzbA6Lgqf5mnYIi80MzTKPX1wsxoqj5/y8e7CnOTkmIvkKepk3wwtXWFaU6Xys+dcs7yemmsdUJIT7UGaFfL7vc5caBf7n4vyLTFRPp9DWZx0FJ7hghon9onbOou1CHkGtN5fm+djf8VqG+m7m0zjneca5mzK4vd84bBb5T+X+r7o7kG6HSDIMYAQ=="
+   },
+   {
+    "type": "tool_use",
+    "id": "toolu_0144wZPrRQXa4bNFMAJXZcB6",
+    "name": "get_function",
+    "input": {
+     "name": "liquidity_coverage_ratio_lcr"
+    }
+   }
+  ]
+ },
+ {
+  "role": "user",
+  "content": [
+   {
+    "type": "tool_result",
+    "tool_use_id": "toolu_0144wZPrRQXa4bNFMAJXZcB6",
+    "content": "{\"function\":{\"name\":\"liquidity_coverage_ratio_lcr\",\"display_name\":\"Liquidity Coverage Ratio LCR\",\"domain\":\"Liquidity Risk\",\"summary\":\"Basel III Liquidity Coverage Ratio.\",\"description\":\"``LCR = HQLA / net 30-day outflows`` where net outflows are gross outflows\\nminus *capped* inflows. Recognised inflows are floored at ``inflow_cap`` of\\ngross outflows (default 75%), guaranteeing net outflows never fall below\\n25% of gross \u2014 the BCBS 238 \u00a769 cap.\",\"parameters\":[{\"name\":\"hqla\",\"type\":\"number\",\"required\":true,\"default\":null,\"description\":\"Stock of high-quality liquid assets (post-haircut).\"},{\"name\":\"gross_outflows\",\"type\":\"number\",\"required\":true,\"default\":null,\"description\":\"Total expected 30-day stressed cash outflows.\"},{\"name\":\"gross_inflows\",\"type\":\"number\",\"required\":true,\"default\":null,\"description\":\"Total expected 30-day contractual cash inflows.\"},{\"name\":\"inflow_cap\",\"type\":\"number\",\"required\":false,\"default\":0.75,\"description\":\"Maximum fraction of gross outflows that inflows may offset.\"}],\"formula_latex\":\"\\\\text{CappedInflows} = \\\\min(GI,\\\\ c \\\\cdot GO) \\\\\\\\ NO = \\\\max\\\\big(GO - \\\\text{CappedInflows},\\\\ (1-c)\\\\,GO\\\\big) \\\\\\\\ LCR = \\\\frac{HQLA}{NO}\",\"symbol_map\":{\"gross_inflows\":\"GI\",\"gross_outflows\":\"GO\",\"hqla\":\"HQLA\",\"inflow_cap\":\"c\"},\"caveat\":null,\"citation\":\"BCBS 238 \u00a769\"}}"
+   }
+  ]
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "CAQSjQgKEAgUGAI4AUIIdGhpbmtpbmcSDLqAKbBlCWvl/I7L1xoMEXdmeBmOJd8SopJeIjBNuF7L0c+TmiE6uzt4D1SnZvr/HPzDpYOnrCarzT32fNsdy5J6F/dUQACXsNsczrwqqgcL3NazI6cl3MQ6dNZr0+NdixqPEbdT9OCxq7/oWAklFewOLl62ZzskssaDmEaMBKKUnB2GcAiCrIhWKGSssfMe14vQZ8KT0Lzpww6WnI+KGSWeIh090I7IO86Jx3hIPTgW5r+CAKSFzyOTcYmBzrC0ZV2N2nn8/ZcHeP+NJD4tDwBLyO53YgKC4jfD874UtAj0Jsje2WL5AErVF0PTeI2UZrEffO11JLDWa7BSVMlzTuzIrN02FDeA5UIBx5gOWD8y6eb5QyTw00NdyeovulgsVz4ZJHNmMnA/16e7YH1V/dOpvgbtpoe1Sgk5InVOafW5x7kdgW5mUCMq1NVt/BiFVWZtHgPIcsKSNO2hwibObKOjUIC0Dt9q9SAGIf6P1Ax26OltsGzjUnCC6NdFBF1JFoXzq6R0RwBuQEiuP+NWjw0QKXaYYTc+k40FoaP+jFUQ4nNkM9KK6epfGsr8CA8F32SbdMvkTRCHb/mOadNi63kF/QxBWExcNLl8OKl1mU4QwSVrEgjcmONTky8/MPgVPajEKCiWfvAu+rvtmkrLd08naKsw/CocsWIkQH9IritqVTExBago0IznCAu8Ssmy37OJ4Ejw507pJ+74ipD8bzF/yJ3Fk5FbPFns6W6kntxmtnA1SJ9Hc+QqfZQev49KeuO5YyZOT31itD89xk//NW9PvmRnSCPkTTXLQUnmfMa3fxYtBH8DYijSEJUQHmiZwJ2D39yZKes3jktAVcG2DGCLbLXqTBqe1U1PNTi/oQxOFUGYqLwcTpvxi7DPoQqVa4HTvAzUair0zt51p7i5hhYLTJRxvJq+RUQ9tsWRfVLQUkOK4fKrfbmM7JwpOeijI3MRmW/FJGNdqc1rROmTQ+My2B9pG61bfahxNqKIWf0JH8ofOFlHKcSsjZDwukorGPO8SRDTbn4QoFcEq96sqReKi1n1Vv94AgJQYaqd762nxghkZuD20gNgB5ag46j8OSg0wP5KxendCxtp7XkHvffa59ICcv+s7OCq0wq5e85tThSaNJhS41ezQCemU03KmeQfAf2H1nne/Bx6AvXLvOYFIczQ0jlMAduIPC7b7Wi2cB7Xi7q1FFZkoYkHrmSLp9lh8QUtnhAoHyicexcj8GgTeUe3GJPUiV8I6gK/XJvNlRrXpuhxmXg2ASDs7AB4AHJo8ndYMX9fcNKHYpeOIqvICNWyKYf5QGX1Fy0R7qqgd1WkmKpetsq6DKw1aC+peiySV4yJ9lLdjRgB"
+   },
+   {
+    "type": "text",
+    "text": "No, nothing in this function covers Excel export. `liquidity_coverage_ratio_lcr` takes `hqla`, `gross_outflows` and `gross_inflows`, plus an optional `inflow_cap` that defaults to 0.75. It calculates the Basel III Liquidity Coverage Ratio, HQLA divided by net 30-day outflows, where inflows are capped at `inflow_cap` of gross outflows. pyvar does not appear to offer an Excel export for it."
+   }
+  ]
+ }
+]

@@ -1,0 +1,38 @@
+[
+ {
+  "role": "user",
+  "content": "<page_function>treynor_ratio</page_function>\n<question>Can I pass a `risk_free` parameter to Treynor Ratio?</question>"
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "tool_use",
+    "id": "toolu_01VuV2kn9xoLNMHhAufNeccj",
+    "name": "get_function",
+    "input": {
+     "name": "treynor_ratio"
+    }
+   }
+  ]
+ },
+ {
+  "role": "user",
+  "content": [
+   {
+    "type": "tool_result",
+    "tool_use_id": "toolu_01VuV2kn9xoLNMHhAufNeccj",
+    "content": "{\"function\":{\"name\":\"treynor_ratio\",\"display_name\":\"Treynor Ratio\",\"domain\":\"Portfolio Analytics\",\"summary\":\"Treynor ratio \u2014 annualised excess return per unit of systematic risk (beta).\",\"description\":\"\",\"parameters\":[{\"name\":\"returns\",\"type\":\"object\",\"required\":true,\"default\":null,\"description\":\"1-D array of portfolio per-period returns.\"},{\"name\":\"benchmark_returns\",\"type\":\"object\",\"required\":true,\"default\":null,\"description\":\"1-D array of market per-period returns.\"},{\"name\":\"risk_free\",\"type\":\"number\",\"required\":false,\"default\":0.0,\"description\":\"Per-period risk-free rate.\"},{\"name\":\"periods_per_year\",\"type\":\"integer\",\"required\":false,\"default\":252,\"description\":\"Annualisation factor for the numerator.\"}],\"formula_latex\":\"\\\\beta = \\\\frac{\\\\text{Cov}(r, b)}{\\\\text{Var}(b)} \\\\\\\\ Treynor = \\\\frac{T \\\\cdot \\\\overline{(r - r_f)}}{\\\\beta}\",\"symbol_map\":{\"benchmark_returns\":\"b\",\"periods_per_year\":\"T\",\"returns\":\"r\",\"risk_free\":\"r_f\"},\"caveat\":null,\"citation\":null}}"
+   }
+  ]
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "text",
+    "text": "Yes. Treynor Ratio takes an optional `risk_free` parameter, which is the per-period risk-free rate. It defaults to 0.0, so pass it in the same period frequency as your `returns` and `benchmark_returns` arrays.\n\nThe ratio is the annualised excess return divided by beta, where beta is the covariance of the portfolio returns with the benchmark returns divided by the variance of the benchmark returns. The annualisation uses `periods_per_year`, which defaults to 252."
+   }
+  ]
+ }
+]

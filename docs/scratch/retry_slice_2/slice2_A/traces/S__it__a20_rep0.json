@@ -1,0 +1,48 @@
+[
+ {
+  "role": "user",
+  "content": "<page_function>average_drawdown</page_function>\n<question>Can it be computed in real time?</question>"
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "CAQS4QUKEAgUGAI4AUIIdGhpbmtpbmcSDL0ziLBG4hYQJ6jg2BoMxoDQDuFL+xSe607LIjCSpLso8EQPRoe8zDtA+brb3xIt9IWjP1UBtKep/9FRwb3xL0UBFQStF0o0HRu9tUgq/gQgLBrq7+zYnryvGUTsYcnQxrOWGughyIICkTORX9xXAwkF/N/bGJkKSWj5HpVNzBwjjP0VrZuwF82GB5obhHgPHByTsttGmgZMrPbkBjLKCmd09HPyIDsnABAzo0oXKxQpt3Ypib+XKbmTuOUtyacCPobh/JgYmUW1IH0wTfnQFibVgHmQc2XDXAsgD0d9uPveeNPWlDTTT8VQWlHO3ytFGknP5Uf6D79kGLn6YZltD1G8YFnhZ3Ete3NDFKlkKx2VMAOZ3yqAyNqVD/O61tZgqCrn/GBfmQBNUPbl2oiw3Pyg2b8SIPgFXJRBL4wPf1YkqBnXUNBcPBU+KzDHHIRF5rGex6joVwPW6IYP6xMluhU0kr40vI0g4qBEdZY64/SA0StVx6aJAxFmlQ/6YHNcOkd85KAo4CKSCfMMunasGBBUEJbft5i5TTWVROENv9zyh4Cg4FsY1+IbrgUjwQ38zUDqWcIuXW7iVPJKD2WGvOI0avXu4GqaaXZT3QqzpRCi6FMe8O5x4FBIU8zJJlO6wmGMQCtAgx2iOu3Sgugfna/uftFc1YDslKIR5GVd4E2ypvezTtXRMX2TtXdt7q1RuBXBrfHH+6HUtfG6bnj0zzKIGwCFfJc3ukE5kP9ea9SFEfghLjs+ALpZXMsTtEbC9WnGfSQMpX+cJHXUt1lOTV3O8DwvRcFVo6vwzrdrpWjYv1gIuOMso+RTDutO1YwXQx5LI0HRhQ2PhowzDJM3DyF5b4nGkpllEg5j2qsbEMj/8e7P7gM0IXUZKY8O6ZqW3jGPYWs54KwKz9cug5vnVc4tfBijXTQAML4cACoddktdu33eNlE53mavkpAjZxgB"
+   },
+   {
+    "type": "tool_use",
+    "id": "toolu_01TA4d5buiGSgwou6YdgiwMk",
+    "name": "get_function",
+    "input": {
+     "name": "average_drawdown"
+    }
+   }
+  ]
+ },
+ {
+  "role": "user",
+  "content": [
+   {
+    "type": "tool_result",
+    "tool_use_id": "toolu_01TA4d5buiGSgwou6YdgiwMk",
+    "content": "{\"function\":{\"name\":\"average_drawdown\",\"display_name\":\"Average Drawdown\",\"domain\":\"Portfolio Analytics\",\"summary\":\"Average drawdown \u2014 mean of the drawdown series magnitude.\",\"description\":\"\",\"parameters\":[{\"name\":\"returns\",\"type\":\"object\",\"required\":true,\"default\":null,\"description\":\"1-D array of per-period returns, or an equity curve.\"},{\"name\":\"is_equity_curve\",\"type\":\"boolean\",\"required\":false,\"default\":false,\"description\":\"If True, ``returns`` is a value series directly.\"}],\"formula_latex\":\"DD_t = \\\\frac{P_t - V_t}{P_t}, \\\\quad P_t = \\\\max_{s \\\\le t} V_s \\\\\\\\ \\\\overline{DD} = \\\\frac{1}{T}\\\\sum_{t=1}^{T} DD_t\",\"symbol_map\":{\"returns\":\"V_t\"},\"caveat\":null,\"citation\":null}}"
+   }
+  ]
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "CAQSoQkKEAgUGAI4AUIIdGhpbmtpbmcSDFLPqlNMHdb4PC/RthoMKW7RUlz9j/WUQfa3IjCZb3spV4oDII4E1crccBwRcFUhE04GGy3FQmY7nShdmOcbdjeQOKO5tUUWUKYyD7kqvgjDIRA0Qz6rKdjC/EopCMdQCGdCIzCdYi8qsxGpmYRGesLwZm6+nscser/4QIfQ1PTm0GP3OlERiSZAodG2ZmC08TDumVd+MXtGkcEOmM58frfI4fQOUaaX0QxdeIO8Mz0ftS5T378WAYQLI24voy+0VOlkQdz1DNuX48g7qkxhHwAakklDe0vUl3bB0mlW2TMca0Ghd7a4flIGR3Zl+yOQEaMp/25OPB+8ig9mDCbNsQhXEz0G4ZjCX15l8tTRygdbnlQGUhmbZTchvtyB6xpQLAEgEsOY4GJSdAUntPkueuxhAnEIZBbKFAQxEAOVvn9Mv4w08nZRlL+0he+hEsc0lg18xgs7jpH/+GPhXX4jCkwY6s/dv15b0OG4Uw+q5kesy1ipRCwOYP0YXaVUlVDjbL6VXSto8P/l4UC9qkVzrkk5jfWE2iv+ROGC5ht2S4wweoqPgq8GkefcvX+/mwkEiFW9Lidbyte6QS48bqQxCGQu/GpZ39RPiVqM2L65M1JSMTAitmC6wBFak5XP3FpQ7msv0lH83yBdQ37XG3fnXeAgxIjj8OZETsXIOp97O10cI96r/CaetUBp1+6+s//iCSvL97V9amm5uL9O+1NtNwl7tP5ZuoiQd4DqJToqVAdtJzMxEFgaou1n4XZGRjwXye9kvu0twans5Gg8xR3A3zHW5jqrKlgflw54FzxczISu/Ub7SWQCo3sO6Cqh8pB1T/x0+/P1ZA2QgKZkpXwPckLWOKT9jrKU1oGI1wnCaYFGACIuY+2ekCZu0DNOinY/retUslnLrs8/eqOhOgfeOoK3BYhyDoq9ls8GouXeawf/QMgsZuClBz/A6tYp5Ihx1KV8tcM4QqIORQ0sXKKhJt4krMJkxbT7ABQqfhawvAA7CNc1At0HFUqi+15vc8jjrZ9vd4q35GCp+BEcvhVKbO24CAG7rZ/xSeeJ5PYKzghYlzPU7+BwDu+dMXrL2jR9PjpWOsxgvrZ3dA0FDxboenpFnJtkjpN+GqR62zht83T58HzkD9SI3dMSwv9PnrCLvNWVj0FqJlJ8JhTaZi38xiTNzh0kao9Jifa/e6IGhp3J8w3trPyoTAh8TES2Ko2jAXzwuxoB41Rc63K/DPfHaWQ7mfvxWFPlqhYGnKRM1/UOPFTsfcQ0In66xk6uOs4+I0lXMujjyU4oJhO+WaFboimKtVAe2Y+Y9tELUBAMUnWPy3S4BZLq8xX7CsaVG04n7JNxXOT+MJwXOb5/yl9qh0s8kCUKv+tmYe0EZeWBkvstCODQRHaDtt1fcffDT0G0+S8z0lVySUBBnaXUoUbkPCxuvPOVnMONerF9S1p+mejqfgThfw7AA+wqpW+rfhRZZHofFja7UUrkpzoYHLsYVRZdu4ClXZQW7oA3NLTMJeQZLwAzJ/G5iUdaxHIyAzQab5LTJ/NzOO+e44kphbEYAQ=="
+   },
+   {
+    "type": "text",
+    "text": "pyvar's `average_drawdown` doesn't appear to offer real-time computation. It takes one complete 1-D array as `returns`, either per-period returns or an equity curve when `is_equity_curve` is True. It then returns the mean of the drawdown series over the whole array, where each drawdown is measured from the running peak. Nothing in its inputs or outputs covers streaming or updating the average tick by tick as new values arrive. You can run it on any series you supply, but the entry doesn't describe incremental updates."
+   }
+  ]
+ }
+]

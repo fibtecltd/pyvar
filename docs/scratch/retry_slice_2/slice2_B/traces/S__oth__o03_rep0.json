@@ -1,0 +1,43 @@
+[
+ {
+  "role": "user",
+  "content": "<page_function>kupiec_pof_test</page_function>\n<question>What does the Kupiec POF Test compute?</question>"
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "tool_use",
+    "id": "toolu_019TXT9Zfx6Rb6Q6e1W9KtFH",
+    "name": "get_function",
+    "input": {
+     "name": "kupiec_pof_test"
+    }
+   }
+  ]
+ },
+ {
+  "role": "user",
+  "content": [
+   {
+    "type": "tool_result",
+    "tool_use_id": "toolu_019TXT9Zfx6Rb6Q6e1W9KtFH",
+    "content": "{\"function\":{\"name\":\"kupiec_pof_test\",\"display_name\":\"Kupiec POF Test\",\"domain\":\"Market Risk\",\"summary\":\"Kupiec Proportion-of-Failures (POF) unconditional coverage test.\",\"description\":\"Likelihood-ratio test that the observed breach rate matches the expected\\n``p = 1 \u2212 confidence_level``. The statistic is chi-squared with 1 dof;\\nrejection uses the 95% critical value.\\n\\nAt the boundary cases ``x = 0`` or ``x = n`` (zero or 100% observed breach\\nrate) the likelihood ratio is computed with a simplified one-sided form to\\navoid ``ln(0)``; the general two-sided expression applies for ``0 < x < n``.\",\"parameters\":[{\"name\":\"n_breaches\",\"type\":\"integer\",\"required\":true,\"default\":null,\"description\":\"Number of VaR breaches observed.\"},{\"name\":\"n_observations\",\"type\":\"integer\",\"required\":true,\"default\":null,\"description\":\"Number of backtest observations.\"},{\"name\":\"confidence_level\",\"type\":\"number\",\"required\":false,\"default\":0.99,\"description\":\"VaR confidence level the breaches were measured at.\"}],\"formula_latex\":\"LR_{POF} = -2\\\\Big[(n-x)\\\\ln(1-p) + x\\\\ln p - (n-x)\\\\ln(1-\\\\hat\\\\pi) - x\\\\ln\\\\hat\\\\pi\\\\Big], \\\\\\\\ p = 1-\\\\alpha,\\\\ \\\\hat\\\\pi = x/n\",\"symbol_map\":{\"confidence_level\":\"\\\\alpha\",\"n_breaches\":\"x\",\"n_observations\":\"n\"},\"caveat\":\"Boundary cases x=0 or x=n use a simplified one-sided form of this likelihood ratio (avoiding ln(0)); the general expression above applies for 0<x<n.\",\"citation\":null}}"
+   }
+  ]
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "CAQSigUKEAgUGAI4AUIIdGhpbmtpbmcSDJQYkAjwZtVIcFWWfxoMnjJ2RLKNXDpa0xM8IjDOXxiYnwGmqRVxNzMqJQoYWZCphdskwG8IiYhRk9Mfjm0NRuRQ6vZCaz1Mx2pS68MqpwRdAoR1/l1MDLOCNMltAPCTdIijcx376xgnbTxrONHsQ+OQfpwe45IQWziwf1fm9wLIyDLfNib1DDGt1SF2qhDWtKgxls37eRtlHok/8im3u2XEWyuP0ZYXUCOD26FKW41hahHXcvw9V+fRI+NjdLO+Y0bmnhvn+fFNGSzSztLRjUv55sf7u80isF8CJgsPeKUdlAX87om0n4IEKjnws9jN+SIZvZt7S0dRlovXxh0PxfSEVWJz3NuEH4mccUOmpn5/P6LaBTF1UPa1IT8COEC+7FcLC/1mJk9mifyJdMUrPH0h7cldnb0KxpsW2bAG9PiU+ax2ndoN8DSBOgDVD9H5Xu+Zg2Z+dgNqxdqrmyuiJSaqWCOmqgVuNnNXfH0nUZeqChyg0E2O6GX86ZT+fauJt1YnDFt2ZcfIaXhCTOtpKN64QcqLuJ3YEn619qow7DdsgkTj04w4eJE8ySG/Qu5osm2hvHvU4lc6bfyrgMVhKUHyJOOqLHaXf/KMgOoBHI2bXWWm2uNJfoISi2owBL1yOs1DQjHXbiGpHi28jP9zm44lavL5/n4gnuSQD1XU0/gNffD6GUz8JsgLBxo7LjUq4KbPL5x14wuCiC93ds9IR2PqsgRySCCdOSP6Oc5GmcsGEkItbI8Es5chhz9mSNonCEUIv9FjVjLXWtceu/nNr9pqx9K94HFMki4Gt7GX+0Moa88IugZpUbkJSVs3JV0VyaO3TO+5QBgB"
+   },
+   {
+    "type": "text",
+    "text": "The Kupiec POF Test is a backtesting check on Value-at-Risk (VaR) models. It tests whether the observed breach rate matches the expected rate, which is `p = 1 \u2212 confidence_level`. It uses a likelihood-ratio statistic that follows a chi-squared distribution with 1 degree of freedom, and it rejects at the 95% critical value.\n\nThe inputs are:\n- `n_breaches`: the number of VaR breaches observed.\n- `n_observations`: the number of backtest observations.\n- `confidence_level`: the VaR confidence level the breaches were measured at (default 0.99).\n\nWhen there are zero breaches or breaches in every observation, the function uses a simplified one-sided form of the likelihood ratio to avoid taking the log of zero."
+   }
+  ]
+ }
+]

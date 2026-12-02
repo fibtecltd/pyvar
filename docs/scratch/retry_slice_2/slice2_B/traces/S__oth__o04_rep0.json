@@ -1,0 +1,38 @@
+[
+ {
+  "role": "user",
+  "content": "<question>Which function gives me expected shortfall?</question>"
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "tool_use",
+    "id": "toolu_014ocoEWkY3KXjFoUbSK9xo3",
+    "name": "search_functions",
+    "input": {
+     "query": "expected shortfall"
+    }
+   }
+  ]
+ },
+ {
+  "role": "user",
+  "content": [
+   {
+    "type": "tool_result",
+    "tool_use_id": "toolu_014ocoEWkY3KXjFoUbSK9xo3",
+    "content": "{\"results\":[{\"name\":\"frtb_ima_expected_shortfall\",\"display_name\":\"FRTB IMA Expected Shortfall\",\"domain\":\"Market Risk\",\"summary\":\"FRTB IMA Expected Shortfall (the regulatory ES at 97.5%).\"},{\"name\":\"historical_expected_shortfall\",\"display_name\":\"Historical Expected Shortfall\",\"domain\":\"Market Risk\",\"summary\":\"Non-parametric historical Expected Shortfall.\"},{\"name\":\"monte_carlo_expected_shortfall\",\"display_name\":\"Monte Carlo Expected Shortfall\",\"domain\":\"Market Risk\",\"summary\":\"Monte Carlo Expected Shortfall.\"},{\"name\":\"stressed_expected_shortfall\",\"display_name\":\"Stressed Expected Shortfall\",\"domain\":\"Market Risk\",\"summary\":\"Stressed Expected Shortfall (FRTB IMA).\"},{\"name\":\"expected_shortfall_contribution\",\"display_name\":\"Expected Shortfall Contribution\",\"domain\":\"Market Risk\",\"summary\":\"Per-asset ES contribution by conditional expectation in the tail.\"}]}"
+   }
+  ]
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "text",
+    "text": "Pyvar has several expected shortfall functions, each suited to a different method:\n\n- `historical_expected_shortfall`: non-parametric, based on historical returns.\n- `monte_carlo_expected_shortfall`: based on Monte Carlo simulation.\n- `frtb_ima_expected_shortfall`: the FRTB internal models approach ES, at the 97.5% level.\n- `stressed_expected_shortfall`: the stressed FRTB IMA version.\n- `expected_shortfall_contribution`: splits ES into per-asset contributions from the tail.\n\nIf you tell me which method you need, I can pull up its full inputs and outputs."
+   }
+  ]
+ }
+]

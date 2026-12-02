@@ -1,0 +1,38 @@
+[
+ {
+  "role": "user",
+  "content": "<page_function>treynor_ratio</page_function>\n<question>Can I pass a `risk_free` parameter to Treynor Ratio?</question>"
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "tool_use",
+    "id": "toolu_01NqsqS8RuTkV6ZLK4FoQJ5J",
+    "name": "get_function",
+    "input": {
+     "name": "treynor_ratio"
+    }
+   }
+  ]
+ },
+ {
+  "role": "user",
+  "content": [
+   {
+    "type": "tool_result",
+    "tool_use_id": "toolu_01NqsqS8RuTkV6ZLK4FoQJ5J",
+    "content": "{\"function\":{\"name\":\"treynor_ratio\",\"display_name\":\"Treynor Ratio\",\"domain\":\"Portfolio Analytics\",\"summary\":\"Treynor ratio \u2014 annualised excess return per unit of systematic risk (beta).\",\"description\":\"\",\"parameters\":[{\"name\":\"returns\",\"type\":\"object\",\"required\":true,\"default\":null,\"description\":\"1-D array of portfolio per-period returns.\"},{\"name\":\"benchmark_returns\",\"type\":\"object\",\"required\":true,\"default\":null,\"description\":\"1-D array of market per-period returns.\"},{\"name\":\"risk_free\",\"type\":\"number\",\"required\":false,\"default\":0.0,\"description\":\"Per-period risk-free rate.\"},{\"name\":\"periods_per_year\",\"type\":\"integer\",\"required\":false,\"default\":252,\"description\":\"Annualisation factor for the numerator.\"}],\"formula_latex\":\"\\\\beta = \\\\frac{\\\\text{Cov}(r, b)}{\\\\text{Var}(b)} \\\\\\\\ Treynor = \\\\frac{T \\\\cdot \\\\overline{(r - r_f)}}{\\\\beta}\",\"symbol_map\":{\"benchmark_returns\":\"b\",\"periods_per_year\":\"T\",\"returns\":\"r\",\"risk_free\":\"r_f\"},\"caveat\":null,\"citation\":null}}"
+   }
+  ]
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "text",
+    "text": "Yes. Treynor Ratio accepts a `risk_free` parameter, a number for the per-period risk-free rate. It defaults to 0.0, so leave it out if you don't want an excess-return adjustment.\n\nThe function also takes `returns` and `benchmark_returns` as 1-D arrays of per-period returns, plus `periods_per_year` (default 252) for annualising the numerator. Treynor divides the annualised excess return by beta, which measures systematic risk against the benchmark."
+   }
+  ]
+ }
+]

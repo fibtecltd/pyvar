@@ -1,0 +1,43 @@
+[
+ {
+  "role": "user",
+  "content": "<page_function>calmar_ratio</page_function>\n<question>Does it accept a benchmark?</question>"
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "tool_use",
+    "id": "toolu_01LGVr6AMKoq67Zk8kvcyAXh",
+    "name": "get_function",
+    "input": {
+     "name": "calmar_ratio"
+    }
+   }
+  ]
+ },
+ {
+  "role": "user",
+  "content": [
+   {
+    "type": "tool_result",
+    "tool_use_id": "toolu_01LGVr6AMKoq67Zk8kvcyAXh",
+    "content": "{\"function\":{\"name\":\"calmar_ratio\",\"display_name\":\"Calmar Ratio\",\"domain\":\"Portfolio Analytics\",\"summary\":\"Calmar ratio \u2014 annualised return over maximum drawdown.\",\"description\":\"\",\"parameters\":[{\"name\":\"returns\",\"type\":\"object\",\"required\":true,\"default\":null,\"description\":\"1-D array of per-period simple returns.\"},{\"name\":\"periods_per_year\",\"type\":\"integer\",\"required\":false,\"default\":252,\"description\":\"Annualisation factor for the CAGR numerator.\"}],\"formula_latex\":\"CAGR = \\\\left(\\\\prod_{t=1}^{n}(1+r_t)\\\\right)^{T/n} - 1 \\\\\\\\ Calmar = \\\\frac{CAGR}{MDD}\",\"symbol_map\":{\"periods_per_year\":\"T\",\"returns\":\"r_t\"},\"caveat\":null,\"citation\":null}}"
+   }
+  ]
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "CAQSkwcKEAgUGAI4AUIIdGhpbmtpbmcSDCS6qTwesdCeaA662hoMnn5WsU0pFWrm/pz2IjCzROcwUX6lnARjsuE08keepgzBlWmj3Tu9pMOjloPcgq6M729tKGSyUkL22Cfx5XEqsAYOLy4zK4Fw1MrNZuohd3te+MhkYDZXDwSPNShR30U97kmNut6jLH6sbqeXBK2OnBQltSEvXXJk08MmHd+PgWP+RjeaBjMDSqFR9TDPme2R2gLGLb28vZKNmDzj8bmTmhHn9xUbSCvTGQtYK8owCZQsmkO3M7G6hUvQoHdzd0u3bQolPhKmk1C8eN2c/UYkYGeeqk92i4HjCBXpO+Jr1V2DEEb9fY+nH4oDh8FbKEUyyHW/9Q9iq1G9VZDAeF+NvwjHYQW6aGSysnVvi+YYKhAyvHAZAMVIZclwBRt5goT4asOPNf1yrydid0b3tkgGjEqnn/3c+SR5gALZPjCDmkt6joecpOi/zccLyjLRZFhCGaK1UgTn9JBDCZvocoJFCywVqXg4h9l9VHHES0Ey4wOUW0mZW8yQfPw/za+IPzc6+wL0YgptV5hCdgOjxkORz7XHEc48GXKg8O50QBCv4kUGlanxmGSR+pvoeyU9QbagDWvToZLoG+L9UxCFIGWePhN61qYJkFp8dZAWeGav4TuZGs8f6X/DBzcqqZndF3wbDfbzvm8NxUR3D/LVHACshhy1fn+DSqLAeGGlD6IxJTq9qrIGnj6fDIuLtlu5va4kCEudUwIzT6hruMlS6FfjbQYZ/NK488q8kAkZwNWaV+XShXE8zt8uHhY8PpyPNYlpNAFVl6F9EoNKUcmZe5y4FuEklRAc5tYPqhPcA2yv47PWVvKQNrX6l7CMwVlokBabINhnshuVjD1I2RSZWaFdSgZOm7ydCAYIzJ0adYj7E/q8w2jzfjQ6+vu1LpmfPgH6SYJCmh+bPAWPc+4LA514Xw6gSukBu/S6wvtbzvf9NoncwB2Pb0+TTjtv6YTzfQ4THVEvGdJOksyzbewBKNEshy2ZImsPvYnmRfgpB9WYEpJ3mwJ9Iob8Kdd+Hj2ewiffQfl+LmWA2zORSTcfIHu3kLaGQJA4x8m7jX/Wjx7cm8SyCt5TiXagEKXeUMdO3K0y6MBxTRCT9QAUHI5q6GuALpfJHu3lM+6/MV47Rmggc0Z4dBRZcteVxkE/RRDcoErJi4w/pGjnia/jVFTupWEU3TUYAQ=="
+   },
+   {
+    "type": "text",
+    "text": "No, `calmar_ratio` has no benchmark input. It takes two inputs: `returns`, a 1-D array of per-period simple returns, and `periods_per_year`, the annualisation factor for the CAGR numerator (default 252). Nothing in those inputs covers a benchmark, so pyvar doesn't appear to offer benchmark-relative Calmar calculations.\n\nThe function divides the compound annual growth rate of the return series by its maximum drawdown. It measures return earned per unit of worst peak-to-trough loss, using only the portfolio's own returns."
+   }
+  ]
+ }
+]

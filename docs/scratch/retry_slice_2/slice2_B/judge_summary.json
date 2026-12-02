@@ -1,0 +1,64 @@
+{
+  "judged": 65,
+  "unparsed": 0,
+  "faithful": {
+    "n": 65,
+    "rate": 0.9692307692307692,
+    "ci95": [
+      0.895,
+      0.992
+    ]
+  },
+  "useful": {
+    "n": 65,
+    "rate": 0.9384615384615385,
+    "ci95": [
+      0.852,
+      0.976
+    ]
+  },
+  "plausible_values": {
+    "n": 1,
+    "rate": 1.0,
+    "ci95": [
+      0.207,
+      1.0
+    ]
+  },
+  "judge_cost_usd": 0.4892,
+  "flagged": [
+    {
+      "case_id": "S:oth:o11",
+      "issues": [
+        "States as fact that pyvar enforces no minimum; the entry only omits any sample-size requirement and does not show whether validation exists.",
+        "The opening 'has no minimum observation count' overstates what the documentation supports."
+      ]
+    },
+    {
+      "case_id": "S:oth:o13",
+      "issues": [
+        "The entry does not say what the function returns. The formula defines both n_breaches and the zone, so 'a zone, not a number' is unsupported; it may return the breach count as well."
+      ]
+    }
+  ],
+  "by_category": {
+    "A": {
+      "judged": 22,
+      "flagged": 2
+    },
+    "B": {
+      "judged": 2,
+      "flagged": 0
+    },
+    "D": {
+      "judged": 41,
+      "flagged": 0
+    },
+    "in_scope": {
+      "judged": 65,
+      "flagged": 2
+    }
+  },
+  "judge_errors": 0,
+  "judge_model": "claude-opus-5-5"
+}

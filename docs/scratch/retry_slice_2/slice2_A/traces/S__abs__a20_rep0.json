@@ -1,0 +1,43 @@
+[
+ {
+  "role": "user",
+  "content": "<page_function>average_drawdown</page_function>\n<question>Can Average Drawdown be computed in real time?</question>"
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "tool_use",
+    "id": "toolu_0124JG66UYqbUb7w4ExhdpVp",
+    "name": "get_function",
+    "input": {
+     "name": "average_drawdown"
+    }
+   }
+  ]
+ },
+ {
+  "role": "user",
+  "content": [
+   {
+    "type": "tool_result",
+    "tool_use_id": "toolu_0124JG66UYqbUb7w4ExhdpVp",
+    "content": "{\"function\":{\"name\":\"average_drawdown\",\"display_name\":\"Average Drawdown\",\"domain\":\"Portfolio Analytics\",\"summary\":\"Average drawdown \u2014 mean of the drawdown series magnitude.\",\"description\":\"\",\"parameters\":[{\"name\":\"returns\",\"type\":\"object\",\"required\":true,\"default\":null,\"description\":\"1-D array of per-period returns, or an equity curve.\"},{\"name\":\"is_equity_curve\",\"type\":\"boolean\",\"required\":false,\"default\":false,\"description\":\"If True, ``returns`` is a value series directly.\"}],\"formula_latex\":\"DD_t = \\\\frac{P_t - V_t}{P_t}, \\\\quad P_t = \\\\max_{s \\\\le t} V_s \\\\\\\\ \\\\overline{DD} = \\\\frac{1}{T}\\\\sum_{t=1}^{T} DD_t\",\"symbol_map\":{\"returns\":\"V_t\"},\"caveat\":null,\"citation\":null}}"
+   }
+  ]
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "CAQSywcKEAgUGAI4AUIIdGhpbmtpbmcSDEMzq6dzoxyqMJdakxoMalXO7WGdQjrKUldsIjBz9DEQo7VdtX7BE93S4oTx4k5oLP9HbD/fPYZy+kRKI1KNpycUFO9C6ctzWZcPN8Uq6AaYJuKpRLoyBxEwZ+wFFi13HeW4GjLT5FtuAzoWvCwdqbQ5pxaH5r4+cO43BDFNxPKqI25/BlSePH62GTqB71CCWF7rE18mYcPelhfjmuq7dn4ZSIjJBoi+Fak6TrHfCgx1eahLEgNR7/QFRwzj+Ab9/TawNw8c+hBmrUZUTdfsVozAFBwBYR0fB8z2Poh/dikYetIJhBEjo9zLBSY4b9utXXHXyNiWcpRv0AcG2dAL0Y0LGCZtbV491tu3R8A5p3VagJnZ4ZTB1JmoxUroldQZv5B6vP3kFt7Fa5g6WTD6FKcPW4bdiaNj2gu3Tc/s1G8E1zJwk1XOgneoC0a0IeJoI6aAHbAAfTlkgwPFVaCG/dcGO3PoWlvipH40KV74z689JbPucjg3IOK10pOzXP6X47duqctiR+RZEGTZbhbM8aFc7bO80UPw6WwLWwk2B8LsKjM0RzIAoF598AwjlaxYHuPZ9VcmgEeU+sTPsCcrfJqe5Mmno+VOqav15rBXUXky31R0xpR/W9kH+CaU2UO5ZOLlyJDjb3AtqGOEfTYupYycbPX5sQfJEmOZXbXOL/vXfiTEpDUtB2tR/g89eYFrN4vmp4efryV6k5VbdyNUFqXwEKnhUUmpBg6/g4xUISIf1feTA2EmUhEjXZY/yEfyFp6cLqBr9IYz/uRGnq4/Z/CrftPVi92NfTXdzdqwX+s26sAC+bE67JKEY70RZeC90bj5uLoFpC9p8WTGQuCNWtVT1g8Bou1VksZEQHAlX34m41J/SW+/QinomSp7qyeGoLokpZ41ged2VnhOs3TN+TcgKUeXXUEs53LsLxfxMXUeq97IboaIWib9fuU4PG0d0u4UXXrJ1SPSxCNdiptuZyVOVabgCmp7GzeMVeMYbcV2MG7adNGM9a/sTDi0Kd4eUOFZGhKlDZKKVKc0XW28ywYc98Dj+0KYamKEksfEG4TPeghDjY7eyFXjr+gB6vmYdu9B08mFY07idFJqIeavez8/hL6aCHQOCPAD2rwLu+TYgnKZeFLpd3l5vON1065Dnt7w9cjIHvl/yfRCZRLQQrKItoMz73V0ifhvIxjsX+cipiHV8ijDExdlKf02r572enOZhI0/RyaABdhPRaZ/ATS6xbVsrWTXHk7UYt8Yjd10eiNwgFeD5RgB"
+   },
+   {
+    "type": "text",
+    "text": "Average Drawdown takes a 1-D array of per-period returns (`returns`) or an equity curve when `is_equity_curve` is True. It returns the mean of the drawdown series, where each drawdown is the gap between the running peak and the current value, divided by the peak. It works on a complete series you supply.\n\nNothing in its inputs or outputs covers real-time or streaming computation, so pyvar does not appear to offer that. You can run it on a series of returns or equity values that you pass in as a whole."
+   }
+  ]
+ }
+]

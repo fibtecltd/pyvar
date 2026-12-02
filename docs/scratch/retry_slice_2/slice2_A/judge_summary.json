@@ -1,0 +1,58 @@
+{
+  "judged": 67,
+  "unparsed": 0,
+  "faithful": {
+    "n": 67,
+    "rate": 0.9850746268656716,
+    "ci95": [
+      0.92,
+      0.997
+    ]
+  },
+  "useful": {
+    "n": 67,
+    "rate": 0.9701492537313433,
+    "ci95": [
+      0.898,
+      0.992
+    ]
+  },
+  "plausible_values": {
+    "n": 3,
+    "rate": 1.0,
+    "ci95": [
+      0.438,
+      1.0
+    ]
+  },
+  "judge_cost_usd": 0.4971,
+  "flagged": [
+    {
+      "case_id": "S:oth:o14",
+      "issues": [
+        "Claims sharpe_ratio uses a periods_per_year parameter, but the tool results show only its summary, not its parameters.",
+        "'Sharpe Ratio is the broader measure' is vague; it never says Sharpe divides by total volatility."
+      ]
+    }
+  ],
+  "by_category": {
+    "A": {
+      "judged": 21,
+      "flagged": 1
+    },
+    "B": {
+      "judged": 2,
+      "flagged": 0
+    },
+    "D": {
+      "judged": 44,
+      "flagged": 0
+    },
+    "in_scope": {
+      "judged": 67,
+      "flagged": 1
+    }
+  },
+  "judge_errors": 0,
+  "judge_model": "claude-opus-5-5"
+}

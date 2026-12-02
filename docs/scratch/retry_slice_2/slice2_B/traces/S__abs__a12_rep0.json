@@ -1,0 +1,48 @@
+[
+ {
+  "role": "user",
+  "content": "<page_function>average_drawdown</page_function>\n<question>Does Average Drawdown support custom date ranges?</question>"
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "CAQSoAUKEAgUGAI4AUIIdGhpbmtpbmcSDDWQ+eeeyMhCpCXw7RoMzEIg4I+tlWq2FNf7IjBFIABrlO9kvhS/RmoWpBU3RAKiWVFG7jqxQO0RyshqJXagXsWJJ8INnnXxXwhllHAqvQTlabw7s8JZo9OdWSkSsRwpXiH1LAn98ln3/Pl/2gu1z2lSO/AuniSaIp9lCSzNmwjnhgnxtlE1f8RyYTer8kPfcklbCDL6utfER7nObmwmQZ4wuf/SNHokBoL8c6ftGUF92Zhm9/9beqSv6dpDxENHJvHT+UhVmhiyn5jrAc9PfIaxpYy0d4ZKPncODGAarqj8TffGksJUiLtrlVHOX600ISn9+ySz0n25UbLChbkbsei3ZWQAV3ILY1EcZiGYss/6DYL+FZvjShP8q7f7+r6w5LpOTBwiGkoT9sKolOCYeQn0LVsNdHuNS4WZB8QXJVUJskkeRFBWKaqs7/XvAlX7fFIfJe9hDgrxKB7UzgM/zQgoSrTlVueffY8AtI1fUcLp85EmYQ6TdyA2576Uz4rb0MHuaP7FvjWbmrEq8PgY0uhKqIEsLCZOPEV2VktIq1a9O03nuXReaANF8X+A/ryBiLVjAhE3GwSg+zVbyU4etzNZWjjQyz4sgZmC/ekD2+NZ1b+uj367K6YgJmFlGuGKzgDXwsMLT/wLAliBGp/ZBKfqNkBlih+WJYfN6p6iva9NLY1n5rkfMNg0DPoJTgLyGuRtfGYEQ8pGcu5QXYDvWsPcXWwZTFpJPw/nrJPidEITBED+2YYhqkmLROePz4wrRDO7BkQzyfdBGphVAbeTVGQzCs3GIp0p1GLafQGbddV9SEfzecM9SIUuRsXV5jq/WRYYFR4ZVFhawSm/3VQVA8kfGy0D4QC35LPYD+IYAQ=="
+   },
+   {
+    "type": "tool_use",
+    "id": "toolu_01CF2f9D5SRAB1GVdxykNUPz",
+    "name": "get_function",
+    "input": {
+     "name": "average_drawdown"
+    }
+   }
+  ]
+ },
+ {
+  "role": "user",
+  "content": [
+   {
+    "type": "tool_result",
+    "tool_use_id": "toolu_01CF2f9D5SRAB1GVdxykNUPz",
+    "content": "{\"function\":{\"name\":\"average_drawdown\",\"display_name\":\"Average Drawdown\",\"domain\":\"Portfolio Analytics\",\"summary\":\"Average drawdown \u2014 mean of the drawdown series magnitude.\",\"description\":\"\",\"parameters\":[{\"name\":\"returns\",\"type\":\"object\",\"required\":true,\"default\":null,\"description\":\"1-D array of per-period returns, or an equity curve.\"},{\"name\":\"is_equity_curve\",\"type\":\"boolean\",\"required\":false,\"default\":false,\"description\":\"If True, ``returns`` is a value series directly.\"}],\"formula_latex\":\"DD_t = \\\\frac{P_t - V_t}{P_t}, \\\\quad P_t = \\\\max_{s \\\\le t} V_s \\\\\\\\ \\\\overline{DD} = \\\\frac{1}{T}\\\\sum_{t=1}^{T} DD_t\",\"symbol_map\":{\"returns\":\"V_t\"},\"caveat\":null,\"citation\":null}}"
+   }
+  ]
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "",
+    "signature": "CAQSrwkKEAgUGAI4AUIIdGhpbmtpbmcSDKQehzGmyt9V8FMo/BoMeakr5By9iaSRN3ZAIjBbri50xnOBuS0OKk6RPYomiGSDwgG6sLA+0iRSqNVLTJugjoTBvk+URqA3XMTTH5AqzAg578KelCFz9UTtZ2qQsL/E3EyVAljbaj1cKWbRwpVLXJHjYXN5u1BGordA/0SzAvNC2p1MoBE2nhkmNQCxBkavQdNodzNE02OkshNaqc+WkIR3nFrWEif2IamWtmGqcu1Riw4I/d2ZMnUKbF/ZnidSy9gpyb3iEV8ePXVDuAigAoBTQ10qNqlhegln9NoV5VWfHZMYDFgFFiopBaW7J3Ss8Lu19wpZAdSPXyszJu5tuKvcSTH02TyquriY9HfqVZUc3AfGDROydt8nAxQPHqAbrKPyWx+44ccMcLKkrJTDegGeL9Bt6Z+9OyFkb+rwaUxQt6N6SehGg4djSaAqT0QHLYw+u4HgCxm7qjXK/FM0RAbwuvPiDQ8P4yAhKHcm8u5eRxKQKmLEt4p+TPk/M2PdDWqaZg/U190ZIk+Sedk7PW85wzoZCfqWewNFG/sOrzONzUAiOH2Lic1MYuvuHFa6lEkkXGEDzkCAzf37Gbz2vPkIKs/Y0R1II4zOUNyaqltwPIBtOLnnFe5Ps20+noPBOWRZQ0kEtw+9wQaXd7chVsiQbXa9sImx5+MfsNZv2yHxj3QJls2IcDtw9FuqkMnSSV55KYSXzF3D/h80EM3z3dYSejOn+CC2EvO8QsUxhgaKiBMhLy53qouo7Tsky83V/KYcxRrs6aO9X3wF5eNJdAjnTIcmCIDvwAE/rSSy8o28wkKiEpkcfOfMnOb+9R1KkyBns6TcD8ij7Y8gCQmsAw05OLJsTQjkQwwdzZQzXQVVj6c4fc0NKRbOFtvAhqlhl3Rtr9pTr/0JHiMK5E5A23F9M1uL1I4AcGCols8JucObmoR4NUfJy9SSyI6kD3XJ51scRO7iyYpX0oKHpknzkAtryr1UvdWha243yKOqZ3uLwl3h5qGP+vR3pDrHo68URpL63tVjH3BMsr2uoD/FB0fCz0my4RAZmRZI3qk3t2JcVsDYZ4bUjOFDRjX83kTxbhPb4dJXMC2HJCZYXsy/RL7qMpZF0Lkoa+5D1Q8i66JBnIjKu4QSfLNCHKbPeRuDN4ZIZArPdN31DrL3ZdFmGWP3MZXKY5niHRywPC2gZ3n0vYOZAnQ6210CgFABkr+Zjr2Yad2y8FVPJ7BZAPKWca5x/KPfp0Mdkkcm0TAGHVZ4MTbiV/eU1e0BWoKXnc8Wv38CRSD5eOxuGqTMR86o5XEe3NY8ribWsmyY+91ZiVVF7Y1JlN8Oo61PZH7ueGok+cRSHVMooqfU0wXe5odIW8PJakZi0JRTIFLoe79izehZIkLiXuQg5em6esljhI+J9J6zVQFi455X5N/XOrS0Mf1rCAiZbkxOP2QKkpwcOMT8e99tGDVOSSWKrqukFbs5Vlog0+lMS8Vaq+5ZUrQ6LadxdaePIAfxL3Kl1MtE2V0V9wFZg4kSwQz2EGMtkq8oIHGix1oDNXnCipYVUBMoPCExFEggmrHlsq2IChgB"
+   },
+   {
+    "type": "text",
+    "text": "Average Drawdown does not appear to offer custom date ranges. Its inputs are `returns`, a 1-D array of per-period returns or an equity curve, and `is_equity_curve`, a flag that tells the function whether `returns` is a value series. Nothing in these inputs selects dates.\n\nThe function computes the mean of the drawdown series, where each drawdown is the fall from the running peak. If you want a specific period, you can pass only that portion of your series as the array."
+   }
+  ]
+ }
+]

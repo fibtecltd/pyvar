@@ -1,0 +1,38 @@
+[
+ {
+  "role": "user",
+  "content": "<page_function>calmar_ratio</page_function>\n<question>How is Calmar Ratio calculated?</question>"
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "tool_use",
+    "id": "toolu_01MiHL1XGF5esBG3vUTM9LKr",
+    "name": "get_function",
+    "input": {
+     "name": "calmar_ratio"
+    }
+   }
+  ]
+ },
+ {
+  "role": "user",
+  "content": [
+   {
+    "type": "tool_result",
+    "tool_use_id": "toolu_01MiHL1XGF5esBG3vUTM9LKr",
+    "content": "{\"function\":{\"name\":\"calmar_ratio\",\"display_name\":\"Calmar Ratio\",\"domain\":\"Portfolio Analytics\",\"summary\":\"Calmar ratio \u2014 annualised return over maximum drawdown.\",\"description\":\"\",\"parameters\":[{\"name\":\"returns\",\"type\":\"object\",\"required\":true,\"default\":null,\"description\":\"1-D array of per-period simple returns.\"},{\"name\":\"periods_per_year\",\"type\":\"integer\",\"required\":false,\"default\":252,\"description\":\"Annualisation factor for the CAGR numerator.\"}],\"formula_latex\":\"CAGR = \\\\left(\\\\prod_{t=1}^{n}(1+r_t)\\\\right)^{T/n} - 1 \\\\\\\\ Calmar = \\\\frac{CAGR}{MDD}\",\"symbol_map\":{\"periods_per_year\":\"T\",\"returns\":\"r_t\"},\"caveat\":null,\"citation\":null}}"
+   }
+  ]
+ },
+ {
+  "role": "assistant",
+  "content": [
+   {
+    "type": "text",
+    "text": "The Calmar Ratio is the annualised return divided by the maximum drawdown.\n\nIts formula is:\n- **CAGR** = (product of (1 + r_t) over all periods)^(T/n) \u2212 1, where r_t are the per-period simple returns, n is the number of periods, and T is the annualisation factor.\n- **Calmar** = CAGR / MDD (maximum drawdown).\n\nIn pyvar, you supply `returns` as a 1-D array of per-period simple returns. `periods_per_year` sets the annualisation factor used in the CAGR numerator and defaults to 252."
+   }
+  ]
+ }
+]
