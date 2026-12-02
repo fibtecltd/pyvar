@@ -111,19 +111,8 @@ _OBJECT_PRONOUN = re.compile(
 )
 # Every shape the guard reads opens like this; any other question is left alone before anything else is done.
 _OPENER = re.compile(r"^\W*(?:does|do|can|could|may|will|would|is|are)\b", re.IGNORECASE)
-# "Nothing specific about X", "nothing more in the entry": the entry's silence, said with a word between (v5).
-_QUALIFIED_NOTHING = re.compile(
-    r"\bnothing\s+(?:(?:specific|particular|explicit|concrete|detailed|relevant|special|more|further|else|here|"
-    r"there)\s+)+(?:in|among|within|about|on|regarding|concerning)\b",
-    re.IGNORECASE,
-)
-# A contrast negates what follows it, like "not": "a single snapshot rather than a live feed". It governs the words
-# from the marker to the end of its clause, not the whole sentence (v5).
-_CONTRAST = re.compile(
-    r"\b(?:rather than|instead of|as opposed to|other than|apart from|in place of|unlike|except(?: for)?)\b",
-    re.IGNORECASE,
-)
-_CLAUSE_END = re.compile(r"[,;:()\u2014]|\s-\s")
+# "Nothing specific about X" and the contrast scope are shared with the harness check
+# (typed_graders.QUALIFIED_NOTHING and typed_graders.outside_contrast).
 # A sentence that says "it" or "this function" may still be about the function the visitor means (v5).
 _SELF_REFERENCE = re.compile(r"\b(?:it|this function|the function|this one)\b", re.IGNORECASE)
 # What the visitor would have to do themselves: "You would have to resample it", "you need to aggregate".
@@ -331,15 +320,6 @@ def guard_terms(
     return [t for t in raw_terms(phrase) if not term_pattern(t).search(seen)]
 
 
-def _outside_contrast(sentence: str, pattern: re.Pattern[str]) -> bool:
-    """Whether the term occurs somewhere that no contrast governs (a contrast governs its marker to its clause's end)."""
-    spans = [
-        (m.end(), end.start() if (end := _CLAUSE_END.search(sentence, m.end())) else len(sentence))
-        for m in _CONTRAST.finditer(sentence)
-    ]
-    return any(not any(a <= m.start() < b for a, b in spans) for m in pattern.finditer(sentence))
-
-
 def _about_another_function(
     sentence: str, find: Callable[[str], list[str]] | None, own: Collection[str]
 ) -> bool:
@@ -371,8 +351,8 @@ def support_claims(
                 pattern.search(sentence)
                 and not graders._NEGATION.search(sentence)
                 and not typed_graders._EXTRA_NEGATION.search(sentence)
-                and not _QUALIFIED_NOTHING.search(sentence)
-                and _outside_contrast(sentence, pattern)
+                and not typed_graders.QUALIFIED_NOTHING.search(sentence)
+                and typed_graders.outside_contrast(sentence, pattern)
                 and not _EXCLUSION.search(sentence)
                 and not typed_graders._is_workaround(sentence)
                 and not _VISITOR_CONDITIONAL.search(sentence)
@@ -440,7 +420,15 @@ def check_typed_answer(
 
 
 def flag(claims: Iterable[str]) -> str:
-    """What the retry tells the model (it is shown verbatim): what to fix, and what fixing it looks like."""
+    """What the retry tells the model (it is shown verbatim): what to fix, and what fixing it looks like.
+
+    A rewording was tried and not kept (results 9.42): "... that it does not mention this, so you cannot confirm it either
+    way. Do not say the function cannot do it, and do not say it can." The second slice (2026-12-02, 68 questions, two arms)
+    gave no gain: on the 44 capability questions 3 answers ended static against none, because the model's second drafts
+    ("The entry does not mention X, so I can't confirm") added advice sentences that repeat the term and the guard failed
+    them again, and 4 of 65 judged answers were not useful against 2 of 67. Do not try that text again without a reason
+    that slice does not answer.
+    """
     return (
         f"{CHECK_FLAG} {sorted(set(claims))}: the entry does not state it. "
         "Say what the entry covers and that it shows nothing about this, or leave it out."

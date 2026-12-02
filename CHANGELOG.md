@@ -7,6 +7,42 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **The pipeline's Synth project is now CodeBuild MEDIUM (`fix(cdk)`)** — the Synth step runs the whole test suite in one pytest
+  process and peaked at about 2.3 GB of the 3 GB of SMALL (0.7 GB of headroom; one test that loaded aws-cdk-lib had killed the
+  build with exit status 137, the merge of #472). `synth_code_build_defaults` in `pipeline_stack.py` sets MEDIUM (7 GB, 4 vCPU)
+  for that one project; every other step keeps SMALL, and the image and privileged mode are inherited. The synthesized pipeline
+  template differs only in that project's `ComputeType` and its config hash. The run that carries this change still builds on SMALL
+  (UpdatePipeline comes after Synth); the next run uses MEDIUM. `tests/test_cdk_pipeline_compute.py`; `CLAUDE.md` section 5 rule 5.
+  Also corrects two sentences of the 0.5.0 alarm entry (the renewal dates, the certificates that share the DNS records) and the
+  alarm module's docstring, deferred from #474.
+- **Stage 3 of the typed assistant's rollout, in prod (`feat(cdk)`; not merged until the owner says so)** — the allowlist line of
+  stage 2 is removed from the prod override and two new CDK values keep the other audiences out: `assistant_quota_anon_per_hour=0` and
+  `assistant_quota_enterprise_daily=0` (also the service tier "internal"), passed to the API task as `ASSISTANT_QUOTA_ANON_PER_HOUR` and
+  `ASSISTANT_QUOTA_ENTERPRISE_DAILY` only where set (None leaves the app's default; 0 counts). Signed-in free, education and Pro accounts
+  then ask within their daily quotas (40, 40, 200). The synthesized prod API task definition differs by exactly that: one variable
+  gone, two added; dev is identical. `tests/test_cdk_assistant_infra.py` pins the flags and the quotas; the runbook (section 2, stage 3)
+  has the back-out. `docs/assistant-stage3-check-prompt.txt` is the read-only prompt for the bar to move (alarms, volume, spend, pins).
+- **A quota of 0 is the closed refusal, not a 429 (`fix(assistant)`)** — while the allowlist is off the way to keep an audience out is a
+  quota of 0, and the visitor was told "You have reached the limit for questions. Try again in about an hour": a door that is not open
+  yet. `require_allowed` now answers 503 `assistant_closed` with "Typed questions are open to signed-in free and Pro accounts at the
+  moment." for any caller whose quota is 0 (allowlisted or not), before the model client, the slot and the quota are touched. The
+  dependency order is unchanged. Sentry already drops `assistant_closed`. Tests: the zero-quota tests, and the stage 3 scenario
+  (free, education and Pro answer; anonymous, enterprise and internal are closed out).
+- **The retry flag rewording was measured and not kept (`revert(assistant)`)** — a reworded flag ("... that it does not mention this, so you cannot
+  confirm it either way. Do not say the function cannot do it, and do not say it can.") was built on 2026-12-02 and measured on a second paid
+  slice (68 questions, two arms, $1.0726): on the 44 capability questions 3 answers ended static against none and 4 of 65 judged answers were
+  not useful against 2 of 67, with no gain on the case it was written for (`S:it:a01`). `capability_guard.flag` has its first text again and its
+  docstring says why (results 9.42). The same slice showed what the guard costs: a correct "yes" that uses a word the entry lacks ("single stock",
+  "weekly") is retried into a hedge that Opus judges not useful; that is recorded, not changed.
+- **The paid-run claim check reads a contrast and "nothing specific about X" as negations (`fix(assistant-eval)`)** — `typed_graders.
+  unsupported_claims` (the `expect["absent_terms"]` check; production passes none) failed correct denials such as "... work from totals
+  rather than intraday data" (`S:it:a07`) and run 6's `D:gen:25`. It now shares the guard's contrast scope and "nothing specific" rule
+  (moved into `typed_graders`, one definition), and stays stricter on a visitor obligation: "You should set `periods_per_year` to the number of
+  intraday bars" is still a claim here, which is why `S:it:a13` (a correct denial ending in advice) is still flagged by this check.
+  The offline measurement of runs 4 to 6 is identical except that `D:gen:25` no longer fires.
+
 ## [0.5.0] — 2026-11-30
 
 ### Added
@@ -24,13 +60,14 @@ and versioning follows [Semantic Versioning](https://semver.org/).
   `scripts/assistant_eval/measure_capability_guard.py` and a frozen question set (`capability_questions.jsonl`).
 
 - **An alarm when an ACM certificate has fewer than 30 days left (`feat(cdk)`)** — pyvar.com's DNS is at Aruba and is changed
-  by hand, and ACM renews a DNS-validated certificate only while the two validation CNAMEs (the apex and www, one pair for all
-  three certificates) stay there. On 2026-11-30 AWS reported the dev ALB certificate renewed and a read-only check found nothing
+  by hand, and ACM renews a DNS-validated certificate only while the two validation CNAMEs (the apex and www, the one pair the
+  certificates share) stay there. On 2026-11-30 AWS reported the dev ALB certificate renewed and a read-only check found nothing
   in either region watching certificate expiry, although `DaysToExpiry` is published for every certificate. New
   `pyvar-cdk/stacks/certificate_alarm.py` builds the alarm (`DaysToExpiry` below 30, missing data not breaching): in
   `api_stack.py` for the ALB certificate (`pyvar-<env>-alb-certificate-expiry`, to the alerts topic) and in `edge_stack.py`
   for the CloudFront certificate (`pyvar-<env>-cloudfront-certificate-expiry`, to the edge topic in us-east-1). The prod
-  certificates expire on 2027-02-22 (ALB) and 2027-02-28 (CloudFront) and should start renewing about 24 and 30 December.
+  certificates expire on 2027-02-22 (ALB) and 2027-02-28 (CloudFront); the one renewal seen so far (dev ALB, 2026-11-30) completed
+  with about 44 days left, so they should renew around 9 and 15 January 2027 (AWS documents a start at 60 days).
   `docs/runbook-acm-certificates.md` (what exists, what to do when it fires), `tests/test_cdk_certificate_alarms.py`. The
   synthesized templates of dev and prod differ by exactly four added alarms. CDK change: merging starts a pipeline run.
 

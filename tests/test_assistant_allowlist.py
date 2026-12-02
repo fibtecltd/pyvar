@@ -11,7 +11,8 @@ Reasoning:
 - The second half is the other way to keep an audience out without a deploy of new code: a quota of 0. Anonymous
   visitors are closed out with `assistant_quota_anon_per_hour = 0`, and one tier with `assistant_quota_<tier>_daily
   = 0` (enterprise, whose answers are not audited, stays off this way). These go through the real route and the real
-  limiter, not the `limits` library alone: a 0 quota is a 429, calls no model, and leaves every other caller alone.
+  limiter, not the `limits` library alone: a 0 quota is the 503 `assistant_closed` refusal (not a 429 that says to try
+  again later: the door is not open yet), calls no model, and leaves every other caller alone.
 - Same harness as tests/test_assistant_gateway.py (the real app, the model client and the store replaced through
   `dependency_overrides`, the in-memory rate limiter tests/conftest.py installs); the Redis stand-in gains the one
   set command the allowlist uses.
@@ -26,6 +27,7 @@ import pytest
 import structlog.testing
 
 from api.assistant import deps
+from api.assistant.deps import CLOSED_AUDIENCE
 from api.assistant.routes import router
 from api.assistant.store import ALLOW_KEY, KILL_KEY, AssistantStore, StoreUnavailable, spend_key
 from api.middleware.auth import create_access_token
@@ -247,10 +249,13 @@ async def test_an_anonymous_quota_of_0_closes_anonymous_visitors_and_only_them(
 ) -> None:
     monkeypatch.setattr(cfg, "assistant_quota_anon_per_hour", 0)
     client = gw.use(ok_reply())
-    before = counter("pyvar_assistant_refused_total", reason="quota", tier="anon")
+    before = counter("pyvar_assistant_refused_total", reason="closed", tier="anon")
     refused = await gw.post(ip="203.0.113.50")
-    assert refused.status_code == 429 and client.calls == []
-    assert counter("pyvar_assistant_refused_total", reason="quota", tier="anon") == before + 1
+    assert (
+        refused.status_code == 503 and code_of(refused) == "assistant_closed" and client.calls == []
+    )
+    assert refused.json()["detail"]["message"] == CLOSED_AUDIENCE
+    assert counter("pyvar_assistant_refused_total", reason="closed", tier="anon") == before + 1
     # a signed-in account, from the same address, is unaffected
     assert (
         await gw.post(token=create_access_token("user-a", "free"), ip="203.0.113.50")
@@ -266,7 +271,47 @@ async def test_a_daily_quota_of_0_closes_that_tier_and_no_other(
     others = [t for t in ("free", "pro", "enterprise") if t != tier]
     client = gw.use(ok_reply(), ok_reply())
     refused = await gw.post(token=create_access_token("user-a", tier))
-    assert refused.status_code == 429 and client.calls == []
+    assert (
+        refused.status_code == 503 and code_of(refused) == "assistant_closed" and client.calls == []
+    )
     for other in others:
         assert (await gw.post(token=create_access_token(f"user-{other}", other))).status_code == 200
     assert len(client.calls) == 2
+
+
+async def test_stage_three_is_open_to_signed_in_free_and_pro_accounts_only(
+    gw: Gateway, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The prod configuration of stage 3 (pyvar-cdk/config.py): the allowlist off, and a quota of 0 for anonymous visitors
+    # and for enterprise (which also covers the service tier "internal"). Free, education and Pro accounts ask within their
+    # own daily quotas; the others get the closed refusal, with no model call and no quota taken.
+    monkeypatch.setattr(cfg, "assistant_allowlist_enabled", False)
+    monkeypatch.setattr(cfg, "assistant_quota_anon_per_hour", 0)
+    monkeypatch.setattr(cfg, "assistant_quota_enterprise_daily", 0)
+    client = gw.use(ok_reply(), ok_reply(), ok_reply())
+    for token_tier in ("free", "education", "pro"):
+        answered = await gw.post(token=create_access_token(f"user-{token_tier}", token_tier))
+        assert answered.status_code == 200, token_tier
+    assert len(client.calls) == 3
+    closed_out = [
+        await gw.post(),
+        await gw.post(token=create_access_token("user-ent", "enterprise")),
+        await gw.post(token=create_access_token("user-int", "internal")),
+    ]
+    for refused in closed_out:
+        assert refused.status_code == 503 and code_of(refused) == "assistant_closed"
+        assert refused.json()["detail"]["message"] == CLOSED_AUDIENCE
+    assert len(client.calls) == 3
+
+
+async def test_a_quota_of_0_also_closes_an_allowlisted_account_of_that_tier(
+    gw: Gateway, closed: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The allowlist and the zero quota are both "who may ask": an account the operator allowed is still closed out
+    # while its tier's quota is 0, with the same refusal as an unlisted one.
+    redis_of(gw).allow("user-ent")
+    monkeypatch.setattr(cfg, "assistant_quota_enterprise_daily", 0)
+    client = gw.use(ok_reply())
+    refused = await gw.post(token=create_access_token("user-ent", "enterprise"))
+    assert refused.status_code == 503 and code_of(refused) == "assistant_closed"
+    assert client.calls == []

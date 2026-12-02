@@ -357,10 +357,12 @@ AWS:        CELERY_BROKER_URL = sqs://
   the key, the slot and the quota. Reading the set FAILS CLOSED (503 `assistant_unavailable`, log line
   `assistant_store_unavailable`, which the CDK alarm counts). It holds account ids (users.external_id), never
   addresses, and is managed with scripts/assistant_allow.py (wrapper scripts/ops/assistant-allow.sh) through
-  /internal/admin/assistant/allow, admin token only. It is on in prod from 2026-11-28 (stage 2 of the rollout, with the
-  typed and watchdog flags; tests/test_cdk_assistant_infra.py pins all three); dev and staging leave it off. To keep an audience out WITHOUT the allowlist, set its quota
-  to 0 (`assistant_quota_anon_per_hour`, `assistant_quota_<tier>_daily`): a 0 quota is a 429, calls no model and
-  leaves every other caller alone. Runbook: docs/assistant-runbook.md.
+  /internal/admin/assistant/allow, admin token only. It was on in prod from 2026-11-28 (stage 2 of the rollout) and is off there from
+  stage 3 (#475, the owner's go of 2026-12-02, effective when merged): signed-in free and Pro accounts may ask and anonymous visitors and
+  enterprise are closed out by `assistant_quota_anon_per_hour=0` and `assistant_quota_enterprise_daily=0` in pyvar-cdk/config.py
+  (tests/test_cdk_assistant_infra.py pins the flags and the two quotas); dev and staging leave it off. To keep an audience out WITHOUT the allowlist, set its quota
+  to 0 (`assistant_quota_anon_per_hour`, `assistant_quota_<tier>_daily`): a 0 quota is the 503 `assistant_closed` refusal from
+  `require_allowed` (not a 429 that says to try again), takes no quota, calls no model and leaves every other caller alone. Runbook: docs/assistant-runbook.md.
 - The kill switch and today's spend counter are written by scripts/assistant_ctl.py, run in an ECS one-off of the
   API task (ECS Exec is off; the image carries scripts/), exactly as scripts/trial_ctl.py is. It touches only the
   kill key, today's spend key and (read-only) the allowlist key. `kill on` stops the route and never asks;
@@ -527,11 +529,13 @@ RULE 4: Coverage target is 80% minimum before any release.
   Run: pytest --cov=. --cov-report=term-missing
 
 RULE 5: No test imports aws-cdk-lib (or constructs). The pipeline runs the whole suite in one pytest process
-  (`--cov=.`) in a CodeBuild SMALL project (3 GB). The suite peaks at about 2.3 GB; loading aws-cdk-lib (a Node
-  process through jsii) adds about 450 MB and killed the Synth build of #472's merge (exit 137, 2026-11-30). CDK
-  tests READ the stack source (ast, regular expressions); CI's "CDK synth check" and the pipeline's `cdk synth`
-  do the real synthesis. tests/test_no_cdk_import_in_tests.py pins it. Raise the Synth compute size before
-  adding anything that needs more memory.
+  (`--cov=.`) in the Synth CodeBuild project, SMALL (3 GB) until 2026-12-01 and MEDIUM (7 GB) now
+  (pipeline_stack.py, tests/test_cdk_pipeline_compute.py). The suite peaks at about 2.3 GB; loading aws-cdk-lib (a
+  Node process through jsii) added about 450 MB and killed the Synth build of #472's merge on SMALL (exit 137,
+  2026-11-30). CDK tests READ the stack source (ast, regular expressions); CI's "CDK synth check" and the pipeline's
+  `cdk synth` do the real synthesis. tests/test_no_cdk_import_in_tests.py pins it. Re-measure the suite's peak
+  (process-tree memory under the pipeline's pytest command) before changing the Synth compute size back or
+  adding anything that needs much more memory.
 ```
 
 ## 5a. Mandatory coding rules — enforced by pre-commit hooks

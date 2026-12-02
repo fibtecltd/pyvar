@@ -88,12 +88,12 @@ def cdk_config() -> ModuleType:
     "flag, expected",
     [
         # The owner's launch decisions of 2026-11-26 and 2026-11-28 (docs/assistant-runbook.md section 2): the typed
-        # route and its watchdog ran in dev first (passed 2026-11-28) and are now in prod for the allowlist only
-        # (stage 2). Nothing is on in staging. Opening the route to every signed-in account (stage 3) removes the
-        # allowlist line in prod, in a PR of its own that changes the last line here.
+        # route and its watchdog ran in dev first (passed 2026-11-28) and went to prod behind an allowlist (stage 2).
+        # Nothing is on in staging. Stage 3 (#475, the owner's go of 2026-12-02) removed the allowlist line in prod: every
+        # signed-in free and Pro account may ask, anonymous visitors and enterprise are kept out by a quota of 0.
         ("assistant_typed_enabled", {"dev": True, "staging": False, "prod": True}),
         ("assistant_watchdog_enabled", {"dev": True, "staging": False, "prod": True}),
-        ("assistant_allowlist_enabled", {"dev": False, "staging": False, "prod": True}),
+        ("assistant_allowlist_enabled", {"dev": False, "staging": False, "prod": False}),
     ],
 )
 def test_the_flag_is_on_only_where_the_owner_decided(flag: str, expected: dict[str, bool]) -> None:
@@ -113,11 +113,56 @@ def test_wherever_typed_is_on_the_watchdog_is_on() -> None:
             assert cfg.assistant_watchdog_enabled, env
 
 
-def test_in_prod_the_typed_route_is_never_on_without_the_allowlist_while_stage_two_lasts() -> None:
-    # The owner opens the route to every signed-in account on purpose, as stage 3 (a PR that removes the allowlist line
-    # and updates this test with it). Until then nobody turns the route on in prod without the allowlist by accident.
+def test_in_prod_without_the_allowlist_anonymous_visitors_and_enterprise_stay_out_by_a_zero_quota() -> (
+    None
+):
+    # Stage 3 opens the route to signed-in free and Pro accounts only (docs/assistant-runbook.md section 2). With the
+    # allowlist off nothing else keeps anonymous visitors (10 an hour per IP by default) and enterprise or internal
+    # accounts (500 a day, answers not audited) out, so a typed route in prod without the allowlist needs both quotas at 0
+    # until stage 4 changes this test.
     prod = cdk_config().PyvarConfig.for_env("prod")
-    assert prod.assistant_typed_enabled and prod.assistant_allowlist_enabled
+    assert prod.assistant_typed_enabled and not prod.assistant_allowlist_enabled
+    assert prod.assistant_quota_anon_per_hour == 0
+    assert prod.assistant_quota_enterprise_daily == 0
+
+
+def test_no_other_environment_overrides_a_quota() -> None:
+    config = cdk_config()
+    for env in ("dev", "staging"):
+        cfg = config.PyvarConfig.for_env(env)
+        assert cfg.assistant_quota_anon_per_hour is None, env
+        assert cfg.assistant_quota_enterprise_daily is None, env
+    default = config.PyvarConfig(env_name="x", account="1")
+    assert (
+        default.assistant_quota_anon_per_hour is None
+        and default.assistant_quota_enterprise_daily is None
+    )
+
+
+def test_the_api_container_gets_a_quota_only_where_the_cdk_value_is_set_and_zero_counts() -> None:
+    for variable, field in (
+        ("ASSISTANT_QUOTA_ANON_PER_HOUR", "assistant_quota_anon_per_hour"),
+        ("ASSISTANT_QUOTA_ENTERPRISE_DAILY", "assistant_quota_enterprise_daily"),
+    ):
+        # `is not None`, not truthiness: 0 is the value that keeps an audience out
+        assert re.search(
+            rf'\*\*\(\s*\{{"{variable}": str\(cfg\.{field}\)\}}\s*if cfg\.{field} is not None\s*else\s*\{{\}}\s*,?\s*\)',
+            API,
+        ), f"{variable} must be added only when cfg.{field} is not None"
+
+
+def test_the_quota_variable_names_are_the_ones_the_application_reads(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    for variable, attribute in (
+        ("ASSISTANT_QUOTA_ANON_PER_HOUR", "assistant_quota_anon_per_hour"),
+        ("ASSISTANT_QUOTA_ENTERPRISE_DAILY", "assistant_quota_enterprise_daily"),
+    ):
+        monkeypatch.delenv(variable, raising=False)
+        default = getattr(Settings(), attribute)
+        assert default > 0  # the app's own default is an open quota
+        monkeypatch.setenv(variable, "0")
+        assert getattr(Settings(), attribute) == 0
 
 
 def test_the_api_container_gets_each_variable_only_where_its_flag_is_true() -> None:

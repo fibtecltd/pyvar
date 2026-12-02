@@ -23,7 +23,7 @@ its tests; since 2026-11-28 these have also run live: in dev the kill-switch and
 | Who may ask | CDK flag `assistant_allowlist_enabled` | yes | on: only accounts in the set (section 3); off: everyone the other switches admit |
 | The set of accounts | `scripts/ops/assistant-allow.sh` (section 3) | no | per account, at once |
 | The kill switch | `scripts/assistant_ctl.py kill on` or `kill off` in an ECS one-off (section 4) | no | on: 503 `assistant_disabled` for everyone, at once |
-| An audience, by quota | `assistant_quota_anon_per_hour`, `assistant_quota_<free\|pro\|enterprise>_daily` set to 0 | yes | 429 for that audience, no model call, nobody else affected |
+| An audience, by quota | `assistant_quota_anon_per_hour`, `assistant_quota_<free\|pro\|enterprise>_daily` set to 0 | yes | 503 `assistant_closed` for that audience ("open to signed-in free and Pro accounts at the moment"), no quota taken, no model call, nobody else affected |
 | The day's spend | `assistant_daily_budget_usd` (5.0) | yes | at the cap: 503 `assistant_budget` until 00:00 UTC |
 | Today's spend counter | `scripts/assistant_ctl.py spend set` or `clear` (section 4), for drills | no | over the cap: 503 `assistant_budget`; cleared: the route reopens |
 
@@ -57,7 +57,17 @@ its tests; since 2026-11-28 these have also run live: in dev the kill-switch and
       the portal (it follows `/public/config`), and an unlisted or anonymous Ask gets "Typed questions are open to a small
       group of accounts at the moment." with the hint that the buttons still work. Those refusals are not errors in
       Sentry (`observability/sentry_filters.py`).
-3. **All signed-in free and Pro accounts**: turn `assistant_allowlist_enabled` off (a deploy). Decision 5 of 2026-11-26 asks for the capability-claim guard first: it is built, measured offline and wired (results 9.39, PR #470), so that gate is met; its paid retry check is in results 9.40 and the three wording fixes it asked for are in results 9.41. A claim it stops shows as the failure `no_support_claim` in the logs' failure counts.
+3. **All signed-in free and Pro accounts**: the allowlist line of stage 2 is removed from `pyvar-cdk/config.py` and the two audiences that
+   stay out are closed by a quota of 0 (`assistant_quota_anon_per_hour=0`, `assistant_quota_enterprise_daily=0`, which also covers the
+   service tier "internal"): a deploy, in #475 (the owner's go of 2026-12-02; it merges only when the owner says so). Free, education and Pro
+   accounts then ask within their daily quotas (40, 40 and 200); an anonymous visitor or an enterprise account gets the same 503
+   `assistant_closed` as before, with the message "Typed questions are open to signed-in free and Pro accounts at the moment." (not a
+   429 telling them to try again). Decision 5 of 2026-11-26 asked for the capability-claim guard first: built, measured offline and
+   wired (results 9.39, PR #470), its paid retry check in results 9.40 and its wording fixes in 9.41. A claim it stops shows as the failure
+   `no_support_claim` in the logs' failure counts. Back out: restore `assistant_allowlist_enabled=True` and drop the two quotas
+   (the allowlist set itself is untouched, so the same accounts are in it), or close at once with `scripts/assistant_ctl.py kill on`.
+   Before the merge, read the bar below over the weeks at stage 2: `docs/assistant-stage3-check-prompt.txt` is the read-only prompt for
+   the owner's agent (alarm history, per-day volume, spend lower bound, pins, failure counts, deploy dates; it decides nothing).
 4. **Anonymous visitors**, then **enterprise** (enterprise answers are not audited until the synchronous reader is built).
 
 Move to the next step only when, over the step: no pin is unresolved, the day's spend peaked below 50% of the cap, no
