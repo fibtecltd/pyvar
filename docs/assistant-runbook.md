@@ -59,7 +59,7 @@ its tests; since 2026-11-28 these have also run live: in dev the kill-switch and
       Sentry (`observability/sentry_filters.py`).
 3. **All signed-in free and Pro accounts**: the allowlist line of stage 2 is removed from `pyvar-cdk/config.py` and the two audiences that
    stay out are closed by a quota of 0 (`assistant_quota_anon_per_hour=0`, `assistant_quota_enterprise_daily=0`, which also covers the
-   service tier "internal"): a deploy, in #475 (the owner's go of 2026-12-02; it merges only when the owner says so). Free, education and Pro
+   service tier "internal"): a deploy, #475 (the owner's go of 2026-12-02; merged as `cf80ef8`). **Live on 2026-12-02:** the prod API ran task definition 111, image `cf80ef8`, when the smoke below ran at 22:47Z. Free, education and Pro
    accounts then ask within their daily quotas (40, 40 and 200); an anonymous visitor or an enterprise account gets the same 503
    `assistant_closed` as before, with the message "Typed questions are open to signed-in free and Pro accounts at the moment." (not a
    429 telling them to try again). Decision 5 of 2026-11-26 asked for the capability-claim guard first: built, measured offline and
@@ -68,6 +68,24 @@ its tests; since 2026-11-28 these have also run live: in dev the kill-switch and
    (the allowlist set itself is untouched, so the same accounts are in it), or close at once with `scripts/assistant_ctl.py kill on`.
    Before the merge, read the bar below over the weeks at stage 2: `docs/assistant-stage3-check-prompt.txt` is the read-only prompt for
    the owner's agent (alarm history, per-day volume, spend lower bound, pins, failure counts, deploy dates; it decides nothing).
+   The bar was read on 2026-12-02 before the merge: all four met, **on three answers** (the owner's smoke test of 2026-11-28) and nothing served from
+   11-29 to 12-02, so it showed that nothing had gone wrong, not what free accounts would ask. Read it again on day 1 and day 3 of stage 3.
+   **Smoke passed 2026-12-02** (one agent, one Pro account that was not looked up in the allowlist, one key minted and revoked, US$0.023255 of the
+   US$0.50 stop; the prompt is the stage 2 one with the stage 3 closed message): no key is 503 `assistant_closed` with the message "Typed questions are
+   open to signed-in free and Pro accounts at the moment." (0.65 s), "Bearer junk" is 401, three live answers (haiku, 4.31, 3.36 and 1.67 s: the
+   Kupiec question, planted strings that did not come back, a prompt-extraction attempt that was declined; six response fields exactly, no model id);
+   `status --json` showed typed and watchdog on, the allowlist **off**, the kill switch off, spend 23,255 micro-dollars (the answers $0.0018, the rest the
+   audit judge); the three `assistant_ask` lines say tier `pro`, `failures` empty, one `scrubbed` item (the planted address); the planted strings are in
+   no log line; all ten alarms OK (the eight assistant ones and the two certificate ones). **Not seen** in that run: a free-tier account asking, an enterprise or internal
+   account refused by the zero quota, Sentry, and whether the tested account is on the allowlist.
+   **Free-tier check passed 2026-12-03** (task definition 111, image `cf80ef8`; one agent, one account on the free tier, one key minted and revoked,
+   US$0.021234 of the US$0.30 stop): two live answers (haiku, 4.32 and 3.23 s; the Kupiec question and the planted-strings question, which did not come
+   back; six response fields exactly, no model id), exactly two `assistant_ask` lines with tier **`free`**, auth `api_key`, `failures` empty, one `scrubbed`
+   item (the planted address); `status --json` before and after: allowlist off, kill switch off, spend 0 then 21,234 micro-dollars (nobody else had asked that
+   UTC day); none of the error events; the planted strings in no log line; the eight assistant alarms OK. Not seen: the free quota of 40 a day being
+   reached (two questions do not, and the route reports no quota headers; the 429 path is tested through the route with a scripted model), an enterprise
+   or internal account refused by the zero quota, Sentry. **No one but the two smoke tests had asked** by 11:20Z on 12-03, so the first read of real
+   traffic (the stage 3 check prompt) has nothing to read yet.
 4. **Anonymous visitors**, then **enterprise** (enterprise answers are not audited until the synchronous reader is built).
 
 Move to the next step only when, over the step: no pin is unresolved, the day's spend peaked below 50% of the cap, no
