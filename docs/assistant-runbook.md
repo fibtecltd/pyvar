@@ -76,9 +76,16 @@ its tests; since 2026-11-28 these have also run live: in dev the kill-switch and
    Kupiec question, planted strings that did not come back, a prompt-extraction attempt that was declined; six response fields exactly, no model id);
    `status --json` showed typed and watchdog on, the allowlist **off**, the kill switch off, spend 23,255 micro-dollars (the answers $0.0018, the rest the
    audit judge); the three `assistant_ask` lines say tier `pro`, `failures` empty, one `scrubbed` item (the planted address); the planted strings are in
-   no log line; all ten alarms OK (the eight assistant ones and the two certificate ones). **Not seen:** a free-tier account asking (the Pro account
-   shows the allowlist is off; the free quota of 40 a day is tested through the route with a scripted model, not live), an enterprise or internal
+   no log line; all ten alarms OK (the eight assistant ones and the two certificate ones). **Not seen** in that run: a free-tier account asking, an enterprise or internal
    account refused by the zero quota, Sentry, and whether the tested account is on the allowlist.
+   **Free-tier check passed 2026-12-03** (task definition 111, image `cf80ef8`; one agent, one account on the free tier, one key minted and revoked,
+   US$0.021234 of the US$0.30 stop): two live answers (haiku, 4.32 and 3.23 s; the Kupiec question and the planted-strings question, which did not come
+   back; six response fields exactly, no model id), exactly two `assistant_ask` lines with tier **`free`**, auth `api_key`, `failures` empty, one `scrubbed`
+   item (the planted address); `status --json` before and after: allowlist off, kill switch off, spend 0 then 21,234 micro-dollars (nobody else had asked that
+   UTC day); none of the error events; the planted strings in no log line; the eight assistant alarms OK. Not seen: the free quota of 40 a day being
+   reached (two questions do not, and the route reports no quota headers; the 429 path is tested through the route with a scripted model), an enterprise
+   or internal account refused by the zero quota, Sentry. **No one but the two smoke tests had asked** by 11:20Z on 12-03, so the first read of real
+   traffic (the stage 3 check prompt) has nothing to read yet.
 4. **Anonymous visitors**, then **enterprise** (enterprise answers are not audited until the synchronous reader is built).
 
 Move to the next step only when, over the step: no pin is unresolved, the day's spend peaked below 50% of the cap, no
