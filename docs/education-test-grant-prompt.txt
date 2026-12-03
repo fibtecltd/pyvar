@@ -1,0 +1,24 @@
+TASK: in pyvar PROD, prove ONE education grant end to end to an address the owner controls, then undo it, and report. No education grant has ever been recorded, and the grant e-mail's wording has not been read by anyone: this is the first. Run start to finish; the owner cannot answer questions. Two phases; do only the phase named below, then stop.
+
+PHASE: A        (the owner changes this to B after looking at the mailbox and the dashboard)
+ADDRESS: <the owner's own address, filled in before the run>
+COHORT: prod-check-<YYYYMMDD of the owner's day>
+The owner has already signed in once at https://www.pyvar.com with ADDRESS using the e-mail link (not Google), so a verified FREE account exists. Show ADDRESS only as its first letter and domain (a***@example.org). Never write it into any file or repo.
+
+AUTHORISED: python scripts/education_grant.py with --env prod --yes-prod, commands list, grant and revoke only (it reads pyvar/prod/jwt-secret with the AWS CLI itself); read-only CloudWatch Logs reads of the pyvar-prod-api log group (name from the task definition's logConfiguration) and of alarms; aws sesv2 get-account (eu-west-1).
+NOT AUTHORISED: extend, tidy, suspend-all, --allow-domain-over-cap; any other address; any other AWS write; database access; dev. On a denied call do not work around it; name the call.
+
+PHASE A
+1. Pre-checks. education_grant.py list --env prod --yes-prod must print "ON in this environment": if it prints OFF, STOP and say so. Record the active count (expect 0; no addresses). sesv2 get-account: record ProductionAccessEnabled and SendingEnabled.
+2. Grant: education_grant.py grant --env prod --yes-prod --email ADDRESS --cohort COHORT --months 1 --operator ops-check. Record the exit code and the output with ADDRESS masked. A 404 means "sign in at www.pyvar.com first": STOP and say that. A 409 means the account is not verified, not on the free tier, or already an education account: record the message and STOP.
+3. list again: exactly one active account with COHORT and an end date about one month out; the active count is one more than in step 1.
+4. The e-mail. Read the last 10 minutes of the API log group: expect one line with event "tier_change_email_sent" and event_type "education_granted" carrying email_domain and account_id only; or "tier_change_email_send_failed" with error_type and error_code (record them). Search the same window for the full ADDRESS string: expect 0 matches.
+5. The ledger: the file education_grant.py names (default ~/.pyvar/education.jsonl) holds one new line for this grant and does NOT contain ADDRESS.
+6. Leave the grant in place. In the report ask the owner to: (a) find the grant e-mail and check it names the end date and that its wording is right; (b) sign out and in again at https://www.pyvar.com: the dashboard must say "Education tier." (an old session keeps saying Free until the next sign-in: expected); (c) then change PHASE to B.
+
+PHASE B
+1. list shows the account active. Revoke: education_grant.py revoke --env prod --yes-prod --email ADDRESS --cohort COHORT --operator ops-check. Record the exit code.
+2. list: the account is no longer active and the active count is back to the step 1 value. Logs, last 10 minutes: one "tier_change_email_sent" with event_type "education_revoked" (or the failure fields); 0 matches for the full ADDRESS. Alarms pyvar-prod-assistant-*: none in ALARM.
+3. Ask the owner to sign in again: the dashboard must say "Free tier." and the account's keys must still work.
+
+REPORT: a table of the steps you ran (PASS / FAIL / NOT SEEN, evidence in a few words). Say plainly what only the owner can see (mailbox, dashboard). End with ONE line: "Education grant in prod, phase <A|B>: WORKS" or "FAILED at step <n>". Include no addresses (masked only), tokens, secrets or ids.

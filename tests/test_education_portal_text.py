@@ -168,7 +168,10 @@ def test_privacy_states_purposes_and_bases_for_ordinary_accounts_too() -> None:
     assert "Why we use it, and on what basis" in section
     for words in ("performance of our contract", "our legitimate interests", "legal obligation"):
         assert words in section, words
-    assert "We do not use your data for marketing and we do not sell it" in section
+    assert (
+        "We do not use your account data, or anything you send us in an application, for marketing, and we do not sell it"
+        in section
+    )
     assert "without one we cannot create it" in section
     # the owner's sentence on automated decisions. Until 2026-11-21 it also named a Pro account moving to Free at a
     # monthly limit; a monthly limit is now a refusal (docs/plan-pro-tier-stripe.md), so that clause must not return.
@@ -245,7 +248,68 @@ def test_the_terms_period_is_the_one_the_settings_allow() -> None:
 
 def test_both_pages_carry_the_new_date() -> None:
     for name in ("privacy.html", "terms.html"):
-        assert "Last updated: November 2026." in _page(name), name
+        assert "Last updated: December 2026." in _page(name), name
+
+
+# ── people we write to first, and the six years (owner's decisions of 2026-12-03 and 2026-11-21) ──────────────────
+
+
+def _invitations_item(html: str) -> str:
+    match = re.search(r'<li id="invitations">.*?</li>\s*</ul>\s*</li>', html, re.S)
+    assert match, "the item for people we write to first is missing"
+    return match.group(0)
+
+
+def test_privacy_has_one_item_for_the_people_we_write_to_first() -> None:
+    page = _page("privacy.html")
+    assert page.count('id="invitations"') == 1
+    item = _invitations_item(page)
+    # who, from where, and how: one address at a time, from the one mailbox, with a way to stop
+    assert "from the institution's own public web page" in item
+    assert "Each e-mail goes to one address alone, from info@pyvar.com" in item
+    assert "and says how to stop" in item
+    # what is kept and for how long: 12 months, and a stop list that holds nothing else
+    assert "We delete them 12 months after we write" in item
+    assert "&ldquo;stop&rdquo;" in item
+    assert "The list holds only the address and the date of the request" in item
+    # basis and right to object; the stop is actioned the same working day (the owner's rule)
+    assert "Article 6(1)(f) of the UK GDPR" in item and "(see §8)" in item
+    assert "the same working day" in item
+    # direct marketing: the objection is absolute and goes through the stop list (owner's decision of 2026-12-03)
+    assert "We treat these invitations as direct marketing" in item
+    assert (
+        "the objection is absolute: we do not weigh it" in item
+        and "whoever the address names" in item
+    )
+    # whoever applies leaves the 12 months: the application and then the account rules apply (same decision)
+    assert "If you reply to apply," in item and "the 12 months no longer applies to it" in item
+    # nothing is claimed that is not true: no written balancing test exists for invitations
+    assert "in writing" not in item
+    # it is inside the list of section 2, after the education item
+    section = _section(page, "2. Personal data we collect about your account")
+    assert section.index('id="education"') < section.index('id="invitations"')
+
+
+def test_privacy_retention_and_recipients_cover_the_invitations() -> None:
+    page = _page("privacy.html")
+    keep = _section(page, "4. How long computation and account records are kept")
+    assert (
+        "Invitation records (the address, the date we wrote and the page it came from) are deleted 12 months after we write"
+        in keep
+    )
+    assert "are deleted 12 months after we write, unless you reply to apply" in keep
+    assert "kept until we stop sending invitations and holds only the address and the date" in keep
+    hosting = _section(page, "9. Where your data is hosted, and who else sees it")
+    assert "also the invitations we send from it, with any reply" in hosting
+
+
+def test_the_audit_record_is_kept_six_years_on_both_pages() -> None:
+    """The owner decided six years on 2026-11-21 (CLAUDE.md 3.3); the terms and section 1 had kept the old words."""
+    privacy, terms = _page("privacy.html"), _page("terms.html")
+    for name, html in (("privacy.html", privacy), ("terms.html", terms)):
+        assert "indefinitely" not in html and "permanent audit record" not in html, name
+    assert "as an audit record, kept for six years (see §4)" in privacy
+    assert "is kept for six years from its date for compliance purposes and then deleted" in terms
 
 
 def test_the_contact_address_is_the_same_everywhere_the_pages_give_one() -> None:
