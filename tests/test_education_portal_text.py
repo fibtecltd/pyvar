@@ -270,10 +270,19 @@ def test_privacy_has_one_item_for_the_people_we_write_to_first() -> None:
     assert "and says how to stop" in item
     # what is kept and for how long: 12 months, and a stop list that holds nothing else
     assert "We delete them 12 months after we write" in item
-    assert "&ldquo;stop&rdquo;" in item and "The list holds nothing else" in item
+    assert "&ldquo;stop&rdquo;" in item
+    assert "The list holds only the address and the date of the request" in item
     # basis and right to object; the stop is actioned the same working day (the owner's rule)
     assert "Article 6(1)(f) of the UK GDPR" in item and "(see §8)" in item
     assert "the same working day" in item
+    # direct marketing: the objection is absolute and goes through the stop list (owner's decision of 2026-12-03)
+    assert "We treat these invitations as direct marketing" in item
+    assert (
+        "the objection is absolute: we do not weigh it" in item
+        and "whoever the address names" in item
+    )
+    # whoever applies leaves the 12 months: the application and then the account rules apply (same decision)
+    assert "If you reply to apply," in item and "the 12 months no longer applies to it" in item
     # nothing is claimed that is not true: no written balancing test exists for invitations
     assert "in writing" not in item
     # it is inside the list of section 2, after the education item
@@ -288,7 +297,8 @@ def test_privacy_retention_and_recipients_cover_the_invitations() -> None:
         "Invitation records (the address, the date we wrote and the page it came from) are deleted 12 months after we write"
         in keep
     )
-    assert "kept until we stop sending invitations" in keep
+    assert "are deleted 12 months after we write, unless you reply to apply" in keep
+    assert "kept until we stop sending invitations and holds only the address and the date" in keep
     hosting = _section(page, "9. Where your data is hosted, and who else sees it")
     assert "also the invitations we send from it, with any reply" in hosting
 

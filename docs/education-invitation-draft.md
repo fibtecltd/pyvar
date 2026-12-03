@@ -11,6 +11,12 @@
 5. Schools: teachers only (variant B). Subject lines say "You can apply for", not "Invitation:". Bodies are about 120 words.
 6. **Timing.** The portal change (privacy item for people we write to first, the retention wording, the footer) and a test grant are done in December 2026. **Batch 1: 11 to 13 January 2027**, at the start of term. Batch 2: late January or early February, after the review. All stop rules stay (section 6).
 
+**Second round, same day (the owner confirmed and added):**
+
+7. **Retention is as proposed.** Invitation records are deleted 12 months after sending. The stop list is kept until we stop sending invitations and holds only the address and the date of the request. **Once an invitee applies**, their record falls under the applicant retention (then the account-holder retention), not the 12 months; the privacy page says so (`privacy.html#invitations`, section 4).
+8. **Basis: legitimate interests, and no claim of a written balancing test until one exists.** It is drafted in `docs/education-invitation-lia.md` for the owner's sign-off before batch 1. The invitation is **direct marketing**, so the objection is absolute and is handled through the stop list; the page says so.
+9. **The e-mail footer must carry**: Fibtec Limited, company number 07098379 and a postal address; how to stop (reply "stop", actioned the same working day); where we found the address (the institution's public web page); a link to the privacy item for people we write to first. Section 3 has it.
+
 ## 2. Variant A: lecturer or department, university or business school
 
 **Subject lines (pick one):** `You can apply for pyvar education access` · `Risk functions for your course, in Python` · `pyvar education access: reply to apply`
@@ -53,13 +59,14 @@ Kind regards,
 [sender name and role], Fibtec Limited
 ```
 
-**Footer, appended to every variant (not counted above).** Registered details are the ones on `portal/privacy.html:64`; re-read them on send day.
+**Footer, appended to every variant (not counted above).** The registered details are the ones on `portal/privacy.html:64`; re-read them on send day. Each invitation gets the real page address in the third line.
 
 ```
-Fibtec Limited, 71-75 Shelton Street, Covent Garden, London, WC2H 9JQ. Company number 07098379.
-Sent by [sender name and role]. You are receiving this one-off invitation because [your institution's website lists this address as a contact for your department].
-To stop: reply "stop" and we will not write to you again. We keep your address on a stop list for that purpose.
-Privacy: https://www.pyvar.com/privacy.html#invitations
+Fibtec Limited, company number 07098379, 71-75 Shelton Street, Covent Garden, London, WC2H 9JQ.
+Sent by [sender name and role]. This is a one-off invitation.
+We found this address on your institution's public web page: [page URL].
+To stop: reply "stop" and we will not write to you again; we act on it the same working day.
+Privacy, including how we handle people we write to first: https://www.pyvar.com/privacy.html#invitations
 ```
 
 Greet a role address with "Dear colleague,"; a named person with "Dear [name],". **Variant C (parked):** research institutes, public bodies and training providers are outside the Terms' words (`terms.html:86`: "a teacher or student at a university, college or school in the United Kingdom"). Do not send it.
@@ -126,16 +133,28 @@ Deleted for lack of a source: anything about class use, curriculum fit, numbers 
 1. The portal change is merged and deployed: `privacy.html#invitations` exists, the retention wording is fixed (`terms.html:106`, `privacy.html:68`), and both pages say "Last updated: December 2026".
 2. One real test grant has been made on an account the owner controls, the e-mail it sends read, and the grant revoked (`docs/education-test-grant-prompt.txt`). Nobody has been granted education access in dev or prod on record, and the grant e-mail copy is marked not verified (`docs/plan-education-tier.md:181`).
 3. Re-read, on the day: `index.html:429`, `terms.html:84-89`, `privacy.html` (the invitations and education items), the ICO pages on electronic mail marketing and business-to-business marketing (they said "under review" on 2026-12-03), and PECR regulations 22 and 23.
-4. A written note of why we write to these addresses and why that is fair to the people concerned (the legitimate-interests balance), kept in `docs/`. The privacy page does not claim one: write it before batch 1.
+4. **The legitimate interests assessment is signed off** (`docs/education-invitation-lia.md`, a draft for the owner). The privacy page does not claim a written balancing test and must not until the assessment is signed.
 5. Sending checks: SPF, DKIM and DMARC for the sending domain, and the mailbox provider's sending limits (not checked); whether `info@` can send one message at a time to each recipient.
 
-**Recipients.** Role or department addresses that the institution publishes (a programme office, a department administrator), UK universities, colleges and schools only, one address per department. Check each recipient type: a university, a maintained school and an academy trust are corporate bodies in the ICO's wording; sole traders and some partnerships are treated as individuals. Keep, for each address: the date and the page it came from (deleted 12 months after sending; see the privacy item), and screen every send against the stop list.
+**Recipients.** Role or department addresses that the institution publishes (a programme office, a department administrator), UK universities, colleges and schools only, one address per department. Check each recipient type: a university, a maintained school and an academy trust are corporate bodies in the ICO's wording; sole traders and some partnerships are treated as individuals. Keep, for each address: the date and the page it came from (deleted 12 months after sending, unless the person applies: then the applicant rules apply; see the privacy item), and screen every send against the stop list (address and the date of the request, nothing else).
 
 **Batch 1:** 11 to 13 January 2027, about 5 role addresses at 3 to 5 UK universities, variant A, sent one by one. **Batch 2:** 10 to 15 more, late January or early February, only after the review of batch 1. Stop at about 25 in total unless the review says otherwise (25 active grants, at most 10 per e-mail domain: `docs/plan-education-tier.md:15`).
 
 **Count:** sent, bounces and auto-replies, stop requests and complaints, replies, applications, how many are eligible, days from reply to decision, grants and refusals with the reason, "no account" cases, sign-in link failures and 429s, active grants against 25 and per domain, first key made, 429s on education accounts, use of the shared education allowance, assistant questions and spend from education accounts, education-related mail to `info@`.
 
 **Stop sending if:** a complaint or a hostile reply; a stop request missed or not actioned the same day; more than a few bounces or spam-folder reports; 20 of the 25 grants used or any domain at 8 of 10; a decision older than 5 working days; sign-in trouble for more than 1 applicant in 5; an alarm for the shared allowance or the assistant budget; any sign of a key being shared; an applicant sending identity documents or sensitive data (delete the message and ask again, as the privacy page says).
+
+**What the review's "footer gaps" were.** The review (2026-12-03) listed what the e-mail footer and checklist of the first draft missed. Where each is covered now:
+
+| Gap the review listed | Covered by |
+| --- | --- |
+| "Fibtec" named in the From display | decision 4; sender setup in the checklist |
+| Who reads `info@` and how fast a "stop" is actioned | decision 4: read every working day, stops the same day, applications decided within 2 working days |
+| A per-address log of source page and date | the Recipients paragraph above; the privacy item says it is kept 12 months |
+| A written legitimate-interests note | `docs/education-invitation-lia.md`, signed before batch 1 |
+| Retention and place of the stop list | the privacy item and section 4 of the privacy page; address and the date of the request only |
+| One message per recipient, no shared To or Cc | section 4 heading; checklist |
+| The Terms scope for variant C | decision 1: parked |
 
 ## 7. Things to know
 
