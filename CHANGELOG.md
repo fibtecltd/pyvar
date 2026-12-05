@@ -7,7 +7,30 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **The pre-invitation stress test: scripts, prompts and a protocol (`feat(stress)`)** — `scripts/stress/stress_load.py` is an
+  open-loop load and protocol generator for an ECS one-off of the API image: it signs its own tokens in the task from the task's
+  `JWT_SECRET` (the agent never sees it), writes one JSON line per request with no URL, body or address, aborts itself on errors
+  or a failing `/health`, and refuses any target that is not a pyvar.com host; against the public host it caps the rate at 0.3 rps
+  per task (hard limit 1.8) and the queued jobs at 12 per run (hard limit 30), and refuses the education and enterprise tiers on
+  its load profiles. `golden.py` holds the accuracy passes (the API against the engine in process, serial against concurrent,
+  homogeneity, the Basel traffic light at 4, 5, 9 and 10 breaches, LCR at exactly 100%); `db_probe.py` reads the database in one
+  READ ONLY transaction; `analyse.py` turns the lines into percentiles and a PASS/FAIL table. `docs/stress/` holds the plan, the
+  prompts for the AWS agent (each under 5,000 bytes), the protocol they share (read from master only; the agent opens a results
+  pull request at the start of a run), a driver prompt and the results. The scripts ship in the image, which is why this change
+  goes through the pipeline. **Prod only**, by the owner's decision of 2026-12-05; a step that is hard to undo needs an
+  `APPROVED` code. Not covered: the P&L-attribution zone edges and the six IRRBB shocks. `tests/test_stress_scripts.py`,
+  `tests/test_stress_prompts.py`.
+
 ### Changed
+
+- **Privacy and terms: people we write to first, and six years, not "indefinitely" (`feat(portal)`, #477)** — privacy section 2 has
+  an item for the people the education invitations go to (where the address comes from, what is kept and for how long, the basis,
+  the absolute right to object through the stop list, who else sees it; someone who applies leaves the 12 months), with section 4
+  and the mailbox row of section 9. The terms (section 5) said the audit record is retained "indefinitely" and privacy section 1
+  called it "permanent"; both say six years now (the owner's decision of 2026-11-21). Both pages: "Last updated: December 2026".
+  The prod test grant of 2026-12-03 is recorded in `docs/education-invitation-draft.md` section 8.
 
 - **The pipeline's Synth project is now CodeBuild MEDIUM (`fix(cdk)`)** — the Synth step runs the whole test suite in one pytest
   process and peaked at about 2.3 GB of the 3 GB of SMALL (0.7 GB of headroom; one test that loaded aws-cdk-lib had killed the
