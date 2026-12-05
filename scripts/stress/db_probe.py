@@ -55,7 +55,7 @@ FINAL_QUERIES: dict[str, str] = {
     "var_jobs with the stress- prefix by status (the permanent footprint, six years)": """
         SELECT status, count(*) FROM var_jobs WHERE user_id LIKE 'stress-%' GROUP BY 1 ORDER BY 1""",
     "var_jobs with the stress- prefix, per run": """
-        SELECT split_part(user_id, '-', 2) AS run, count(*) FROM var_jobs
+        SELECT regexp_replace(user_id, '^stress-(.*)-(free|pro|ent|edu)-[0-9]+$', '\\1') AS run, count(*) FROM var_jobs
         WHERE user_id LIKE 'stress-%' GROUP BY 1 ORDER BY 1""",
     "users rows with an SES simulator address (these hold an address: to erase)": """
         SELECT count(*) FROM users WHERE email LIKE '%@simulator.amazonses.com'""",

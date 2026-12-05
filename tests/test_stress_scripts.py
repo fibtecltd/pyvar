@@ -141,17 +141,157 @@ def test_the_public_host_has_tight_default_caps_and_hard_limits() -> None:
     assert rps > 1000 and jobs > 1000
 
 
-def test_load_straight_to_the_alb_has_its_own_default_and_hard_limit() -> None:
-    assert stress_load.caps_for("www.pyvar.com", None, None, direct=True) == (1.0, 12)
-    assert stress_load.caps_for("www.pyvar.com", 10.0, None, direct=True) == (10.0, 12)
+def test_a_shadow_api_in_a_prod_task_has_its_own_caps_and_loopback_elsewhere_has_none() -> None:
+    assert stress_load.caps_for("127.0.0.1", None, None, "prod") == (1.0, 12)
+    assert stress_load.caps_for("127.0.0.1", 10.0, 30, "prod") == (10.0, 30)
     with pytest.raises(stress_load.Refused):
-        stress_load.caps_for("www.pyvar.com", 10.5, None, direct=True)
-    with pytest.raises(stress_load.Refused):  # the edge's cap still holds without --direct
-        stress_load.caps_for("www.pyvar.com", 5.0, None)
+        stress_load.caps_for("127.0.0.1", 10.5, None, "prod")
+    with pytest.raises(stress_load.Refused):
+        stress_load.caps_for("localhost", None, 31, "prod")
+    rps, jobs = stress_load.caps_for("127.0.0.1", None, None, "test")
+    assert rps > 1000 and jobs > 1000
+    with pytest.raises(
+        stress_load.Refused
+    ):  # the edge's cap holds against the public host whatever the env
+        stress_load.caps_for("www.pyvar.com", 5.0, None, "prod")
+
+
+def test_the_edge_budget_makes_a_call_wait_instead_of_being_blocked() -> None:
+    clock = {"now": 0.0}
+    budget = stress_load.EdgeBudget(limit=3, window=0.3, clock=lambda: clock["now"])
+
+    async def go() -> float:
+        started = asyncio.get_running_loop().time()
+        for _ in range(4):
+            await budget.acquire()
+            clock["now"] += 0.001
+        clock["now"] += 0.0  # the fourth waited for the first to leave the window
+        return asyncio.get_running_loop().time() - started
+
+    # the fake clock does not advance while asleep, so the waiter would spin: advance it with the sleep
+    real_sleep = asyncio.sleep
+
+    async def fast_sleep(seconds: float) -> None:
+        clock["now"] += seconds
+        await real_sleep(0)
+
+    asyncio.sleep = fast_sleep  # type: ignore[assignment]
+    try:
+        asyncio.run(go())
+    finally:
+        asyncio.sleep = real_sleep  # type: ignore[assignment]
+    assert len(budget.stamps) <= 3
+    assert clock["now"] >= 0.3  # it waited about one window for the 4th slot
+
+
+def test_through_the_edge_the_probe_and_the_polls_are_slow_and_share_the_budget() -> None:
     args = stress_load.build_parser().parse_args(
-        [*BASE, "--profile", "steady", "--direct", "10.0.0.5:443"]
+        ["--target", "https://dev.pyvar.com", "--run-id", "T1", "--profile", "idle"]
     )
-    assert args.direct == "10.0.0.5:443"
+    runner = stress_load.Runner(
+        args, io.StringIO(), transport=httpx.MockTransport(Site()), secret=SECRET
+    )
+    assert runner.edge is not None and runner.edge.limit == 85
+    assert runner.health_every == 20.0 and runner.poll_seconds >= 10.0
+    off = stress_load.build_parser().parse_args(
+        [
+            "--target",
+            "https://dev.pyvar.com",
+            "--run-id",
+            "T1",
+            "--profile",
+            "idle",
+            "--edge-budget",
+            "0",
+        ]
+    )
+    assert (
+        stress_load.Runner(
+            off, io.StringIO(), transport=httpx.MockTransport(Site()), secret=SECRET
+        ).edge
+        is None
+    )
+    local, _ = make([*BASE, "--profile", "idle"], Site())
+    assert local.edge is None and local.health_every == 1.0
+
+
+def test_every_call_through_the_edge_takes_a_slot() -> None:
+    site = Site()
+    args = stress_load.build_parser().parse_args(
+        [
+            "--target",
+            "https://dev.pyvar.com",
+            "--run-id",
+            "T1",
+            "--profile",
+            "idle",
+            "--edge-budget",
+            "2",
+        ]
+    )
+    runner = stress_load.Runner(
+        args, io.StringIO(), transport=httpx.MockTransport(site), secret=SECRET
+    )
+
+    async def go() -> None:
+        await runner.call("GET", "/health")
+        await runner.call("GET", "/health")
+        assert len(runner.edge.stamps) == 2  # type: ignore[union-attr]
+        await runner.client.aclose()
+
+    asyncio.run(go())
+
+
+def test_the_queued_jobs_take_the_requested_simulation_count() -> None:
+    sizes: list[int] = []
+    site = Site()
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/api/v1/var/compute":
+            sizes.append(json.loads(request.content)["n_simulations"])
+        return site(request)
+
+    runner, _ = make([*BASE, "--profile", "cold", "--count", "1", "--sims", "2500"], handler)
+    asyncio.run(runner.run())
+    assert sizes == [2500]
+
+
+def test_the_knee_profile_aims_at_the_route_and_field_it_is_given() -> None:
+    seen: list[tuple[str, int]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.method == "POST":
+            seen.append((request.url.path, json.loads(request.content)["n_paths"]))
+        return httpx.Response(200, json={})
+
+    payloads = {**PAYLOADS, "/api/v1/credit-risk/x": {"a": 1.0}}
+    runner, _ = make(
+        [
+            *BASE,
+            "--profile",
+            "knee",
+            "--tier",
+            "pro",
+            "--sizes",
+            "1000,2000",
+            "--parallel",
+            "2",
+            "--knee-route",
+            "/api/v1/credit-risk/x",
+            "--knee-field",
+            "n_paths",
+        ],
+        handler,
+        payloads,
+    )
+    assert asyncio.run(runner.run()) == 0
+    assert sorted(set(seen)) == [("/api/v1/credit-risk/x", 1000), ("/api/v1/credit-risk/x", 2000)]
+    assert len(seen) == 6  # each size once, then two at a time
+
+
+def test_the_default_knee_sizes_stay_within_the_largest_tier_cap() -> None:
+    args = stress_load.build_parser().parse_args([*BASE, "--profile", "knee"])
+    assert max(int(n) for n in args.sizes.split(",")) <= 500_000
 
 
 def test_a_request_task_that_raises_aborts_the_run_with_its_exception_class() -> None:
@@ -619,6 +759,11 @@ def golden_run(
     return runner, lines_of(out)
 
 
+def test_golden_can_be_limited_and_paced() -> None:
+    _, rows = golden_run(["--pass", "serial", "--limit", "3", "--max-rps", "200"], echo_handler)
+    assert [r for r in rows if r["cls"] == "golden"][0]["cases"] == 3
+
+
 def test_the_case_list_is_every_payload_plus_twelve_heavy_cases() -> None:
     assert len(golden.build_cases(GOLDEN_PAYLOADS)) == len(GOLDEN_PAYLOADS) + 12
 
@@ -743,6 +888,15 @@ def test_the_probe_can_only_read() -> None:
             "COPY",
         ):
             assert forbidden not in words, (name, forbidden)
+
+
+def test_the_final_probe_groups_runs_whose_id_has_a_hyphen() -> None:
+    query = db_probe.FINAL_QUERIES["var_jobs with the stress- prefix, per run"]
+    assert "regexp_replace" in query and "split_part" not in query
+    import re as _re
+
+    pattern = r"^stress-(.*)-(free|pro|ent|edu)-[0-9]+$"
+    assert _re.sub(pattern, r"\1", "stress-st-20261207-pro-0") == "st-20261207"
 
 
 class FakeSession:

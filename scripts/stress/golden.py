@@ -174,6 +174,7 @@ async def _send(
     runner: Runner, sem: asyncio.Semaphore, route: str, body: dict[str, Any], n: int, label: str
 ) -> tuple[int, dict[str, Any]]:
     async with sem:
+        await runner.pace()
         started = time.monotonic()
         token = runner.token("enterprise", n % max(1, runner.args.subs))
         status, ms, response = await runner.call("POST", route, token=token, body=body)
@@ -264,6 +265,8 @@ async def run(
     runner.payloads = payloads
     name = args.pass_name
     cases = build_cases(payloads)
+    if args.limit:
+        cases = cases[: args.limit]
     rng = random.Random(args.seed)  # nosec B311 - shuffle order, not a security use
     line = runner.recorder.line
 

@@ -58,7 +58,9 @@ TOKEN_TTL_SECONDS = 4 * 3600
 PUBLIC_HOST = re.compile(r"^(www\.)?pyvar\.com$")
 ALLOWED_HOST = re.compile(r"^([a-z0-9-]+\.)*pyvar\.com$|^(localhost|127\.0\.0\.1|testserver)$")
 PUBLIC_DEFAULT_RPS, PUBLIC_MAX_RPS = 0.3, 1.8
-DIRECT_DEFAULT_RPS, DIRECT_MAX_RPS = 1.0, 10.0
+SHADOW_DEFAULT_RPS, SHADOW_MAX_RPS = 1.0, 10.0
+EDGE_WINDOW_SECONDS, EDGE_BUDGET = 300.0, 85
+HEALTH_EVERY_EDGE, POLL_EDGE = 20.0, 10.0
 PUBLIC_DEFAULT_JOBS, PUBLIC_MAX_JOBS = 12, 30
 TIER_CODES = {"free": "free", "pro": "pro", "enterprise": "ent", "education": "edu"}
 ERROR_WINDOW_SECONDS, ERROR_RATE_LIMIT, ERROR_WINDOW_MIN = 60, 0.05, 20
@@ -136,17 +138,23 @@ def host_of(target: str) -> str:
     return host
 
 
+def is_loopback(host: str) -> bool:
+    return host in ("localhost", "127.0.0.1", "testserver")
+
+
 def caps_for(
-    host: str, max_rps: float | None, max_jobs: int | None, direct: bool = False
+    host: str, max_rps: float | None, max_jobs: int | None, app_env: str = ""
 ) -> tuple[float, int]:
     """The rate and job caps in force: tight defaults and hard limits against the public host.
 
-    `direct` (load straight to the ALB, the owner's ORIGIN-LOAD approval) skips the edge's 100 requests per 300 s per
-    address, so its default is 1 rps and its hard limit is 10 rps; the job caps are the same.
+    A loopback target inside a PROD task (`app_env` == "prod") is a shadow API process in the generator's container
+    (the owner's ORIGIN-LOAD approval): it skips the edge but talks to the real database, queue and cache, so it
+    gets its own default of 1 rps, a hard limit of 10 rps and the same job caps. Elsewhere loopback is unlimited.
     """
-    if PUBLIC_HOST.match(host):
+    shadow = is_loopback(host) and app_env == "prod"
+    if PUBLIC_HOST.match(host) or shadow:
         rps_default, rps_limit = (
-            (DIRECT_DEFAULT_RPS, DIRECT_MAX_RPS) if direct else (PUBLIC_DEFAULT_RPS, PUBLIC_MAX_RPS)
+            (SHADOW_DEFAULT_RPS, SHADOW_MAX_RPS) if shadow else (PUBLIC_DEFAULT_RPS, PUBLIC_MAX_RPS)
         )
         rps = rps_default if max_rps is None else max_rps
         jobs = PUBLIC_DEFAULT_JOBS if max_jobs is None else max_jobs
@@ -156,6 +164,33 @@ def caps_for(
             raise Refused(f"--max-jobs above {PUBLIC_MAX_JOBS} is refused against {host}")
         return rps, jobs
     return (1e9 if max_rps is None else max_rps), (10**9 if max_jobs is None else max_jobs)
+
+
+class EdgeBudget:
+    """A sliding window of requests per address: the generator waits instead of being blocked by the edge.
+
+    The edge's RateLimitPerIp rule (100 requests per 300 s per address) counts EVERY request from the address,
+    probes and polls included. Each call takes a slot here first; the default keeps 15 below the limit.
+    """
+
+    def __init__(
+        self,
+        limit: int = EDGE_BUDGET,
+        window: float = EDGE_WINDOW_SECONDS,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
+        self.limit, self.window, self.clock = limit, window, clock
+        self.stamps: deque[float] = deque()
+
+    async def acquire(self) -> None:
+        while True:
+            now = self.clock()
+            while self.stamps and now - self.stamps[0] >= self.window:
+                self.stamps.popleft()
+            if len(self.stamps) < self.limit:
+                self.stamps.append(now)
+                return
+            await asyncio.sleep(max(0.05, self.window - (now - self.stamps[0]) + 0.01))
 
 
 def segments_for(profile: str, rate: float, duration: float) -> list[tuple[float, float, float]]:
@@ -278,8 +313,13 @@ class Runner:
         self.args = args
         self.host = host_of(args.target)
         self.max_rps, self.max_jobs = caps_for(
-            self.host, args.max_rps, args.max_jobs, bool(args.direct)
+            self.host, args.max_rps, args.max_jobs, os.environ.get("APP_ENV", "")
         )
+        loopback = is_loopback(self.host)
+        self.edge = None if loopback or args.edge_budget <= 0 else EdgeBudget(args.edge_budget)
+        self.health_every = args.health_every or (1.0 if loopback else HEALTH_EVERY_EDGE)
+        self.poll_seconds = POLL_SECONDS if loopback else max(POLL_SECONDS, POLL_EDGE)
+        self._pace_next = 0.0
         self.rng = random.Random(args.seed)  # nosec B311 - load shape, not a security use
         self.recorder = Recorder(args.run_id, out)
         self.secret = secret if secret is not None else os.environ.get("JWT_SECRET", "")
@@ -291,15 +331,9 @@ class Runner:
         self.stop_background = False
         self.abort_reason: str | None = None
         self.stop = asyncio.Event()
-        base, headers, extensions = args.target.rstrip("/"), {}, {}
-        if args.direct:
-            base = f"https://{args.direct}"
-            headers["Host"] = self.host
-            extensions["sni_hostname"] = self.host
         self.client = httpx.AsyncClient(
-            base_url=base, headers=headers, timeout=REQUEST_TIMEOUT, transport=transport
+            base_url=args.target.rstrip("/"), timeout=REQUEST_TIMEOUT, transport=transport
         )
-        self.extensions = extensions
         self.t0 = 0.0
 
     # ── tokens and payloads ──────────────────────────────────────────────────────────────────────────────────────
@@ -357,11 +391,11 @@ class Runner:
     ) -> tuple[int, float, httpx.Response | None]:
         """(status, milliseconds, response); status 0 for a timeout or a connection error."""
         headers = {"Authorization": f"Bearer {token}"} if token else {}
+        if self.edge is not None:
+            await self.edge.acquire()
         started = time.monotonic()
         try:
-            response = await self.client.request(
-                method, path, headers=headers, json=body, extensions=self.extensions
-            )
+            response = await self.client.request(method, path, headers=headers, json=body)
             return response.status_code, (time.monotonic() - started) * 1000.0, response
         except httpx.HTTPError:
             return 0, (time.monotonic() - started) * 1000.0, None
@@ -427,7 +461,7 @@ class Runner:
                 deadline = time.monotonic() + POLL_DEADLINE_SECONDS
                 end_status = 0
                 while time.monotonic() < deadline and not self.stop.is_set():
-                    await asyncio.sleep(POLL_SECONDS)
+                    await asyncio.sleep(self.poll_seconds)
                     polls += 1
                     p_status, _, p_response = await self.call(
                         "GET", RESULT_ROUTE + task_id, token=token
@@ -444,6 +478,16 @@ class Runner:
             "vend", end_status, (time.monotonic() - started) * 1000.0, offset, k=polls
         )
         return True
+
+    async def pace(self) -> None:
+        """Space protocol calls evenly at an explicit --max-rps (the golden passes); no-op when it was not given."""
+        if not self.args.max_rps:
+            return
+        now = time.monotonic()
+        slot = max(now, self._pace_next)
+        self._pace_next = slot + 1.0 / self.args.max_rps
+        if slot > now:
+            await asyncio.sleep(slot - now)
 
     def _watch_task(self, task: asyncio.Task[Any]) -> None:
         """A request task that raised is a defect of the generator, not a quiet run: abort and say what class."""
@@ -464,19 +508,25 @@ class Runner:
         self.stop.set()
 
     async def health_probe(self) -> None:
-        slow = failures = 0
+        """A /health probe every `health_every` seconds (1 s on loopback, 20 s through the edge, where it shares the
+        per-address budget). Aborts on 3 failures running, or on a slow answer that lasts 30 s."""
+        slow_since: float | None = None
+        failures = 0
         while not self.stop.is_set():
             status, ms, _ = await self.call("GET", "/health")
             self.recorder.record("health", status, ms, time.monotonic() - self.t0)
             failures = failures + 1 if status != 200 else 0
-            slow = slow + 1 if ms > HEALTH_SLOW_MS else 0
+            if ms > HEALTH_SLOW_MS:
+                slow_since = slow_since if slow_since is not None else time.monotonic()
+            else:
+                slow_since = None
             if failures >= HEALTH_FAILURES:
                 self.abort(f"/health failed {HEALTH_FAILURES} times running")
-            if slow >= HEALTH_SLOW_SECONDS:
+            if slow_since is not None and time.monotonic() - slow_since >= HEALTH_SLOW_SECONDS:
                 self.abort(
                     f"/health slower than {int(HEALTH_SLOW_MS)} ms for {HEALTH_SLOW_SECONDS} s"
                 )
-            await _sleep_or_stop(self.stop, 1.0)
+            await _sleep_or_stop(self.stop, self.health_every)
 
     async def error_watch(self) -> None:
         while not self.stop.is_set():
@@ -527,18 +577,20 @@ class Runner:
 
     async def cold(self) -> None:
         for i in range(self.args.count):
-            if self.stop.is_set() or not await self.queued(simulations=10_000):
+            if self.stop.is_set() or not await self.queued(simulations=self.args.sims or 10_000):
                 break
             if i + 1 < self.args.count:
                 await _sleep_or_stop(self.stop, self.args.gap)
 
     async def warm(self) -> None:
-        if await self.queued(simulations=10_000):  # one cold job first
-            await asyncio.gather(*(self.queued(simulations=10_000) for _ in range(self.args.count)))
+        sims = self.args.sims or 10_000
+        if await self.queued(simulations=sims):  # one cold job first
+            await asyncio.gather(*(self.queued(simulations=sims) for _ in range(self.args.count)))
 
     async def queue_burst(self) -> None:
         """`backlog` and `killjob`: submit the jobs together; killjob also prints the task ids it polls."""
-        await asyncio.gather(*(self.queued() for _ in range(self.args.count)))
+        sims = self.args.sims or 1000
+        await asyncio.gather(*(self.queued(simulations=sims) for _ in range(self.args.count)))
 
     async def quota(self) -> None:
         """Send `--count` cheap calls from ONE subject as fast as it answers; report where the first 429 came."""
@@ -616,24 +668,25 @@ class Runner:
             await _sleep_or_stop(self.stop, gap)
 
     async def knee(self) -> None:
-        """One heavy inline call at each size, then the same sizes `--parallel` at a time; /health runs beside it."""
-        route = HEAVY_ROUTES[0]
-        token = (
-            self.pick_token("enterprise")
-            if "enterprise" in self.tiers()
-            else self.pick_token("pro")
-        )
+        """One inline call at each size, then the same sizes `--parallel` at a time; /health runs beside it.
+
+        The default route is the Monte Carlo expected shortfall with `n_simulations`; sizes above the enterprise cap
+        (500,000) are refused by the route and recorded as 4xx, which is the cap working. `--knee-route` and
+        `--knee-field` aim it at another function (the probe for counts the routes do not cap).
+        """
+        route = self.args.knee_route or HEAVY_ROUTES[0]
+        token = self.pick_token("enterprise" if "enterprise" in self.tiers() else "pro")
         for sims in (int(s) for s in self.args.sizes.split(",")):
             for width in (1, self.args.parallel):
                 if self.stop.is_set():
                     return
 
-                async def go(n: int = sims) -> None:
-                    body = {**self.body_for(route), "n_simulations": n}
+                async def go(n: int = sims, w: int = width) -> None:
+                    body = {**self.body_for(route), self.args.knee_field: n}
                     started = time.monotonic()
                     status, ms, _ = await self.call("POST", route, token=token, body=body)
                     self.recorder.record(
-                        f"knee-{n}x{width}", status, ms, started - self.t0, sims=n, par=width
+                        f"knee-{n}x{w}", status, ms, started - self.t0, sims=n, par=w
                     )
 
                 await asyncio.gather(*(go() for _ in range(width)))
@@ -785,9 +838,22 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--max-seconds", type=float, default=3600.0)
     parser.add_argument("--max-inflight", type=int, default=400)
     parser.add_argument(
-        "--direct",
-        default=None,
-        help="HOST:PORT of the ALB, reached with the target's Host and SNI",
+        "--edge-budget",
+        type=int,
+        default=EDGE_BUDGET,
+        help="requests per 300 s through the edge (0 = off)",
+    )
+    parser.add_argument(
+        "--health-every",
+        type=float,
+        default=0.0,
+        help="seconds between /health probes (default 1 on loopback, 20 through the edge)",
+    )
+    parser.add_argument(
+        "--sims",
+        type=int,
+        default=0,
+        help="n_simulations of the queued jobs (cold and warm 10000, others 1000)",
     )
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--count", type=int, default=3)
@@ -795,7 +861,22 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--tickets", type=int, default=3)
     parser.add_argument("--calls", type=int, default=5)
     parser.add_argument("--burst", type=int, default=0, help="trial: this many tickets at once")
-    parser.add_argument("--sizes", default="100000,1000000,5000000", help="knee: simulation counts")
+    parser.add_argument(
+        "--sizes",
+        default="100000,250000,500000",
+        help="knee: counts (the enterprise cap is 500000)",
+    )
+    parser.add_argument(
+        "--knee-route",
+        default="",
+        help="knee: another route (default monte_carlo_expected_shortfall)",
+    )
+    parser.add_argument(
+        "--knee-field", default="n_simulations", help="knee: the body field that carries the count"
+    )
+    parser.add_argument(
+        "--limit", type=int, default=0, help="golden: only the first N cases (0 = all)"
+    )
     parser.add_argument("--parallel", type=int, default=4, help="knee: calls at once, second round")
     parser.add_argument("--pace", type=float, default=2.0, help="assist: seconds between questions")
     parser.add_argument(
