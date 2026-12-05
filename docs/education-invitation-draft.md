@@ -131,7 +131,7 @@ Deleted for lack of a source: anything about class use, curriculum fit, numbers 
 
 **Before sending (December).**
 1. The portal change is merged and deployed: `privacy.html#invitations` exists, the retention wording is fixed (`terms.html:106`, `privacy.html:68`), and both pages say "Last updated: December 2026".
-2. One real test grant has been made on an account the owner controls, the e-mail it sends read, and the grant revoked (`docs/education-test-grant-prompt.txt`). Nobody has been granted education access in dev or prod on record, and the grant e-mail copy is marked not verified (`docs/plan-education-tier.md:181`).
+2. **Done 2026-12-03:** one real test grant was made in prod on an account the owner controls, the e-mail it sends was read, and the grant was revoked (`docs/education-test-grant-prompt.txt`; the record is section 8). No education grant has ever been made for an applicant.
 3. Re-read, on the day: `index.html:429`, `terms.html:84-89`, `privacy.html` (the invitations and education items), the ICO pages on electronic mail marketing and business-to-business marketing (they said "under review" on 2026-12-03), and PECR regulations 22 and 23.
 4. **The legitimate interests assessment is signed off** (`docs/education-invitation-lia.md`, a draft for the owner). The privacy page does not claim a written balancing test and must not until the assessment is signed.
 5. Sending checks: SPF, DKIM and DMARC for the sending domain, and the mailbox provider's sending limits (not checked); whether `info@` can send one message at a time to each recipient.
@@ -165,3 +165,20 @@ Deleted for lack of a source: anything about class use, curriculum fit, numbers 
 - **Expiry** is silent: the account reads as free at once, keys keep working at free limits, no reminder is sent (`terms.html:88`).
 - **The privacy page says nothing an applicant sends is used for marketing** (`privacy.html:81`). Do not add applicants or non-applicants to any list for another purpose.
 - **Package name.** The client is `pyvar-client`; the shorter name on PyPI is an unrelated project (`CHANGELOG.md`, search "unrelated one"). The client README calls itself alpha, so the e-mails do not call it stable.
+
+## 8. Test grant record (prod, 2026-12-03)
+
+One education grant to an address on the owner's company domain (a mailbox the owner reads; the address is written nowhere in this repository), then revoked. Cohort label `prod-check-20261204`, `--months 1`, `--operator ops-check`. The label says 20261204; the run was on 2026-12-03 UTC.
+
+**Phase A, grant, 2026-12-03T19:17:51Z.**
+- Before: `list` printed "ON in this environment" with 0 of 25 active; SES had `ProductionAccessEnabled` and `SendingEnabled` true.
+- The grant exited 0 ("education access until 2027-01-03, confirmed by the API"); `list` then showed one active account in the cohort.
+- The log has one `tier_change_email_sent` with `event_type` `education_granted` and only `account_id` and `email_domain` besides the standard fields; no send failure; the full address has 0 matches over the window (with a positive control). The operator's ledger is mode 0600, holds one grant line and no "@".
+- **The owner saw:** the e-mail in the **inbox** (not spam) of a company mailbox, with the text the code holds (`api/middleware/billing_lifecycle.py`): subject "Your pyvar education access is active", "... ends on 3 January 2027; after that your account is on the Free plan and your API keys keep working with the Free limits. To ask for an extension, reply to the e-mail you applied with." The dashboard said "Education tier." after signing in again.
+
+**Phase B, revoke, 2026-12-03T20:26:14Z.**
+- The revoke exited 0 ("back on the Free tier"); `list` showed 0 of 25 active; one `tier_change_email_sent` with `event_type` `education_revoked`, no failure, the address 0 matches; the 8 `pyvar-prod-assistant-*` alarms OK; the ledger has two lines (grant, revoke) and no "@".
+- **The owner saw:** the revoke e-mail in the inbox, subject "Your pyvar education access has ended", with the text "Your pyvar education access has ended and your account is on the Free plan. Your API keys keep working with the Free limits."; and the dashboard saying "Free tier." after signing in again.
+
+**Not seen.** An API key of that account working at the Free limits after the revoke (the agent minted none; the owner did not report one). The e-mail's SPF and DKIM headers (it reached an inbox; the headers were not read). Delivery to an `ac.uk` or other institutional domain. Extension, expiry and the 25 and 10 caps. An applicant who reaches us through the reply-first flow (the 404 for a Google sign-in on a personal address is read from the code, not tried). Typed assistant use by an education account (40 questions a day by configuration).
+

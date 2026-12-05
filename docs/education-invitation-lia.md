@@ -9,7 +9,7 @@
 - **Our interest.** To let teachers and students at UK universities, colleges and schools know that education access to pyvar exists: higher limits than the free tier, at no cost, for non-commercial teaching and study, for up to 12 months that we set, decided by hand. Fibtec gains users and feedback for an open-source product. Nothing is sold in the invitation and no payment is asked; a person who later buys anything does so on their own initiative.
 - **The recipients' interest.** Access to free, publicly readable risk functions for teaching.
 - **Wider interest.** Open-source teaching material in risk and finance.
-- **Is it lawful, specific and real?** It is lawful (no unlawful act is needed), specific (one named offer, on public terms: `portal/terms.html#education`) and real (the access exists and is switched on in prod; the first grant is still to be tested, see the draft's section 6).
+- **Is it lawful, specific and real?** It is lawful (no unlawful act is needed), specific (one named offer, on public terms: `portal/terms.html#education`) and real (the access exists and is switched on in prod; a test grant was made and revoked in prod on 2026-12-03: `docs/education-invitation-draft.md`, section 8).
 
 ## 2. Necessity test: is writing to them needed, and is it the least intrusive way?
 
