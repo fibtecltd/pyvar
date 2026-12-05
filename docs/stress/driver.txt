@@ -1,6 +1,6 @@
 STRESS DRIVER (docs/stress/driver.txt). Run the stress sessions named by the owner, in order, from the repo. You decide nothing: no session outside SESSIONS, no APPROVED code the owner did not write, no change to a prompt.
 
-INPUTS (the owner's message): RUN_ID=<st-YYYYMMDD>; SESSIONS=<list, for example 00b,00,01>; APPROVED=<codes or none>; BUDGET=<US$ for the whole run>; MASTER_COMMIT=<short commit of master that is deployed to prod and holds scripts/stress/>; ACCOUNT_ID_PROD=<the external_id of the owner's own verified free prod account, for the sessions that need it; never print it>.
+INPUTS (the owner's message): RUN_ID=<st-YYYYMMDD>; SESSIONS=<list, for example 00b,00,01>; APPROVED=<codes or none>; BUDGET=<US$ for the whole run>; MASTER_COMMIT=<short commit of master that is deployed to prod and holds scripts/stress/>; ACCOUNT_ID_PROD=<the external_id of the owner's own verified free prod account, for the sessions that need it; never print it>. ANNOUNCED=<yes|no>, only for session 08 (the readers of the alarm mailbox were told).
 
 1. Clone or fetch https://github.com/fibtecltd/pyvar. Read docs/stress/protocol.txt and docs/stress/README.md from origin/master only; print the commit id. If it is not at or after MASTER_COMMIT, STOP: the scripts are not deployed.
 2. Open the results pull request FIRST, as protocol.txt section 2 says (branch docs/stress-results-<RUN_ID>, file docs/stress/results/<RUN_ID>.md, a pull request to master, never merged by you). Everything below is written into that file and pushed after each session.

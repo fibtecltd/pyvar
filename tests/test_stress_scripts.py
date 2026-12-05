@@ -628,6 +628,16 @@ def test_the_wafprobe_profile_sends_105_requests_to_health() -> None:
     assert sum(1 for _, path, _ in site.seen if path == "/health") >= 105
 
 
+def test_the_wafprobe_run_survives_the_403s_it_is_meant_to_provoke() -> None:
+    site = Site()
+    site.status_for["/health"] = 403  # the edge blocking the address, as designed
+    runner, out = make([*BASE, "--profile", "wafprobe", "--waf-seconds", "0.2"], site)
+    assert asyncio.run(runner.run()) == 0
+    rows = [r for r in lines_of(out) if r["cls"] == "wafprobe"]
+    assert len(rows) == 105 and all(r["s"] == 403 for r in rows)
+    assert not any(r["cls"] == "health" for r in lines_of(out))
+
+
 def test_the_trial_profile_solves_the_challenge_and_uses_the_ticket(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

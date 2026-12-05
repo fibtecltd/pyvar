@@ -729,7 +729,11 @@ class Runner:
             max_rps=self.max_rps,
             max_jobs=self.max_jobs,
         )
-        probes = [asyncio.create_task(self.health_probe()), asyncio.create_task(self.error_watch())]
+        # wafprobe sends /health requests until the edge blocks the address on purpose: the probe would read that 403 as a
+        # failing service and abort the run that is meant to succeed
+        probes = [asyncio.create_task(self.error_watch())]
+        if args.profile != "wafprobe":
+            probes.append(asyncio.create_task(self.health_probe()))
         open_loop = args.profile in ("idle", "steady", "ramp", "step", "spike", "soak", "public")
         protocol: dict[str, Callable[[], Any]] = {
             "cold": self.cold,
