@@ -42,6 +42,11 @@ class Settings(BaseSettings):
     # session JWT above it lasts a year by default and is revocable.
     api_key_default_expiry_days: int = 365
     api_key_max_active_per_user: int = 5
+    # The heavy engine calls of one API task run one at a time across its uvicorn workers (api/heavy.py): the file that
+    # holds the lock. A path that cannot be opened is not an error: the call then runs without the lock.
+    heavy_lock_path: str = (
+        "/tmp/pyvar-heavy.lock"  # nosec B108 - a lock file, no data, in the container's own /tmp
+    )
     api_key_max_total_per_user: int = 50  # incl. revoked/expired; bounds create/revoke churn
     # How long a resolved key (-> user, tier) is cached in Redis. Also the upper bound
     # on how long a revocation or tier change takes to reach a cached key.

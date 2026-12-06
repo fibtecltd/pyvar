@@ -2,6 +2,10 @@
 
 The owner asked for more evidence before deciding whether to cap them. **Nothing was sent to any service**: the code was read and the engine functions were timed in a sandbox (`scripts/stress/count_cost.py`).
 
+## Decision of 2026-12-06
+
+The owner chose **option B** (cap everything now, one reviewed pull request before 11 January) and **batch 1 of the invitations waits until the caps are deployed**. The caps are in `schemas/limits.py` and were measured under the production task's own limits (1 GiB, 0.5 vCPU, two workers) with three concurrent requests: `docs/stress/d9-caps-measurement.md`. That measurement **changed the starting values proposed at the end of this document**: the macro scenario generator and the compound loss distribution return their whole simulation in the response (61 and 18 bytes per item), the portfolio Monte Carlo costs about 90 bytes a cell, and a rough-volatility call at 10 million cells holds a worker for 8 seconds. The values in force are the ones in the measurement document, not the ones below.
+
 ## In one paragraph
 
 `n_simulations` is capped by tier in 20 routes. **Thirty-four counts in 32 other request models have no upper bound** (11 derivatives `n_steps`, 6 `n_years`, `n_paths`, `n_scenarios`, `n_resamples` and `n_obs`, 2 `horizon`, and 11 grid sizes), and no route compares them with anything. The routes are `async def` and call the engine inline, so one such request from a free account holds the API task's event loop for as long as it computes, and above about 1 GiB the kernel kills the task (the API task is 0.5 vCPU, 1024 MiB). In the sandbox, a **single call** with `n_paths=10,000,000` needed 1.07 GB; `horizon=1,000` of the portfolio Monte Carlo at the free tier's 10,000 simulations needed 1.1 GB; `n_steps=10,000` of an Asian option at the free tier's 10,000 simulations needed 1.7 GB.
