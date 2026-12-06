@@ -1,0 +1,24 @@
+TASK: pyvar stress test, session 5 of 11: are the quotas and counters exact (the 21st request in a minute, the 101st education request in a day, the 21st free request, the sign-up limit, the trial lane)? On prod. Money: stop at US$2.
+READ FIRST docs/stress/protocol.txt from origin/master and follow it (rules, results PR, approvals, GEN, common stop, final line). INPUTS: RUN_ID, APPROVED=<codes>. Needs $WORK/env.json, $WORK/prestate-prod.json and $WORK/capacity.json. JOBS: no queued job.
+A quota counts by sub, not by address. The subs are stress-<RUN_ID>-<tier>-0 (the quota profile uses sub 0 of its first tier): fresh, no account row, so every run of the same RUN_ID and tier adds to the same counters. Each run is its own task with its own address: a burst of 25 and a probe every 20 s are far inside the edge budget (85 requests per 300 s per address); the runs are only slower than before.
+AUTHORISED
+- GEN via net_public, ONE task at a time. Education, six tasks, each started at least 65 s after the previous one ended (so a one-minute window is empty): (1) --profile quota --tier education --count 25 (expect 20 successes then 429 from the 21st); (2) to (5) the same with --count 20 (80 successes more: 100 in all); (6) the same with --count 3 (all three 429). The cheap function is kupiec_pof_test; never a VaR with this tier.
+- Free: --profile quota --tier free --count 25 (expect 20 successes, the 21st is 429). Pro control: --profile quota --tier pro --count 30 (30 successes).
+- Sign-up: --profile signup --count 5 (sends 6 requests to success+<RUN_ID in lower case>n1 to n6@simulator.amazonses.com; the 6th must be 429; five unverified free rows are left, erased in session 11).
+- Trial lane: --profile trial --burst 5 --calls 1 (5 tickets at once, one call each).
+- One-offs of the pyvar-prod-api task definition, container "api", the service's network settings, command override ONLY: [python,scripts/trial_ctl.py,status,--json] before the trial run and after it.
+- Read-only: cloudwatch, logs, alarms. Save each run's lines.
+NOT AUTHORISED: /var/compute with the education tier; education grants; trial drain, attack or pause; any other trial_ctl command; more than 5 sign-up addresses; the public-file limit (no profile tests it: NOT SEEN); Redis access (counters expire by themselves).
+STOP RULES: common; a 403 from the edge on any quota line (the address is blocked: end the run, report it); any trial alarm; a 5xx on a quota line.
+CHECKS (PASS / FAIL / NOT SEEN; the index of the first refusal must be exact; [GATE] = a FAIL stops the run)
+1 [GATE] Education: run (1) quota-result first_429_at is 21 and lines 1 to 20 are 200; runs (2) to (5) are all 200; successes in all exactly 100; run (6) all 429. The five refusals of run (1) did NOT use up the day. FAIL if one request early or late.
+2 Retry-After (field ra) present on every 429; the burst one is at most 60 s, the day one is the seconds to the reset: report both.
+3 [GATE] Free: first_429_at is 21, lines 1 to 20 are 200.
+4 Pro control: 30 successes, no refusal.
+5 The same sub counted across the six task addresses: yes or no (it is the education run).
+6 Sign-up: lines 1 to 5 are 202 and the 6th is 429; p95 of the signup lines (target 1500 ms); rows left in prod 5.
+7 Trial: 5 tickets issued, 5 calls 200 (p95 of trial-call 600 ms); trial_ctl status before and after: on, no attack, no pause, as in prestate-prod.json (budget counters may differ by what this run used). The cap of 20 tickets under 30 at once: NOT SEEN (not allowed in prod).
+8 429 latency p95 (target 150 ms); every 429 is a designed refusal, not an error; 5xx 0.
+9 Two addresses alternating on one sub, the 61st public-file request, the burst of 30 tickets: NOT SEEN.
+Write $WORK/quotas-prod.json.
+REPORT: for each test the status string of the first 25 requests and around the boundary (statuses only); PASS/FAIL list; jobs sent: 0; rows left in prod (users rows with a simulator address: 5). No ids or addresses. Append it to docs/stress/results/<RUN_ID>.md as the protocol says. ONE final line: "Stress session 5 quotas: DONE" | "STOPPED: <reason>" | "INCOMPLETE: <reason>".

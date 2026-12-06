@@ -1,0 +1,24 @@
+TASK: pyvar stress test, session 11 of 11: clean up everything the test touched in prod, prove nothing is left, and total the cost. Money: stop at US$1.
+READ FIRST docs/stress/protocol.txt from origin/master and follow it (rules, results PR, approvals, GEN, common stop, final line). INPUTS: RUN_ID, APPROVED=<codes>; RUN_IDS=<every RUN_ID of the test, comma separated; their $HOME/stress/<id> folders are read>; the test days (UTC dates). Needs the result files in $WORK and env.json, prestate-prod.json.
+AUTHORISED
+- Read-only: ecs list-tasks and describe-tasks, autoscaling describe, sqs get-queue-attributes, cloudwatch describe-alarms, wafv2 get-web-acl (us-east-1), logs, ce get-cost-and-usage (at most 6 calls), elasticache describe, service-quotas.
+- ecs stop-task for any task whose startedBy begins stress-.
+- One-offs of the pyvar-prod-api task definition, container "api", the service's network settings, command override ONLY: [python,scripts/assistant_ctl.py,status,--json] and [python,scripts/trial_ctl.py,status,--json].
+- db_probe, read only: for the last RUN_ID, one-off of the pyvar-prod-migrate task definition (its default command is a MIGRATION), net_private, command override [python,scripts/stress/db_probe.py,--run-id,<RUN_ID>,--final]. ASSERT before run-task: command[0]=="python"; command[1]=="scripts/stress/db_probe.py"; that file in your clone of origin/master contains "SET TRANSACTION READ ONLY"; the command has neither "upgrade" nor "alembic". Any assertion fails: DO NOT RUN. Check the override in the run-task response; if it is not in effect, stop-task at once.
+- The sign-up rows of session 5 (success+<RUN_ID in lower case>n1 to n5@simulator.amazonses.com) and the key-path row of session 1 (success+<RUN_ID in lower case>k@simulator.amazonses.com), one set per RUN_ID that ran those sessions: python scripts/account_erase.py --env prod --yes-prod --email <that address> first as a dry run (it must name exactly 1 account), then with --yes. Nothing else is erased.
+NOT AUTHORISED: erasing any other account; deleting any row, object, log group or queue message; ASG, WAF or config changes (report a difference instead); --all-active; --yes-all; any load.
+STOP RULES: a name without pyvar-prod; a dry run that matches more than one account.
+CHECKS (PASS / FAIL / NOT SEEN)
+1 No task with startedBy stress- is running, no shadow task, no stopped-but-listed one-off left.
+2 ASG min, max, desired and suspended processes equal the earlier snapshot (env.json); queue and DLQ 0.
+3 WAF: RateLimitPerIp and AggregateRateLimit are Block; EmergencyKillSwitch and TrialKillSwitch are Count; the rule limits equal env.json (the WAF was never changed: say so).
+4 assistant_ctl status: kill_switch false, allowlist as before, spend not below the prestate value; trial_ctl status equals prestate-prod.json (on, no attack, no pause, budgets as before apart from the sessions' use).
+5 Alarms: every pyvar-prod-* alarm OK; list any that is not, and since when.
+6 Keys and rows: every keypath-result of session 1 said revoked true (the erase revokes any key left). Each dry run showed exactly 1 account and each confirmation exited 0.
+7 db_probe final: var_jobs rows with the stress- prefix by status (all success; this is the permanent footprint in prod, kept six years; and per RUN_ID, which now groups hyphenated ids), users rows with a simulator address (must be 0), api_usage rows in the last 24 hours (prunable).
+8 Redis: not touched; per-sub counters expire by themselves (the longest, 30 days, ends on a date: say it); the education VaR pool was not used (no education VaR was ever sent).
+9 Cost: Cost Explorer UnblendedCost by day for the test days and by tag Project (pyvar), the same weekdays a week earlier, the difference against the sum of the session caps used; the Anthropic dollars from the assistant spend counter (session 6 S0 and S1).
+10 Quotas: Fargate and Spot vCPU use back to session 0's value.
+11 List every temporary thing made (one-offs started-by stress-, files in $WORK); nothing to delete in AWS.
+Write $WORK/final.json.
+REPORT: the table; the permanent footprint (rows) in prod, shadow jobs included (they count toward the 100 per RUN_ID); cost against the budget; anything not restored, with the exact command the owner can run. No ids or addresses. Append it to docs/stress/results/<RUN_ID>.md as the protocol says. ONE final line: "Stress session 11 cleanup: DONE" | "STOPPED: <reason>" | "INCOMPLETE: <reason>".

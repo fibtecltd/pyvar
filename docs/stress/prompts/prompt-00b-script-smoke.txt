@@ -1,0 +1,21 @@
+TASK: pyvar stress test, session 0b of 11: prove the stress scripts in prod with the smallest runs, before any load. Money: stop at US$1.
+READ FIRST docs/stress/protocol.txt from origin/master and follow it (rules, results PR, approvals, GEN, SHADOW, common stop, final line). INPUTS: RUN_ID, APPROVED=<codes>. Needs $WORK/env.json and $WORK/preflight.ok (session 0). JOBS: at most 2 queued jobs in this session.
+SETUP: each run's lines (e="stress") are in the API log group named in env.json: save them to $WORK/smoke-<n>.jsonl (Logs Insights: filter e="stress" and run="<RUN_ID>"; or filter-log-events).
+AUTHORISED (one task at a time; wait for it to stop; read the exit code)
+(1) GEN(--profile idle --rate 0.2 --duration 60 --mix mixed-A --max-jobs 2) on net_public;
+(2) GEN(--profile quota --count 5) (just to see the lines);
+(3) GEN(--profile golden --pass serial --repeat 1 --limit 20);
+(4) SHADOW(--profile idle --rate 0.5 --duration 40 --mix cheap --max-jobs 0), only with ORIGIN-LOAD in APPROVED. Without it: NOT RUN, and say that every later ORIGIN-LOAD step is then NOT RUN as well, because the shadow was never shown to start;
+(5) db_probe, read only: one-off of the pyvar-prod-migrate task definition (its default command is a MIGRATION), net_private, command override [python,scripts/stress/db_probe.py,--run-id,<RUN_ID>,--final]. ASSERT before run-task: command[0]=="python"; command[1]=="scripts/stress/db_probe.py"; that file in your clone of origin/master contains "SET TRANSACTION READ ONLY"; the command has neither "upgrade" nor "alembic". Any assertion fails: DO NOT RUN. In the run-task response check the override is in effect; if not, stop-task at once and report. Once only. Read its output from the awslogs group of that task.
+(6) On your own machine: python scripts/stress/analyse.py --run <RUN_ID> $WORK/smoke-1.jsonl (then -2, -3, -4).
+NOT AUTHORISED: any other profile; more than one task at a time; deleting rows; GetSecretValue; any change to WAF, ASG or services; any resource whose name is not pyvar-prod-*.
+STOP RULES: common.
+CHECKS (PASS / FAIL / NOT RUN; [GATE] = a FAIL stops the run)
+1 [GATE] (1): lines with e="stress" appear: a start line, a summary line, request lines of several classes (static, auth, cheap), and 3 or 4 health lines (the edge probe is one per 20 s); exit code 0; no line with cls abort.
+2 [GATE] (2): five lines of cls quota (fields n, s, ra) and one quota-result line; exit code 0.
+3 [GATE] (3): a line cls golden with pass_ serial, cases 20, repeats 1, noise_floor, errors; no abort line.
+4 [GATE] (4), when run: the start line says host 127.0.0.1; health lines about one per second; request lines of class cheap; no abort line; exit code 0 (the command ends with kill $P; exit $R, so the generator's code is the task's).
+5 [GATE] (5): exit code 0 and the section lines "## var_jobs with the stress- prefix by status ...", "## var_jobs with the stress- prefix, per run", "## users rows with an SES simulator address ..." and "## api_usage rows in the last 24 hours" are printed (rows or "(no rows)").
+6 [GATE] (6): analyse.py prints its table (one row per class with n, p50, p95, p99, err, target, verdict) and an "error rate" line for each file, and no "ABORT:" line.
+Write $WORK/smoke.ok (one line: UTC time and the image tag) only if 1 to 3, 5 and 6 pass (and 4 when it was run). A FAIL names the step and the first failing line; the later sessions do not start.
+REPORT: table of the checks with exit codes, class table of (1), the golden counts, the probe's section names, jobs sent, spend. No ids or addresses. Append it to docs/stress/results/<RUN_ID>.md as the protocol says. ONE final line: "Stress session 0b script smoke: DONE" | "STOPPED: <reason>" | "INCOMPLETE: <reason>".

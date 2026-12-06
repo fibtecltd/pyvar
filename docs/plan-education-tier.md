@@ -301,6 +301,8 @@ Owner actions that are not code: confirm which Aruba product the mailbox is (own
 
 **Check after the prod deploy (read-only):** `scripts/ops/education-grant.sh list --env prod` must print `ON in this environment` (it prints OFF while the variable is missing) and an empty list. That proves the route, the table and the flag; it does not prove a grant works. The first grant is the owner's act (`grant`, which asks to confirm on prod).
 
+**Done 2026-12-03:** the read-only check printed `ON in this environment` with 0 of 25 active, and one test grant to an address on the owner's company domain (cohort `prod-check-20261204`) was made in prod and revoked the same day. The grant e-mail reached an inbox with the text the code holds. The record, and what was not seen, is `docs/education-invitation-draft.md` section 8. No grant has been made for an applicant, and the first grant in dev (above) was not made: the prod test replaced it.
+
 **To close it again:** remove the line from the "prod" override, change the expected value in `tests/test_cdk_education_flag.py` in the same commit, deploy (the task definition loses `EDUCATION_TIER_ENABLED`), then `scripts/education_grant.py suspend-all --env prod --yes-prod --yes-all` to end the grants already given. With the flag off every education account reads as free at once (`effective_tier()` checks the flag first), so the limits drop as soon as the deploy lands; `suspend-all` is what ends the grants in the database, so that opening the flag again later does not bring them back.
 
 **CodePipeline:** yes (`pyvar-cdk/` is outside the eight excluded directories). Only the prod API task definition changes, so only the prod API service rolls.

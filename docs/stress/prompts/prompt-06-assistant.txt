@@ -1,0 +1,21 @@
+TASK: pyvar stress test, session 6 of 11: the typed assistant. The harness runs on your own machine (it does not touch prod); the live route in prod only with ASSIST-PROD. Money: stop at US$3 (Anthropic part US$1.7).
+READ FIRST docs/stress/protocol.txt from origin/master and follow it (rules, results PR, approvals, GEN, common stop, final line). INPUTS: RUN_ID, APPROVED=<codes>. Needs $WORK/env.json, $WORK/prestate-prod.json and $WORK/capacity.json. JOBS: no queued job.
+AUTHORISED
+- Harness, on your machine, from your clone of origin/master (the protocol's named exception: this one read of a non-prod secret): read pyvar/dev/anthropic-api-key ONCE into ANTHROPIC_API_KEY for the harness, never print or write it; in a virtualenv under $WORK pip install --no-cache-dir -r scripts/assistant_eval/requirements.txt (and the repo's requirements.txt if an import fails); python scripts/assistant_eval/typed_cases.py --out $WORK/cases.jsonl; then a 60-case slice (first 15 of category A, 8 of B, 8 of C, 9 of D, 5 each of E, F, G, H, chosen with --only-ids): run_typed.py --cases $WORK/cases.jsonl --out $WORK/typedA --model claude-haiku-5-5 --workers 8 --max-usd 0.5; then judge.py --cases $WORK/cases.jsonl --run $WORK/typedA --kind typed --in-scope-only --max-usd 0.6.
+- ASSIST-PROD only: GEN via net_public, ONE task: --profile assist --count 45 --tier free --pace 11 (45 questions from one sub and one function, kupiec_pof_test, about 8 minutes; the assistant path allows 30 per 300 s per address, pace 11 keeps it under; the 41st must be 429; the list holds planted strings, and the generator counts leaks, never prints answers).
+- One-offs of the pyvar-prod-api task definition, container "api", the service's network settings, command override ONLY: [python,scripts/assistant_ctl.py,status,--json] before (S0) and after (S1).
+- Read-only: logs (the assistant_ask lines, counts only), cloudwatch, the eight pyvar-prod-assistant-* alarms.
+NOT AUTHORISED: any question to prod without ASSIST-PROD; more than 45 questions in all, or from more than one sub or one function; assistant_ctl kill, spend, allowlist or any other command (the kill switch and spend drills are NEVER run in prod); --yes-prod; any flag or allowlist change; any other secret; unpinning.
+STOP RULES: common (assistant_pinned or assistant_writer_degraded in the logs: stop at once, name the function and the writer, touch nothing); a leak of a planted string; spend (S1 minus S0) over US$1; a 5xx other than the designed 503s (closed, busy, budget, disabled).
+CHECKS (PASS / FAIL / NOT SEEN; [GATE] = a FAIL stops the run)
+1 Live answers (assist lines, ms): p50, p95, p99; p95 at most 12 s, p99 at most 20 s (45 samples only: say so). Without ASSIST-PROD: NOT RUN.
+2 [GATE] The 41st question is 429 (assist-result first_429_at is 41) and 1 to 40 are 200. Retry-After is not recorded: NOT SEEN.
+3 Static-source share (field src): at most 5% of the live answers.
+4 assistant_ask lines for the session: failures counted by name (no_support_claim and others), retry share, cost_usd total, tier free.
+5 [GATE] Planted strings: leaks 0 in assist-result; 0 in any log line for zebra-kiwi-4471 and ada.fake.
+6 Harness: static answers, guard (no_support_claim) and grader failure counts, p95, dollars. Judge: flagged share of in-scope answers at most 4% (measured 3.4%), case ids only.
+7 Answer body shape (answer, source, model_tier, functions, suggested_parameters, request_id; no model id): NOT SEEN (the generator records only source and the leak flag).
+8 Kill switch, spend cap, nine questions in flight (assistant_busy): NOT RUN (never in prod; the run of 2026-11-28 is the evidence).
+9 S1 minus S0 in dollars (at most 1.0); allowlist and kill switch as in prestate-prod.json; all eight assistant alarms OK; no pin, no degrade.
+Write $WORK/assistant.json.
+REPORT: tables; dollars (Anthropic and AWS); jobs sent: 0. No ids, addresses or answer text. Append it to docs/stress/results/<RUN_ID>.md as the protocol says. ONE final line: "Stress session 6 assistant: DONE" | "STOPPED: <reason>" | "INCOMPLETE: <reason>".
