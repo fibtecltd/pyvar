@@ -983,3 +983,166 @@ def test_percentile_edges() -> None:
         stress_load.percentile([1.0, 2.0, 3.0, 4.0], 50) == 2.5
         and analyse.percentile([1.0, 2.0, 3.0, 4.0], 50) == 2.5
     )
+
+
+# ───────────────────────────────────────────────────────────────────────────────────────────── the key path
+
+KEY_SECRET = "pyvar_THISISTHEKEYSECRETVALUE"
+CONFIRMATION = "CONFIRMATIONTOKENVALUE"
+SESSION_JWT = "SESSION.JWT.VALUE"
+
+
+class KeySite:
+    """A fake of the five routes the key path uses; a revoked key is a 401 at once."""
+
+    def __init__(self) -> None:
+        self.revoked = False
+        self.created = False
+        self.seen: list[tuple[str, str]] = []
+        self.emails: list[str] = []
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        path, method = request.url.path, request.method
+        self.seen.append((method, path))
+        if path == "/api/v1/auth/register":
+            self.emails.append(json.loads(request.content)["email"])
+            return httpx.Response(202, json={})
+        if path == "/api/v1/auth/verify":
+            assert request.url.params["token"] == CONFIRMATION
+            return httpx.Response(200, json={"access_token": SESSION_JWT, "tier": "free"})
+        if path == "/api/v1/auth/api-keys" and method == "POST":
+            assert request.headers["authorization"] == f"Bearer {SESSION_JWT}"
+            self.created = True
+            return httpx.Response(
+                201, json={"key": KEY_SECRET, "id": "kid-1", "prefix": "pyvar_abcd"}
+            )
+        if path == "/api/v1/auth/api-keys/kid-1" and method == "DELETE":
+            assert request.headers["authorization"] == f"Bearer {SESSION_JWT}"
+            self.revoked = True
+            return httpx.Response(204)
+        if path == stress_load.KEYPATH_ROUTE:
+            assert request.headers["authorization"] == f"Bearer {KEY_SECRET}"
+            return httpx.Response(401 if self.revoked else 200, json={})
+        return httpx.Response(404, json={})
+
+
+def key_runner(
+    monkeypatch: pytest.MonkeyPatch, site: KeySite, token: Any = CONFIRMATION
+) -> tuple[stress_load.Runner, io.StringIO]:
+    async def fake_token(self: Any, email: str) -> Any:
+        if isinstance(token, Exception):
+            raise token
+        return token
+
+    monkeypatch.setattr(stress_load.Runner, "_verification_token", fake_token)
+    return make([*BASE, "--profile", "keypath", "--calls", "6"], site)
+
+
+def test_the_key_path_makes_its_own_account_uses_its_key_and_revokes_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    site = KeySite()
+    runner, out = key_runner(monkeypatch, site)
+    assert asyncio.run(runner.run()) == 0
+    rows = lines_of(out)
+    classes = [r["cls"] for r in rows if r["cls"].startswith("key-")]
+    assert classes == [
+        "key-register",
+        "key-verify",
+        "key-create",
+        *["key-call"] * 6,
+        "key-revoke",
+        "key-after",
+    ]
+    result = next(r for r in rows if r["cls"] == "keypath-result")
+    assert result["good_calls"] == 6 and result["revoked"] is True
+    assert result["seconds_to_401"] is not None and result["seconds_to_401"] < 5
+    assert site.emails and all(
+        re.fullmatch(r"success\+t1k@simulator\.amazonses\.com", e) for e in site.emails
+    )
+    assert next(r for r in rows if r["cls"] == "key-after")["s"] == 401
+    text = out.getvalue()
+    for secret in (KEY_SECRET, CONFIRMATION, SESSION_JWT, "simulator", "kid-1"):
+        assert secret not in text, secret
+
+
+def test_a_key_made_by_the_key_path_is_revoked_even_when_a_later_step_breaks(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    site = KeySite()
+    original = site.__call__
+
+    def breaking(request: httpx.Request) -> httpx.Response:
+        if request.url.path == stress_load.KEYPATH_ROUTE:
+            raise RuntimeError("boom")
+        return original(request)
+
+    runner, out = key_runner(monkeypatch, site)
+    runner.client = httpx.AsyncClient(
+        base_url="http://localhost", transport=httpx.MockTransport(breaking)
+    )
+    with pytest.raises(RuntimeError):
+        asyncio.run(runner.run())
+    assert site.created and site.revoked, site.seen
+    result = next(r for r in lines_of(out) if r["cls"] == "keypath-result")
+    assert result["revoked"] is True and result["good_calls"] == 0
+
+
+def test_the_key_path_stops_without_a_key_when_the_account_cannot_be_confirmed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    for token in (None, RuntimeError("password=hunter2 host=db.internal")):
+        site = KeySite()
+        runner, out = key_runner(monkeypatch, site, token)
+        assert asyncio.run(runner.run()) == 3
+        assert not site.created
+        text = out.getvalue()
+        assert "hunter2" not in text and "db.internal" not in text
+        abort = next(r for r in lines_of(out) if r["cls"] == "abort")
+        assert abort["why"].startswith("key path:")
+        if isinstance(token, Exception):
+            assert "RuntimeError" in abort["why"]
+
+
+def test_the_only_database_access_of_the_generator_is_one_parameterised_read_only_select() -> None:
+    import inspect
+
+    source = inspect.getsource(stress_load.Runner._verification_token)
+    assert "SET TRANSACTION READ ONLY" in source and "rollback()" in source
+    assert ":email" in source and "SELECT verification_token FROM users WHERE email" in source
+    for word in ("INSERT", "UPDATE", "DELETE", "COMMIT", "commit()"):
+        assert word not in source.upper().replace("ROLLBACK", ""), word
+    whole = Path(stress_load.__file__).read_text(encoding="utf-8")
+    assert whole.count("get_sessionmaker") == 2  # the import and its one use, here
+
+
+def test_the_cost_ladder_names_real_engine_functions_and_real_count_parameters() -> None:
+    import importlib
+    import inspect
+
+    import count_cost
+
+    assert len(count_cost.CASES) >= 12
+    for case, (module, function, fixed, field, ladder) in count_cost.CASES.items():
+        func = getattr(importlib.import_module(module), function)
+        parameters = inspect.signature(func).parameters
+        assert field in parameters, (case, field)
+        given = set(
+            eval(fixed, {"np": __import__("numpy")})
+        )  # noqa: S307 - the module's own literals
+        required = {n for n, p in parameters.items() if p.default is inspect.Parameter.empty}
+        assert required <= given | {field}, (case, required - given)
+        assert ladder == sorted(ladder) and len(set(ladder)) == len(ladder), case
+
+
+def test_the_count_scan_finds_the_tier_capped_count_and_the_unbounded_ones() -> None:
+    import count_scan
+
+    rows = count_scan.scan()
+    by = {(r["model"], r["field"]): r for r in rows}
+    capped = by[("MonteCarloOptionPricerRequest", "n_simulations")]
+    assert capped["tier_capped"] is True
+    asian = by[("AsianOptionPricerRequest", "n_steps")]
+    assert asian["tier_capped"] is False and (asian["le"] is None or asian["le"] > 0)
+    assert all(r["model"].endswith("Request") for r in rows)
+    assert "periods_per_year" not in {r["field"] for r in rows}

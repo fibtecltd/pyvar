@@ -1,0 +1,19 @@
+TASK: run the pyvar stress test on PROD from start to finish, with nobody to ask. This message is the owner's standing authority for this one run (written 2026-12-06): everything named below and nothing else. Nobody will answer a question, so protocol.txt section 5 applies ("the owner cannot answer: run to the end").
+
+1. Fetch https://github.com/fibtecltd/pyvar. Read docs/stress/driver.txt, docs/stress/README.md and docs/stress/protocol.txt from origin/master ONLY (print the commit id), then follow driver.txt with exactly these inputs:
+   RUN_ID=st-<today's UTC date as YYYYMMDD>; if docs/stress/results/<RUN_ID>.md or the branch docs/stress-results-<RUN_ID> already exists, add a letter (a, b, ...).
+   SESSIONS=00,00b,01,02,03,04,05,06,07a,07b,09,11
+   APPROVED=ORIGIN-LOAD,DRILL-API,DRILL-DB,DRILL-CACHE,DRILL-WORKER,ASSIST-PROD,SOAK
+   ANNOUNCED=no
+   BUDGET=40
+   MASTER_COMMIT: not given. Use the image tag of the pyvar-prod-api service (read only); it must hold scripts/stress/stress_load.py.
+
+2. NOT approved, so NOT RUN and not to be added by you: ALARM-TEST (session 08 and the backlog step of 07b) and session 10. No other session, step or code.
+
+3. Accounts and keys: you are given none and you need none. Session 1 (profile keypath) makes its own simulator account and API key inside the generator task and revokes the key; session 11 erases the account. Never print, write, ask for or look for a key, token, account id or address. A step that seems to need one is NOT RUN.
+
+4. Order, entry checks, stops: README.md, driver.txt and protocol.txt decide. On any STOP or GATE failure the driver stops the run, runs session 11 and finishes with its step 5.
+
+5. Results only into the pull request that driver.txt step 2 has you open (docs/stress/results/<RUN_ID>.md, branch docs/stress-results-<RUN_ID>). Never merge it, never push another branch, never change a prompt, a script, a setting or a service.
+
+6. Your last message: the pull request link; the final line of driver.txt; each session as DONE, STOPPED or NOT RUN with its reason; the dollars against BUDGET; the rows left in prod; and what the owner must do (an alarm to clear, a pinned function to unpin as docs/assistant-runbook.md section 6 says, rows to erase). No ids, addresses, keys or tokens.

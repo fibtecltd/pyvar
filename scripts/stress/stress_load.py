@@ -90,6 +90,8 @@ CHEAP_ROUTES = (
     "/api/v1/market-risk/kupiec_pof_test",
     "/api/v1/market-risk/parametric_delta_normal_var",
 )
+KEYPATH_ROUTE = "/api/v1/market-risk/kupiec_pof_test"
+KEYPATH_AFTER_TRIES = 10  # one call a second after the revoke, until the 401
 HEAVY_ROUTES = (
     "/api/v1/market-risk/monte_carlo_expected_shortfall",
     "/api/v1/derivatives/asian_option_pricer",
@@ -618,6 +620,122 @@ class Runner:
             status, ms, _ = await self.call("POST", "/api/v1/auth/register", body={"email": email})
             self.recorder.record("signup", status, ms, started - self.t0, n=i)
 
+    async def _verification_token(self, email: str) -> str | None:
+        """The one-time confirmation token of the account `register` has just made, read from its own row.
+
+        One parameterised SELECT inside a READ ONLY transaction (the task already holds the database settings, as
+        db_probe's one-off does). The value goes into the next call and nowhere else: not a line, not a log, not the
+        results file. The e-mail never leaves SES's simulator, so the row is the only place it can be read from.
+        """
+        from sqlalchemy import text  # noqa: PLC0415 - needs the app's settings
+
+        from storage.session import get_sessionmaker  # noqa: PLC0415
+
+        async with get_sessionmaker()() as session:
+            await session.execute(text("SET TRANSACTION READ ONLY"))
+            await session.execute(text("SET LOCAL statement_timeout = '10s'"))
+            row = (
+                await session.execute(
+                    text("SELECT verification_token FROM users WHERE email = :email"),
+                    {"email": email},
+                )
+            ).first()
+            await session.rollback()
+        return str(row[0]) if row is not None and row[0] else None
+
+    async def keypath(self) -> None:
+        """The API-key path with no one's account: register a simulator address, confirm it, mint a key, use it, revoke it.
+
+        Everything happens in this process so that the agent never holds a key or a token: register (202), read the
+        confirmation token from the new row, GET /auth/verify (a 60-minute session), POST /auth/api-keys, `--calls`
+        calls of kupiec_pof_test with the key (the first uncached, the rest cached), DELETE the key, then call once more
+        until the 401 and say how many seconds it took. The account is a free one with an SES-simulator address
+        (success+<run>k@simulator.amazonses.com) that session 11 erases; the key row is kept, revoked, like every key.
+        """
+        examples = json.loads((ROOT / "api" / "trial_examples.json").read_text(encoding="utf-8"))
+        body = examples["kupiec_pof_test"]
+        email = f"success+{self.args.run_id.lower()}k@simulator.amazonses.com"
+        key_id = ""
+        key = ""
+        session_token = ""
+        revoked_at: float | None = None
+        seconds_to_401: float | None = None
+        good_calls = 0
+
+        async def step(
+            cls: str, method: str, path: str, *, token: str | None = None, json_body: Any = None
+        ) -> tuple[int, httpx.Response | None]:
+            started = time.monotonic()
+            status, ms, response = await self.call(method, path, token=token, body=json_body)
+            self.recorder.record(cls, status, ms, started - self.t0)
+            return status, response
+
+        async def revoke() -> None:
+            nonlocal revoked_at
+            status, _ = await step(
+                "key-revoke", "DELETE", f"/api/v1/auth/api-keys/{key_id}", token=session_token
+            )
+            if status == 204:
+                revoked_at = time.monotonic()
+
+        try:
+            status, _ = await step(
+                "key-register", "POST", "/api/v1/auth/register", json_body={"email": email}
+            )
+            if status != 202:
+                self.abort(f"key path: register answered {status}")
+                return
+            try:
+                confirmation = await self._verification_token(email)
+            except (
+                Exception
+            ) as exc:  # noqa: BLE001 - only the class is reported: a driver message can name the host
+                self.abort(f"key path: the database read failed ({type(exc).__name__})")
+                return
+            if not confirmation:
+                self.abort("key path: the new account has no confirmation token")
+                return
+            path = f"/api/v1/auth/verify?token={confirmation}"
+            status, response = await step("key-verify", "GET", path)
+            session_token = str(_json(response).get("access_token", "")) if status == 200 else ""
+            if not session_token:
+                self.abort(f"key path: verify answered {status}")
+                return
+            status, response = await step(
+                "key-create",
+                "POST",
+                "/api/v1/auth/api-keys",
+                token=session_token,
+                json_body={"name": f"stress-{self.args.run_id}"[:64]},
+            )
+            created = _json(response) if status == 201 else {}
+            key, key_id = str(created.get("key", "")), str(created.get("id", ""))
+            if not key or not key_id:
+                self.abort(f"key path: create answered {status}")
+                return
+            for _ in range(self.args.calls):
+                status, _ = await step("key-call", "POST", KEYPATH_ROUTE, token=key, json_body=body)
+                good_calls += 1 if status == 200 else 0
+            await revoke()
+            if revoked_at is not None:
+                for _ in range(KEYPATH_AFTER_TRIES):
+                    status, _ = await step(
+                        "key-after", "POST", KEYPATH_ROUTE, token=key, json_body=body
+                    )
+                    if status == 401:
+                        seconds_to_401 = round(time.monotonic() - revoked_at, 1)
+                        break
+                    await _sleep_or_stop(self.stop, 1.0)
+        finally:
+            if key_id and revoked_at is None:
+                await revoke()  # a key must not outlive a failed step
+            self.recorder.line(
+                cls="keypath-result",
+                good_calls=good_calls,
+                revoked=revoked_at is not None,
+                seconds_to_401=seconds_to_401,
+            )
+
     async def trial(self) -> None:
         """`--tickets` proof-of-work tickets, then `--calls` whitelisted calls on each; `--burst` for a simultaneous burst."""
         from api.middleware.trial import solve  # noqa: PLC0415 - needs the app's settings
@@ -742,6 +860,7 @@ class Runner:
             "killjob": self.queue_burst,
             "quota": self.quota,
             "signup": self.signup,
+            "keypath": self.keypath,
             "trial": self.trial,
             "wafprobe": self.wafprobe,
             "knee": self.knee,
@@ -803,6 +922,7 @@ PROFILES = (
     "killjob",
     "quota",
     "signup",
+    "keypath",
     "trial",
     "wafprobe",
     "knee",

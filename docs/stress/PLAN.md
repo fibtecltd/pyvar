@@ -1,11 +1,13 @@
 # Stress-test plan before the education invitations (read the box first)
 
 > **What changed since this plan was written (2026-12-04), decided 2026-12-05.**
-> 1. **Prod only.** The owner runs the tests against PROD. Wherever this plan says "dev" for a test or a drill, read "prod, as `docs/stress/README.md` and `docs/stress/protocol.txt` say": dev is used only for the script smoke (`prompts/prompt-00b-script-smoke-dev.txt`). The plan's reasons for preferring dev (a smaller system, no permanent rows, no real visitors) still hold: they are why every step that is destructive or hard to undo in prod needs an `APPROVED` code, and why the generator enforces prod limits in code.
+> 1. **Prod only.** The owner runs the tests against PROD. Wherever this plan says "dev" for a test or a drill, read "prod, as `docs/stress/README.md` and `docs/stress/protocol.txt` say": dev is used only for the script smoke (`prompts/prompt-00b-script-smoke.txt`, now run in prod too, see 6). The plan's reasons for preferring dev (a smaller system, no permanent rows, no real visitors) still hold: they are why every step that is destructive or hard to undo in prod needs an `APPROVED` code, and why the generator enforces prod limits in code.
 > 2. **No WAF change, ever** (this plan's D4): the high levels L3 and L4 cannot go through the edge (100 requests per 300 s per address, 6,000 per 300 s in all); only the `ORIGIN-LOAD` approval reaches them, straight to the ALB, capped at 10 rps.
 > 3. **The scripts now exist** (`scripts/stress/`, reviewed with tests in `tests/test_stress_scripts.py`). Not covered by them: the P&L-attribution zone edges and the six IRRBB shocks of the boundary pass (reported NOT SEEN); the cache drill is a shadow task with a wrong endpoint, never the real cache.
 > 4. **The prompts live in `docs/stress/prompts/`** and are run in sequence by `docs/stress/driver.txt`; the results of each run go into `docs/stress/results/<RUN_ID>.md` through a pull request that the agent opens at the start and the owner merges.
 > 5. The decision table of section 10 is answered as: D1 prod only; D4 no; D5 done (this change); D9 still to decide after the probe; D11 only under `ASSIST-PROD`; the others as the owner says in the run message.
+>
+> 6. **2026-12-06, further decisions.** No dev at all: the script smoke (`prompts/prompt-00b-script-smoke.txt`) now runs in prod after the inventory. D6 is decided: prod keeps one worker always on (`worker_min_capacity=1`), so the cold-start measurements of this plan become "the first job after idle takes under 90 s". The run is autonomous (`trigger.txt`): the key path makes its own simulator account (`--profile keypath`), and no account id, key or token is an input. D9 has its evidence in `d9-uncapped-counts.md`.
 >
 > The text below is the plan as written on 2026-12-04, kept unchanged.
 

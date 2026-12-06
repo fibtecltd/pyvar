@@ -134,8 +134,10 @@ def test_nothing_the_owner_ruled_out_has_come_back(path: Path) -> None:
     body = text(path)
     for word in FORBIDDEN_EVERYWHERE:
         assert word not in body, (path.name, word)
-    uses_dev = bool(re.search(r"pyvar-dev|dev\.pyvar\.com|--env dev", body))
-    assert uses_dev == path.name.startswith("prompt-00b-"), path.name
+    cleaned = body.replace("pyvar/dev/anthropic-api-key", "").replace("/dev/stdout", "")
+    assert not re.search(r"pyvar-dev|dev\.pyvar\.com|--env dev|\bdev\b", cleaned), path.name
+    for word in ("ACCOUNT_ID", "mint_api_key", "revoke_api_key"):
+        assert word not in body, (path.name, word)
     assert "success+" in body or "signup" not in body, "signup must use the SES simulator"
     used = set(re.findall(r"\b(DRILL-[A-Z]+|ORIGIN-LOAD|ALARM-TEST|ASSIST-PROD|SOAK)\b", body))
     assert used <= CODES, (path.name, used - CODES)
@@ -173,3 +175,42 @@ def test_the_plan_says_what_superseded_it() -> None:
         "# Stress-test plan before the education invitations (read the box first)"
     )
     assert "Prod only" in plan and "No WAF change, ever" in plan
+
+
+def test_the_autonomous_trigger_agrees_with_the_prompts_the_codes_and_the_readme() -> None:
+    trigger = text(STRESS / "trigger.txt")
+    raw = (STRESS / "trigger.txt").read_bytes()
+    assert len(raw) < 5000
+    raw.decode("ascii")
+    assert trigger.startswith("TASK:") and "docs/stress/driver.txt" in trigger
+    sessions = re.search(r"SESSIONS=([0-9a-z,]+)", trigger)
+    assert sessions is not None
+    wanted = sessions.group(1).split(",")
+    files = {p.name.split("-")[1]: p.name for p in PROMPTS}
+    readme = text(STRESS / "README.md")
+    for code in wanted:
+        assert code in files, f"no prompt for session {code}"
+        assert files[code] in readme
+    assert wanted == [c for c in files if c in wanted], "the sessions are not in README order"
+    approved = re.search(r"APPROVED=([A-Z,-]+)", trigger)
+    assert approved is not None
+    codes = set(approved.group(1).split(","))
+    assert codes <= CODES
+    # a session that needs a code the trigger does not give would be NOT RUN: say so in the trigger
+    assert ("ALARM-TEST" in codes) == ("ANNOUNCED=yes" in trigger)
+    assert "ALARM-TEST" not in codes and "08" not in wanted and "10" not in wanted
+    for word in ("ACCOUNT_ID", "mint_api_key", "mailinator", "Stripe"):
+        assert word not in trigger, word
+    budget = int(re.search(r"BUDGET=(\d+)", trigger).group(1))  # type: ignore[union-attr]
+    caps = {p.name.split("-")[1]: int(re.search(r"stop at US\$(\d+)", text(p)).group(1)) for p in PROMPTS}  # type: ignore[union-attr]
+    assert sum(caps[c] for c in wanted) <= budget
+
+
+def test_the_key_path_needs_no_account_and_session_one_names_its_profile() -> None:
+    one = text(STRESS / "prompts" / "prompt-01-baseline.txt")
+    assert "--profile keypath --calls 6" in one and "keypath-result" in one
+    eleven = text(STRESS / "prompts" / "prompt-11-cleanup-and-cost.txt")
+    assert "k@simulator.amazonses.com" in eleven and "n1 to n5" in eleven
+    assert "keypath" in stress_load.PROFILES
+    for name in ("driver.txt", "README.md", "protocol.txt"):
+        assert "ACCOUNT_ID" not in text(STRESS / name), name

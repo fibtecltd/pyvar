@@ -377,20 +377,20 @@ class PyvarConfig:
                 # `scripts/education_grant.py suspend-all --env prod --yes-prod --yes-all` to end the grants
                 # already given.
                 education_tier_enabled=True,
-                # worker_min_capacity intentionally omitted -- base class
-                # default of 0 (scale-to-zero) applies. PR #227/#228 had
-                # temporarily set this to 1 as a launch-window mitigation for
-                # the Day -3 smoke test's 401.5s cold-start finding (SQS's
-                # ApproximateNumberOfMessagesVisible alarm sitting in
-                # INSUFFICIENT_DATA on an idle queue). Task #38's root-cause
-                # fix (compute_stack.py's ScaleFromZero policy now watches a
-                # custom pyvar/job-submitted-{env} metric published by
-                # api/routes/var.py at submission time, bypassing SQS's own
-                # CloudWatch pipeline entirely) was verified live against
-                # prod on 2026-08-15: scaled the ASG to 0, submitted a real
-                # job, instance InService at t+63s, job succeeded at t+145s
-                # end-to-end (vs. 401.5s before) -- reverted here now that the
-                # mitigation is no longer needed.
+                # One worker always on (the owner's decision, 2026-12-06), so that a job
+                # after an idle spell does not wait for a Spot instance to start. History:
+                # PR #227/#228 set this to 1 as a launch-window mitigation for the Day -3
+                # smoke test's 401.5s cold start, and it was reverted on 2026-08-15 once
+                # compute_stack.py's ScaleFromZero policy (a custom pyvar/job-submitted-{env}
+                # metric published by api/routes/var.py) brought a job from submission to
+                # success in 145s with the ASG at 0. 145s is still what the first user after
+                # an idle spell waits (measured p50 171s on 2026-12-05, docs/stress/README.md),
+                # which is the reason for the floor now, not an SQS metrics gap. Cost: one
+                # c5.xlarge (Spot, capped at worker_spot_max_price) all day, about US$65 to 75
+                # a month. Rollback: remove this line and deploy; the ScaleFromZero policy is
+                # still in place and takes over from 0 as before. Pinned by
+                # tests/test_cdk_worker_floor.py.
+                worker_min_capacity=1,
                 worker_max_capacity=20,
                 # 2026-11-16: 1.0 -> 0.5. Over 14 days both prod instances averaged 1.01 and 1.02 ACU, so the
                 # floor is what is billed (about $51 a month per instance at 0.5). Dev has run at 0.5
