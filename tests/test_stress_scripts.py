@@ -1117,6 +1117,7 @@ def test_the_only_database_access_of_the_generator_is_one_parameterised_read_onl
 
 
 def test_the_cost_ladder_names_real_engine_functions_and_real_count_parameters() -> None:
+    import ast
     import importlib
     import inspect
 
@@ -1127,11 +1128,12 @@ def test_the_cost_ladder_names_real_engine_functions_and_real_count_parameters()
         func = getattr(importlib.import_module(module), function)
         parameters = inspect.signature(func).parameters
         assert field in parameters, (case, field)
-        given = set(
-            eval(fixed, {"np": __import__("numpy")})
-        )  # noqa: S307 - the module's own literals
+        call = ast.parse(fixed, mode="eval").body
+        assert isinstance(call, ast.Call), case
+        given = {keyword.arg for keyword in call.keywords}
         required = {n for n, p in parameters.items() if p.default is inspect.Parameter.empty}
         assert required <= given | {field}, (case, required - given)
+        assert set(parameters) >= given, (case, given - set(parameters))
         assert ladder == sorted(ladder) and len(set(ladder)) == len(ladder), case
 
 
