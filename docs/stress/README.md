@@ -73,7 +73,7 @@ The health probe and the job polls count against the edge's per-address limit (a
 
 ## Open before the first run
 
-- **D9, the uncapped counts: evidence in `docs/stress/d9-uncapped-counts.md`; your decision.** The routes cap `n_simulations` by tier, but 11 derivative `n_steps`, the operational-risk `n_years`, the credit-risk `n_paths` and a dozen more counts have no bound at all. Session 2's probe (shadow only) confirms it on the deployed image; a cap is a separate reviewed change.
+- **D9, the uncapped counts: decided 2026-12-06, option B** (evidence `docs/stress/d9-uncapped-counts.md`, measurement under the task's own limits `docs/stress/d9-caps-measurement.md`). 34 counts in 32 request models now have limits (`schemas/limits.py`), and batch 1 of the invitations waits until they are deployed. Session 2's probe (d) then expects a 422 naming `n_paths` above 1,000,000 (a PASS); if the caps are not deployed yet it measures the missing cap on a shadow task.
 - **D6, decided 2026-12-06: one worker always on in prod** (`worker_min_capacity=1`, about US$65 to 75 a month, pinned by `tests/test_cdk_worker_floor.py`, in effect after the deploy of the pull request that adds these scripts). Sessions 1 and 3 now check that the first job after idle takes under 90 s (before: p50 171 s) and report the real number.
 - **Whether the prompts' `[GATE]` checks are the right gates** after session 0b.
 

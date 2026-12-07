@@ -9,6 +9,8 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **The PECR and ICO re-read before the education invitations is a diff (`docs(education)`)** — `scripts/check_invitation_sources.py` fetches the seven pages the legitimate interests assessment relies on (PECR regulations 22 and 23, five ICO pages and the ICO's plans page) and prints a diff against the text saved on 2026-12-06 (`docs/education-invitation-sources/`, published under the Open Government Licence v3.0; the digest is `docs/education-invitation-reread-digest.md`). The assessment is signed, approved with changes (universities only in batch 1, role addresses only, review after batch 1). `tests/test_check_invitation_sources.py`.
+
 - **The pre-invitation stress test: scripts, prompts and a protocol (`feat(stress)`)** — `scripts/stress/stress_load.py` is an
   open-loop load and protocol generator for an ECS one-off of the API image: it signs its own tokens in the task from the task's
   `JWT_SECRET` (the agent never sees it), writes one JSON line per request with no URL, body or address, aborts itself on errors
@@ -28,6 +30,8 @@ and versioning follows [Semantic Versioning](https://semver.org/).
   `tests/test_stress_prompts.py`.
 
 ### Changed
+
+- **Counts that nothing limited now have limits (`feat(api)`, D9)** — 34 counts in 32 request models (`n_steps` of the derivatives, `n_years` of the operational-risk simulations, `n_paths`, `n_scenarios`, `n_resamples`, `n_obs`, `horizon`, and grid sizes) had no upper bound, and the routes compute inside the API process, so one request from a free account could hold a task's event loop and, above 1 GiB, get the task killed (measured under the task's real limits: `n_paths=10,000,000` took the worker to 1,018 MB of 1,024 MB and it was killed). Each model now refuses a count above its limit with a 422 that names the count and the limit, before any engine code runs and before the tier check; the Monte Carlo derivatives also cap simulations times steps at 10,000,000 and the portfolio Monte Carlo simulations times horizon at 2,500,000. Every default fits. Callers above a limit now get a 422 where they got a long computation or a dead task; the one visible change for a tier customer: a portfolio Monte Carlo with 500,000 simulations (the enterprise tier's cap) now needs a horizon of 5 or less, and with 250,000 simulations a horizon of 10 or less. The limits are enforced by a validator (`schemas/limits.py`), not by `Field(le=...)`, so the OpenAPI schema, `portal/functions.json` and the assistant's answer bank do not change. `tests/test_count_limits.py` fails on any new count with no bound. The 18 heavy engine calls also take turns inside one API task (a `flock`, `api/heavy.py`, `heavy_lock_path`): measured under the task's own limits (1 GiB, 0.5 vCPU, two workers), two heavy calls at their limits at the same moment reached 756 MB, and 617 MB with the lock; every answer was 200 and nothing was killed. Measurement: `docs/stress/d9-caps-measurement.md`.
 
 - **Prod keeps one worker always on (`worker_min_capacity=1`, `chore(cdk)`)** — the owner's decision of 2026-12-06 (D6). A job
   submitted after an idle spell waited for a Spot instance to start (p50 171 s measured on 2026-12-05); with a floor of 1 the

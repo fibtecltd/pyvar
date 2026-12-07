@@ -8,9 +8,11 @@ built keys that static analysis cannot enumerate.
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, ClassVar
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from schemas.limits import MAX_FORECAST_HORIZON, MAX_GRID, MAX_SCENARIOS, CountLimits
 
 
 class HistoricalSimulationVarRequest(BaseModel):
@@ -699,8 +701,11 @@ class SectorStressScenarioResponse(BaseModel):
     total_pnl: Any = Field(default=None)
 
 
-class MacroScenarioGeneratorRequest(BaseModel):
+class MacroScenarioGeneratorRequest(CountLimits):
     """Request parameters for macro_scenario_generator()."""
+
+    heavy: ClassVar[bool] = True
+    count_limits: ClassVar[dict[str, int]] = {"n_scenarios": MAX_SCENARIOS}
 
     model_config = ConfigDict(allow_inf_nan=False)
 
@@ -796,8 +801,10 @@ class GammaCrossGammaMatrixResponse(BaseModel):
     is_symmetric: Any = Field(default=None)
 
 
-class VegaSurfaceBucketedRequest(BaseModel):
+class VegaSurfaceBucketedRequest(CountLimits):
     """Request parameters for vega_surface_bucketed()."""
+
+    count_limits: ClassVar[dict[str, int]] = {"n_expiry": MAX_GRID, "n_strike": MAX_GRID}
 
     model_config = ConfigDict(allow_inf_nan=False)
 
@@ -821,8 +828,10 @@ class VegaSurfaceBucketedResponse(BaseModel):
     total_vega: Any = Field(default=None)
 
 
-class Dv01Pv01BucketedRequest(BaseModel):
+class Dv01Pv01BucketedRequest(CountLimits):
     """Request parameters for dv01_pv01_bucketed()."""
+
+    count_limits: ClassVar[dict[str, int]] = {"n_buckets": MAX_GRID}
 
     model_config = ConfigDict(allow_inf_nan=False)
 
@@ -1381,8 +1390,10 @@ class VolatilitySurfaceImpliedVolResponse(BaseModel):
     points: Any = Field(default=None)
 
 
-class Garch11VolatilityForecastRequest(BaseModel):
+class Garch11VolatilityForecastRequest(CountLimits):
     """Request parameters for garch_11_volatility_forecast()."""
+
+    count_limits: ClassVar[dict[str, int]] = {"horizon": MAX_FORECAST_HORIZON}
 
     model_config = ConfigDict(allow_inf_nan=False)
 
@@ -1534,8 +1545,10 @@ class DccGarchDynamicCorrelationResponse(BaseModel):
     dynamic_correlation: Any = Field(default=None)
 
 
-class RiskFactorPcaDecompositionRequest(BaseModel):
+class RiskFactorPcaDecompositionRequest(CountLimits):
     """Request parameters for risk_factor_pca_decomposition()."""
+
+    count_limits: ClassVar[dict[str, int]] = {"n_components": MAX_GRID}
 
     model_config = ConfigDict(allow_inf_nan=False)
 

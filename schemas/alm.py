@@ -8,9 +8,11 @@ built keys that static analysis cannot enumerate.
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, ClassVar
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from schemas.limits import MAX_GRID, MAX_PROJECTION_PERIODS, MAX_PROJECTION_YEARS, CountLimits
 
 
 class MacaulayDurationBalanceSheetRequest(BaseModel):
@@ -383,8 +385,10 @@ class RepricingGapAnalysisResponse(BaseModel):
     total_gap: Any = Field(default=None)
 
 
-class RepricingMaturityProfileRequest(BaseModel):
+class RepricingMaturityProfileRequest(CountLimits):
     """Request parameters for repricing_maturity_profile()."""
+
+    count_limits: ClassVar[dict[str, int]] = {"n_buckets": MAX_GRID}
 
     model_config = ConfigDict(allow_inf_nan=False)
 
@@ -430,8 +434,10 @@ class StaticGapAnalysisResponse(BaseModel):
     gap_ratio: Any = Field(default=None)
 
 
-class DynamicGapAnalysisRequest(BaseModel):
+class DynamicGapAnalysisRequest(CountLimits):
     """Request parameters for dynamic_gap_analysis()."""
+
+    count_limits: ClassVar[dict[str, int]] = {"n_periods": MAX_PROJECTION_PERIODS}
 
     model_config = ConfigDict(allow_inf_nan=False)
 
@@ -799,8 +805,10 @@ class AlmStressTestResponse(BaseModel):
     worst_case_eve: Any = Field(default=None)
 
 
-class BalanceSheetProjectionModelRequest(BaseModel):
+class BalanceSheetProjectionModelRequest(CountLimits):
     """Request parameters for balance_sheet_projection_model()."""
+
+    count_limits: ClassVar[dict[str, int]] = {"n_years": MAX_PROJECTION_YEARS}
 
     model_config = ConfigDict(allow_inf_nan=False)
 

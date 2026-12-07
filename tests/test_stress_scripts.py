@@ -1145,6 +1145,6 @@ def test_the_count_scan_finds_the_tier_capped_count_and_the_unbounded_ones() -> 
     capped = by[("MonteCarloOptionPricerRequest", "n_simulations")]
     assert capped["tier_capped"] is True
     asian = by[("AsianOptionPricerRequest", "n_steps")]
-    assert asian["tier_capped"] is False and (asian["le"] is None or asian["le"] > 0)
+    assert asian["tier_capped"] is False and asian["limit"] == 10_000 and asian["bounded"] is True
     assert all(r["model"].endswith("Request") for r in rows)
     assert "periods_per_year" not in {r["field"] for r in rows}
