@@ -214,3 +214,73 @@ def test_the_key_path_needs_no_account_and_session_one_names_its_profile() -> No
     assert "keypath" in stress_load.PROFILES
     for name in ("driver.txt", "README.md", "protocol.txt"):
         assert "ACCOUNT_ID" not in text(STRESS / name), name
+
+
+# ── the first live run (st-20261208a) stopped at session 0b: the shadow's wait and the smoke run's classes ───────────
+
+
+def test_the_shadow_waits_for_health_instead_of_sleeping_a_fixed_time() -> None:
+    """Run st-20261208a: the shadow's two uvicorn workers had not started when a fixed `sleep 25` ended (0.5 vCPU, a cold
+    Numba cache and the trial lane's warm-up: 20 to 50 s measured), so the generator saw /health fail three times and
+    aborted. The wait is shell only, because protocol.txt takes effect from master while a script needs a new image.
+    """
+    body = text(STRESS / "protocol.txt")
+    shadow = body[body.index("SHADOW(args)") :]
+    assert "sleep 25" not in body
+    assert "until curl -sf -m 2 http://127.0.0.1:8000/health >/dev/null || [ $i -ge 30 ]" in shadow
+    assert "do i=$((i+1)); sleep 3; done;" in shadow
+    # the generator starts after the wait, and the task's exit code is still the generator's
+    assert shadow.index("done; python scripts/stress/stress_load.py") > shadow.index("until curl")
+    assert "R=$?; kill $P; exit $R" in shadow
+    # the wait uses a tool the image has: its own health check is curl
+    assert "curl -f http://localhost:8000/health" in (ROOT / "Dockerfile").read_text()
+
+
+def test_the_smoke_run_draws_the_classes_its_check_names(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Check 1 of session 0b wants request lines of static, auth and cheap from step (1). The classes are drawn from a
+    fixed seed, and the default seed draws no auth request before the 13th, so the 11 requests of that run had none and
+    the check could not be met as written (st-20261208a). The run is replayed here at a fast rate with the same count.
+    """
+    import asyncio
+    import random
+
+    from tests.test_stress_scripts import BASE, Site, lines_of, make
+
+    prompt = text(STRESS / "prompts" / "prompt-00b-script-smoke.txt")
+    match = re.search(
+        r"\(1\) GEN\(--profile idle --rate ([\d.]+) --duration (\d+) --mix mixed-A --seed (\d+) --max-jobs 2\)",
+        prompt,
+    )
+    assert match, "step (1) of session 0b must carry its --seed"
+    rate, duration, seed = float(match[1]), float(match[2]), match[3]
+    count = len(
+        list(
+            stress_load.arrival_offsets(
+                stress_load.segments_for("idle", rate, duration), False, random.Random(0)
+            )
+        )
+    )
+    fast = 50.0
+    assert (
+        len(
+            list(
+                stress_load.arrival_offsets(
+                    stress_load.segments_for("idle", fast, count / fast), False, random.Random(0)
+                )
+            )
+        )
+        == count
+    )
+    monkeypatch.setattr(stress_load, "POLL_SECONDS", 0.01)
+    runner, out = make(
+        [
+            *BASE,
+            "--profile", "idle", "--rate", str(fast), "--duration", str(count / fast),
+            "--mix", "mixed-A", "--seed", seed, "--max-jobs", "2",
+        ],
+        Site(),
+    )  # fmt: skip
+    assert asyncio.run(runner.run()) == 0
+    classes = {line["cls"] for line in lines_of(out)}
+    assert {"static", "auth", "cheap"} <= classes, classes
+    assert "heavy" not in classes and "queued" not in classes
