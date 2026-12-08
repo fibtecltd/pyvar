@@ -283,11 +283,31 @@ def test_privacy_has_one_item_for_the_people_we_write_to_first() -> None:
     )
     # whoever applies leaves the 12 months: the application and then the account rules apply (same decision)
     assert "If you reply to apply," in item and "the 12 months no longer applies to it" in item
-    # nothing is claimed that is not true: no written balancing test exists for invitations
-    assert "in writing" not in item
     # it is inside the list of section 2, after the education item
     section = _section(page, "2. Personal data we collect about your account")
     assert section.index('id="education"') < section.index('id="invitations"')
+
+
+def test_privacy_invitations_say_role_addresses_only_and_that_the_assessment_exists() -> None:
+    """The signed safeguard (docs/education-invitation-lia.md, safeguard 1) and the owner's wording of 2026-12-07.
+
+    The page must not promise less than the safeguard allows (it used to say "sometimes a named person"), and it may
+    claim a written assessment only because one is signed (2026-12-06). It says the assessment is available on
+    request and never links the repository file (owner's decision).
+    """
+    page = _page("privacy.html")
+    item = _invitations_item(page)
+    assert (
+        "We write only to role addresses an institution publishes itself (for example a department inbox), "
+        "never to an address that names a person. A role address may still be read by an identifiable person, "
+        "so we treat it as personal data." in item
+    )
+    assert "named person" not in item
+    assert (
+        "We have recorded a written legitimate interests assessment, which is available on request."
+        in item
+    )
+    assert "github.com" not in item and "education-invitation" not in item
 
 
 def test_privacy_retention_and_recipients_cover_the_invitations() -> None:
