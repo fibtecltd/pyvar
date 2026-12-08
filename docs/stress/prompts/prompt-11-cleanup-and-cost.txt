@@ -13,7 +13,7 @@ CHECKS (PASS / FAIL / NOT SEEN)
 2 ASG min, max, desired and suspended processes equal the earlier snapshot (env.json); queue and DLQ 0.
 3 WAF: RateLimitPerIp and AggregateRateLimit are Block; EmergencyKillSwitch and TrialKillSwitch are Count; the rule limits equal env.json (the WAF was never changed: say so).
 4 assistant_ctl status: kill_switch false, allowlist as before, spend not below the prestate value; trial_ctl status equals prestate-prod.json (on, no attack, no pause, budgets as before apart from the sessions' use).
-5 Alarms: every pyvar-prod-* alarm OK; list any that is not, and since when.
+5 Alarms: every pyvar-prod-* alarm OK, except the two WorkerAsgScaleFromZero policy alarms (INSUFFICIENT_DATA is fine for them: say so); list any other that is not OK, and since when.
 6 Keys and rows: every keypath-result of session 1 said revoked true (the erase revokes any key left). Each dry run showed exactly 1 account and each confirmation exited 0.
 7 db_probe final: var_jobs rows with the stress- prefix by status (all success; this is the permanent footprint in prod, kept six years; and per RUN_ID, which now groups hyphenated ids), users rows with a simulator address (must be 0), api_usage rows in the last 24 hours (prunable).
 8 Redis: not touched; per-sub counters expire by themselves (the longest, 30 days, ends on a date: say it); the education VaR pool was not used (no education VaR was ever sent).
