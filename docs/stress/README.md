@@ -20,6 +20,10 @@ MASTER_COMMIT=<short commit, or leave it out: the image tag of prod is used>
 
 The agent reads the prompts **from master only**, opens a results pull request first (`docs/stress/results/<RUN_ID>.md`, branch `docs/stress-results-<RUN_ID>`), runs the sessions in order, appends each report to that file and pushes, and stops at the first STOP or at any FAIL on a check marked `[GATE]`. Merging the results PR is yours; it is docs-only and starts no pipeline run. Add `ANNOUNCED=yes` for session 08 (the readers of the alarm mailbox were told).
 
+## If a run does not finish
+
+Session 11 is the agent's own clean-up and needs the agent to be alive. If it dies or is stopped, run `python scripts/stress/recover.py` (it only looks) and then `--apply` (it stops the `stress-` tasks and resumes the workers' Launch process, the only two writes). What a run can leave and what to do by hand: `docs/stress/recovery.md`.
+
 ## The sequence
 
 | Session | Prompt | What it does | Needs | Approval codes | Cap | Writes in prod | `[GATE]` checks |
@@ -73,7 +77,7 @@ The health probe and the job polls count against the edge's per-address limit (a
 
 ## Open before the first run
 
-- **D9, the uncapped counts: decided 2026-12-06, option B** (evidence `docs/stress/d9-uncapped-counts.md`, measurement under the task's own limits `docs/stress/d9-caps-measurement.md`). 34 counts in 32 request models now have limits (`schemas/limits.py`), and batch 1 of the invitations waits until they are deployed. Session 2's probe (d) then expects a 422 naming `n_paths` above 1,000,000 (a PASS); if the caps are not deployed yet it measures the missing cap on a shadow task.
+- **D9, the uncapped counts: decided 2026-12-06, option B** (evidence `docs/stress/d9-uncapped-counts.md`, measurement under the task's own limits `docs/stress/d9-caps-measurement.md`). 34 counts in 32 request models now have limits (`schemas/limits.py`), in prod since 2026-12-08 (the owner reported the deploy), and batch 1 of the invitations waited for that. Session 2's probe (d) then expects a 422 naming `n_paths` above 1,000,000 (a PASS); if the caps are not deployed yet it measures the missing cap on a shadow task.
 - **D6, decided 2026-12-06: one worker always on in prod** (`worker_min_capacity=1`, about US$65 to 75 a month, pinned by `tests/test_cdk_worker_floor.py`, in effect after the deploy of the pull request that adds these scripts). Sessions 1 and 3 now check that the first job after idle takes under 90 s (before: p50 171 s) and report the real number.
 - **Whether the prompts' `[GATE]` checks are the right gates** after session 0b.
 
