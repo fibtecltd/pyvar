@@ -19,6 +19,7 @@ from __future__ import annotations
 import asyncio
 import math
 import random
+import re
 import time
 from typing import TYPE_CHECKING, Any
 
@@ -41,6 +42,31 @@ IGNORED_KEYS = frozenset(
     }
 )
 REL_TOL, ABS_TOL, DIGITS = 1e-9, 1e-12, 12
+# The homogeneity pass. At the payloads' own notional (1.0) the engine's rounding of amounts (to a cent, and to a whole unit for
+# emir_margin_requirement) is a large share of an amount, so "doubled to 1e-12" cannot hold: run st-20261209 flagged 11
+# functions, and measured on the real engine every offending leaf is an amount off by exactly 0.01 (or 1.0) whatever the
+# notional, never by a share of its value. The pass now runs at a realistic notional and allows the rounding on amounts only:
+# a number above AMOUNT_ABOVE is rounded to at most a unit, so 2 x round(x) and round(2x) differ by at most ROUNDING_ALLOWANCE;
+# a smaller number (a percentage, a count, a flag) must still scale exactly.
+HOMOGENEITY_NOTIONAL = 100_000_000.0
+AMOUNT_ABOVE = 1_000.0
+ROUNDING_ALLOWANCE = 1.5
+
+
+def var_abs_matches(var_abs: float, var_pct: float, portfolio_value: float) -> bool:
+    """var_abs is var_pct times the portfolio value, to the engine's own rounding.
+
+    The engine returns var_pct rounded to 6 decimals and var_abs = round(the unrounded var_pct x portfolio_value, 2)
+    (engine/montecarlo.py), so the two cannot agree to 1e-12: in run st-20261209 all 12 jobs were "bad" on that
+    tolerance, and a real scaling error would have shown the same 12 of 12. They agree to within half a unit of the
+    last decimal of each: 5e-7 on the ratio, and half a cent on the amount (0.005 / portfolio_value on the ratio).
+    A real error (a factor, a missing portfolio value) is many orders of magnitude outside that.
+    """
+    if portfolio_value <= 0:
+        return False
+    return abs(var_abs / portfolio_value - var_pct) <= 5e-7 + 0.005 / portfolio_value + 1e-12
+
+
 HEAVY_ROUTES = (
     "/api/v1/market-risk/monte_carlo_expected_shortfall",
     "/api/v1/derivatives/asian_option_pricer",
@@ -68,6 +94,25 @@ def normalise(obj: Any) -> Any:
     if isinstance(obj, float):
         return round_sig(obj)
     return obj
+
+
+_PATH_PART = re.compile(r"\.([^.\[\]]+)|\[(\d+)\]")
+
+
+def leaf(obj: Any, path: str) -> Any:
+    """The value at a json path as `diffs` names it (".price", ".rows[2].x"); "<missing>" when the path is not there."""
+    for key, index in _PATH_PART.findall(path):
+        try:
+            obj = obj[int(index)] if index else obj[key]
+        except (KeyError, IndexError, TypeError):
+            return "<missing>"
+    return obj
+
+
+def short(value: Any, width: int = 60) -> str:
+    """repr(value), cut to `width` characters: a golden-diff line shows the two values and never a whole answer."""
+    text = repr(value)
+    return text if len(text) <= width else text[: width - 3] + "..."
 
 
 def rel_diff(a: float, b: float) -> float:
@@ -243,12 +288,16 @@ def _compare(
             mismatches += 1
             path, rel = max(found, key=lambda d: d[1])
             worst = max(worst, rel if math.isfinite(rel) else 1e9)
+            # the two values at the path (run st-20261209: "shape" on asian_option_pricer .price, and nothing to say what
+            # differed): benchmark answers, not user data, so a short repr of each is printed
             runner.recorder.line(
                 cls="golden-diff",
                 pass_=label,
                 fn=fn_name(route),
                 field=path,
                 rel=rel if math.isfinite(rel) else "shape",
+                want=short(leaf(normalise(want), path)),
+                got=short(leaf(normalise(got), path)),
             )
     return mismatches, worst
 
@@ -345,6 +394,14 @@ async def run(
                 other = digest.get(repr(normalise(got)))
                 if status == 200 and other is not None and other != i and base[other] != base[i]:
                     foreign += 1
+                    # which case this answer is a copy of (the function names, so the contamination can be traced)
+                    runner.recorder.line(
+                        cls="golden-diff",
+                        pass_="concurrent",
+                        fn=fn_name(cases[i][0]),
+                        why="foreign",
+                        other=fn_name(cases[other][0]),
+                    )
         if background:
             runner.stop_background = True
             await asyncio.gather(background, return_exceptions=True)
@@ -364,8 +421,8 @@ async def run(
         pairs = [(r, b) for r, b in cases if "portfolio_value" in b and r not in HEAVY_ROUTES]
         checked = bad = errors = 0
         for route, body in pairs:
-            single = dict(body)
-            double = {**body, "portfolio_value": body["portfolio_value"] * 2}
+            single = {**body, "portfolio_value": HOMOGENEITY_NOTIONAL}
+            double = {**body, "portfolio_value": HOMOGENEITY_NOTIONAL * 2}
             (s1, d1), (s2, d2) = [
                 (await _sweep(runner, [(route, x)], 1, "golden-homog"))[0][0]
                 for x in (single, double)
@@ -419,9 +476,7 @@ async def run(
         for pv, res in results:
             if any(res.get(k) != reference.get(k) for k in keys):
                 different += 1
-            if "var_abs" in res and not math.isclose(
-                res["var_abs"] / pv, res["var_pct"], rel_tol=1e-12
-            ):
+            if "var_abs" in res and not var_abs_matches(res["var_abs"], res["var_pct"], pv):
                 scale_bad += 1
         line(
             cls="golden",
@@ -457,7 +512,7 @@ async def _background(runner: Runner, rate: float) -> None:
 
 
 def _homogeneous(single: Any, double: Any) -> bool:
-    """Every number is unchanged or doubled (within 1e-12): a degree-1 homogeneous function of portfolio_value."""
+    """Every number is unchanged or doubled: a degree-1 homogeneous function of portfolio_value (amounts to the engine's rounding)."""
     if isinstance(single, dict) and isinstance(double, dict):
         return set(single) == set(double) and all(
             _homogeneous(single[k], double[k]) for k in single
@@ -471,7 +526,8 @@ def _homogeneous(single: Any, double: Any) -> bool:
         and isinstance(double, (int, float))
         and not isinstance(single, bool)
     ):
-        same = math.isclose(single, double, rel_tol=1e-12, abs_tol=1e-12)
-        doubled = math.isclose(2 * single, double, rel_tol=1e-12, abs_tol=1e-12)
+        rounding = ROUNDING_ALLOWANCE if max(abs(single), abs(double)) > AMOUNT_ABOVE else ABS_TOL
+        same = math.isclose(single, double, rel_tol=REL_TOL, abs_tol=rounding)
+        doubled = math.isclose(2 * single, double, rel_tol=REL_TOL, abs_tol=rounding)
         return same or doubled
     return single == double

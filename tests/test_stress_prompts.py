@@ -121,7 +121,8 @@ def test_every_profile_pass_and_flag_a_prompt_uses_exists_in_the_script(path: Pa
     for name in re.findall(r"--pass\s+([a-z]+)", body):
         assert name in PASSES, (path.name, name)
     for match in re.finditer(r"--profile\s+[a-z]+", body):
-        window = body[match.start() : match.start() + 240]
+        # cut at a whole word: a flag sliced by the 240-character window (--waf-seconds as --wa) is not a flag
+        window = body[match.start() : match.start() + 240].rsplit(" ", 1)[0]
         window = re.split(r"\(\d+\)|;|\. [A-Z]", window)[0]
         for flag in re.findall(r"(?<![\w-])(--[a-z][a-z-]*)", window):
             assert flag in known, (path.name, flag, window[:120])
@@ -301,3 +302,38 @@ def test_one_isolated_5xx_is_a_finding_and_not_a_stop() -> None:
     assert "errors over 0.1% are a finding to list, not a gate" in check1
     assert "/health never failed" in check1
     assert "ALB 5xx over 1% for 2 minutes" in text(STRESS / "protocol.txt")
+
+
+def test_the_two_steps_that_were_oom_killed_ask_for_more_memory_at_the_same_cpu() -> None:
+    """Run st-20261209: the engine pass (a shadow that also runs the app in process) and the fresh-task bench (385
+    processes, 3 at a time) were killed in a 1 GB task. The run-task override keeps 0.5 vCPU (the cost being measured
+    depends on CPU, not memory) and raises the memory to 4 GB, a size Fargate allows at 0.5 vCPU (1 to 4 GB).
+    """
+    override = 'cpu:"512",memory:"4096"'
+    accuracy = text(STRESS / "prompts" / "prompt-04-accuracy-golden.txt")
+    cold = text(STRESS / "prompts" / "prompt-03-spike-cold-start.txt")
+    assert override in accuracy and "OOM-killed" in accuracy
+    assert override in cold and "OOM-killed" in cold and "0.5 vCPU as prod, 4 GB" in cold
+    # the other shadows stay at the real size: only the engine pass step names the override
+    assert accuracy.count(override) == 1
+
+
+def test_the_edge_probe_step_and_check_describe_what_the_probe_now_does() -> None:
+    """Run st-20261209: 105 requests in 61 s, only the last five over the limit, no 403 and no recovery time ("NOT SEEN").
+    The probe keeps sending after the burst, rests and samples; the prompt reads the new result line.
+    """
+    prompt = text(STRESS / "prompts" / "prompt-02-ramp-steady.txt")
+    assert "--profile wafprobe --waf-seconds 60 --edge-budget 0" in prompt
+    assert (
+        "then 1 a second until the first 403" in prompt and "samples until served again" in prompt
+    )
+    check8 = next(line for line in prompt.splitlines() if line.startswith("8 Edge block"))
+    assert "wafprobe-result" in check8 and "recovered_after" in check8 and "NOT SEEN" not in check8
+    # every flag of the step exists in the generator, and the new ones default to the waits the step describes
+    args = stress_load.build_parser().parse_args(
+        ["--target", "https://www.pyvar.com", "--run-id", "x", "--profile", "wafprobe"]
+    )
+    assert (args.waf_seconds, args.waf_wait, args.waf_step) == (60.0, 150.0, 1.0)
+    assert (args.waf_rest, args.waf_recover, args.waf_sample) == (120.0, 240.0, 15.0)
+    # about 9 minutes at most: 60 + 150 + 120 + 240
+    assert args.waf_seconds + args.waf_wait + args.waf_rest + args.waf_recover == 570.0

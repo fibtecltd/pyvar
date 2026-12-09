@@ -621,9 +621,14 @@ def test_the_assistant_profile_flags_a_planted_string_that_comes_back() -> None:
     assert "zebra" not in out.getvalue() and "answer" not in out.getvalue()
 
 
+# the waits of the probe after its 105 requests, shortened so that the tests do not sit through the real ones
+FAST_WAF = ["--waf-seconds", "0.2", "--waf-wait", "0.3", "--waf-step", "0.01", "--waf-rest", "0.05"]
+FAST_WAF += ["--waf-recover", "0.5", "--waf-sample", "0.02"]
+
+
 def test_the_wafprobe_profile_sends_105_requests_to_health() -> None:
     site = Site()
-    runner, _ = make([*BASE, "--profile", "wafprobe", "--waf-seconds", "0.2"], site)
+    runner, _ = make([*BASE, "--profile", "wafprobe", *FAST_WAF], site)
     assert asyncio.run(runner.run()) == 0
     assert sum(1 for _, path, _ in site.seen if path == "/health") >= 105
 
@@ -631,11 +636,63 @@ def test_the_wafprobe_profile_sends_105_requests_to_health() -> None:
 def test_the_wafprobe_run_survives_the_403s_it_is_meant_to_provoke() -> None:
     site = Site()
     site.status_for["/health"] = 403  # the edge blocking the address, as designed
-    runner, out = make([*BASE, "--profile", "wafprobe", "--waf-seconds", "0.2"], site)
+    runner, out = make([*BASE, "--profile", "wafprobe", *FAST_WAF], site)
     assert asyncio.run(runner.run()) == 0
     rows = [r for r in lines_of(out) if r["cls"] == "wafprobe"]
     assert len(rows) == 105 and all(r["s"] == 403 for r in rows)
     assert not any(r["cls"] == "health" for r in lines_of(out))
+    result = [r for r in lines_of(out) if r["cls"] == "wafprobe-result"][0]
+    assert result["requests_before_first_403"] == 0 and result["recovered_after"] is None
+    assert [
+        r for r in lines_of(out) if r["cls"] == "wafrecover"
+    ]  # sampled until it gave up, never served again
+
+
+def test_the_wafprobe_keeps_sending_after_the_burst_until_the_block_starts_and_then_times_the_recovery() -> (
+    None
+):
+    """Run st-20261209: 105 requests in 61 s, only the last five over the limit, and the rule's block (which takes effect
+    with a delay) came after the probe had stopped: "edge block NOT SEEN". The probe now goes on until the first 403.
+    """
+    state = {"n": 0}
+
+    def delayed_block(request: httpx.Request) -> httpx.Response:
+        if request.url.path != "/health":
+            return httpx.Response(200, json={})
+        state["n"] += 1
+        # served for 112 requests, blocked for the next 15, then served again: counted by request, never by the clock
+        if 112 < state["n"] <= 127:
+            return httpx.Response(403, json={})
+        return httpx.Response(200, json={"status": "ok"})
+
+    # The two windows are far longer than the scripted block needs and the probe leaves them as soon as the block
+    # starts and ends, so a slow runner (the CI job with coverage took 3 s to send these requests) cannot end either early.
+    runner, out = make(
+        [*BASE, "--profile", "wafprobe", *FAST_WAF, "--waf-wait", "300", "--waf-recover", "300"],
+        delayed_block,
+    )
+    assert asyncio.run(runner.run()) == 0
+    rows = lines_of(out)
+    result = [r for r in rows if r["cls"] == "wafprobe-result"][0]
+    assert (
+        result["requests_before_first_403"] == 112
+    )  # the first 403 is the 113th request, after the 105-request burst
+    assert result["first_403_after"] is not None and result["recovered_after"] is not None
+    assert any(r["cls"] == "wafprobe" and r["n"] > 105 for r in rows)  # it did not stop at 105
+    recover = [r for r in rows if r["cls"] == "wafrecover"]
+    assert recover and recover[-1]["s"] == 200 and all(r["s"] == 403 for r in recover[:-1])
+    assert not any(r["cls"] == "abort" for r in rows)
+
+
+def test_the_wafprobe_reports_no_block_when_none_comes_and_does_not_sample_for_a_recovery() -> None:
+    site = Site()  # every /health is a 200
+    runner, out = make([*BASE, "--profile", "wafprobe", *FAST_WAF], site)
+    assert asyncio.run(runner.run()) == 0
+    rows = lines_of(out)
+    result = [r for r in rows if r["cls"] == "wafprobe-result"][0]
+    assert result["first_403_after"] is None and result["requests_before_first_403"] is None
+    assert result["recovered_after"] is None and not [r for r in rows if r["cls"] == "wafrecover"]
+    assert result["sent"] > 105  # it kept going through the wait
 
 
 def test_the_trial_profile_solves_the_challenge_and_uses_the_ticket(
@@ -797,10 +854,65 @@ def test_the_engine_pass_counts_a_difference_and_stops_when_over_five_percent() 
     assert [r for r in rows if r["cls"] == "golden"][0]["mismatches"] == len(GOLDEN_PAYLOADS) + 12
     assert runner.abort_reason and "differ from the engine" in runner.abort_reason
     assert all(
-        set(r) <= {"e", "run", "cls", "pass_", "fn", "field", "rel", "why"}
+        set(r) <= {"e", "run", "cls", "pass_", "fn", "field", "rel", "why", "want", "got", "other"}
         for r in rows
         if r["cls"] == "golden-diff"
     )
+
+
+def test_a_golden_diff_line_shows_the_two_values_and_a_foreign_one_names_the_other_case() -> None:
+    """Run st-20261209 stopped on "shape" for asian_option_pricer .price and the generator could not say what differed.
+    The line now carries a short repr of the two values; a foreign signature names the case it copied.
+    """
+    assert golden.leaf({"a": [{"price": 1.5}]}, ".a[0].price") == 1.5
+    assert (
+        golden.leaf({"a": 1}, ".b") == "<missing>"
+        and golden.leaf({"a": [1]}, ".a[3]") == "<missing>"
+    )
+    assert golden.short("x" * 200).endswith("...") and len(golden.short("x" * 200)) == 60
+
+    async def wrong(path: str, body: dict[str, Any]) -> dict[str, Any]:
+        out = echo(path, body)
+        return {**out, "size": None} if path.endswith("kupiec_pof_test") else out
+
+    _, rows = golden_run(["--pass", "engine"], echo_handler, wrong)
+    diffs = [r for r in rows if r["cls"] == "golden-diff" and r.get("fn") == "kupiec_pof_test"]
+    # in the engine pass the in-process answer is the one wanted and the API's is what was got
+    assert diffs and diffs[0]["rel"] == "shape" and diffs[0]["want"] == "None"
+    assert diffs[0]["got"] != "None" and len(diffs[0]["got"]) <= 60
+
+
+def test_homogeneity_allows_the_engines_rounding_on_amounts_and_nothing_else() -> None:
+    """Run st-20261209: 11 functions "not degree 1" at 1e-12, every one an amount off by a cent (a whole unit for the EMIR
+    margin) at a notional of 1.0. Measured on the real engine; the shapes below are those differences.
+    """
+    big = golden.HOMOGENEITY_NOTIONAL
+    # a cent-rounded amount: doubled up to one cent of rounding
+    assert golden._homogeneous(
+        {"var_abs": 123456.79, "var_pct": 0.0123}, {"var_abs": 246913.57, "var_pct": 0.0123}
+    )
+    assert golden._homogeneous(
+        {"total_margin": 1000001.0}, {"total_margin": 2000003.0}
+    )  # rounded to a whole unit
+    assert golden._homogeneous(
+        {"n": 250, "band": [10.5, 20.25]}, {"n": 250, "band": [10.5, 20.25]}
+    )  # unchanged
+    # a real scaling fault is far outside the rounding
+    assert not golden._homogeneous({"var_abs": 123456.79}, {"var_abs": 3 * 123456.79})  # tripled
+    assert not golden._homogeneous(
+        {"var_abs": 123456.79}, {"var_abs": 246913.58 * 1.0001}
+    )  # a hundredth of a percent off
+    assert not golden._homogeneous(
+        {"var_abs": 123456.79}, {"var_abs": 123456.79 + 5000.0}
+    )  # a constant added
+    # a small number is not an amount, so the rounding allowance does not reach it: a percentage that is neither unchanged
+    # nor doubled, or that moves by a hair, is caught (a blanket allowance of 1.5 would have passed both)
+    assert not golden._homogeneous({"var_pct": 0.0123}, {"var_pct": 0.02})
+    assert not golden._homogeneous({"share": 0.5}, {"share": 0.5000001})
+    assert not golden._homogeneous({"a": 1.0}, {"b": 1.0}) and not golden._homogeneous(
+        [1.0], [1.0, 2.0]
+    )
+    assert big >= 1e6 and golden.ROUNDING_ALLOWANCE == 1.5
 
 
 def test_the_serial_pass_measures_the_noise_floor() -> None:
@@ -877,6 +989,33 @@ def test_the_var_pass_compares_the_jobs_to_each_other_and_to_the_notional() -> N
     assert (
         result["completed"] == 4 and result["different"] == 0 and result["var_abs_scale_bad"] == 0
     )
+
+
+def test_var_abs_is_checked_against_the_engines_own_rounding_and_a_scaling_error_is_still_caught() -> (
+    None
+):
+    """Run st-20261209: gate 7 compared var_abs / portfolio_value with var_pct at a relative 1e-12, but the engine returns
+    var_pct rounded to 6 decimals and var_abs rounded to cents, so all 12 jobs were "bad" and a real scaling error would
+    have looked the same. The outputs here come from the real engine, so its rounding is the one tested.
+    """
+    import numpy as np
+
+    from engine.montecarlo import run_monte_carlo_var
+
+    returns = np.random.default_rng(7).normal(0.0004, 0.012, 250)
+    old_check_failures = 0
+    for pv in (1.0, 1_000.0, 123_456.78, 10_000_000.0, 987_654_321.0):
+        out = run_monte_carlo_var(returns, portfolio_value=pv, n_simulations=1000, seed=0)
+        assert golden.var_abs_matches(out["var_abs"], out["var_pct"], pv), pv
+        old_check_failures += not math.isclose(out["var_abs"] / pv, out["var_pct"], rel_tol=1e-12)
+        if pv >= 1_000.0:  # below that the cent itself is a large part of the amount
+            assert not golden.var_abs_matches(out["var_abs"] * 100, out["var_pct"], pv)
+            assert not golden.var_abs_matches(out["var_abs"] * 1.001, out["var_pct"], pv)
+            assert not golden.var_abs_matches(
+                out["var_abs"] / pv, out["var_pct"], pv
+            )  # the notional left out
+    assert old_check_failures >= 1  # the tolerance of the old check really could not be met
+    assert not golden.var_abs_matches(1.0, 0.01, 0.0)  # no notional, no answer
 
 
 # ───────────────────────────────────────────────────────────────────────────────────────────── the database probe
