@@ -621,9 +621,14 @@ def test_the_assistant_profile_flags_a_planted_string_that_comes_back() -> None:
     assert "zebra" not in out.getvalue() and "answer" not in out.getvalue()
 
 
+# the waits of the probe after its 105 requests, shortened so that the tests do not sit through the real ones
+FAST_WAF = ["--waf-seconds", "0.2", "--waf-wait", "0.3", "--waf-step", "0.01", "--waf-rest", "0.05"]
+FAST_WAF += ["--waf-recover", "0.5", "--waf-sample", "0.02"]
+
+
 def test_the_wafprobe_profile_sends_105_requests_to_health() -> None:
     site = Site()
-    runner, _ = make([*BASE, "--profile", "wafprobe", "--waf-seconds", "0.2"], site)
+    runner, _ = make([*BASE, "--profile", "wafprobe", *FAST_WAF], site)
     assert asyncio.run(runner.run()) == 0
     assert sum(1 for _, path, _ in site.seen if path == "/health") >= 105
 
@@ -631,11 +636,62 @@ def test_the_wafprobe_profile_sends_105_requests_to_health() -> None:
 def test_the_wafprobe_run_survives_the_403s_it_is_meant_to_provoke() -> None:
     site = Site()
     site.status_for["/health"] = 403  # the edge blocking the address, as designed
-    runner, out = make([*BASE, "--profile", "wafprobe", "--waf-seconds", "0.2"], site)
+    runner, out = make([*BASE, "--profile", "wafprobe", *FAST_WAF], site)
     assert asyncio.run(runner.run()) == 0
     rows = [r for r in lines_of(out) if r["cls"] == "wafprobe"]
     assert len(rows) == 105 and all(r["s"] == 403 for r in rows)
     assert not any(r["cls"] == "health" for r in lines_of(out))
+    result = [r for r in lines_of(out) if r["cls"] == "wafprobe-result"][0]
+    assert result["requests_before_first_403"] == 0 and result["recovered_after"] is None
+    assert [
+        r for r in lines_of(out) if r["cls"] == "wafrecover"
+    ]  # sampled until it gave up, never served again
+
+
+def test_the_wafprobe_keeps_sending_after_the_burst_until_the_block_starts_and_then_times_the_recovery() -> (
+    None
+):
+    """Run st-20261209: 105 requests in 61 s, only the last five over the limit, and the rule's block (which takes effect
+    with a delay) came after the probe had stopped: "edge block NOT SEEN". The probe now goes on until the first 403.
+    """
+    state = {"n": 0}
+    blocked_until = {"n": 0}
+
+    def delayed_block(request: httpx.Request) -> httpx.Response:
+        if request.url.path != "/health":
+            return httpx.Response(200, json={})
+        state["n"] += 1
+        # served for 112 requests, blocked for the next 15 (the shortened recovery window fits about 25 samples), then served again
+        if 112 < state["n"] <= 127:
+            blocked_until["n"] = state["n"]
+            return httpx.Response(403, json={})
+        return httpx.Response(200, json={"status": "ok"})
+
+    runner, out = make(
+        [*BASE, "--profile", "wafprobe", *FAST_WAF, "--waf-wait", "5"], delayed_block
+    )
+    assert asyncio.run(runner.run()) == 0
+    rows = lines_of(out)
+    result = [r for r in rows if r["cls"] == "wafprobe-result"][0]
+    assert (
+        result["requests_before_first_403"] == 112
+    )  # the first 403 is the 113th request, after the 105-request burst
+    assert result["first_403_after"] is not None and result["recovered_after"] is not None
+    assert any(r["cls"] == "wafprobe" and r["n"] > 105 for r in rows)  # it did not stop at 105
+    recover = [r for r in rows if r["cls"] == "wafrecover"]
+    assert recover and recover[-1]["s"] == 200 and all(r["s"] == 403 for r in recover[:-1])
+    assert not any(r["cls"] == "abort" for r in rows)
+
+
+def test_the_wafprobe_reports_no_block_when_none_comes_and_does_not_sample_for_a_recovery() -> None:
+    site = Site()  # every /health is a 200
+    runner, out = make([*BASE, "--profile", "wafprobe", *FAST_WAF], site)
+    assert asyncio.run(runner.run()) == 0
+    rows = lines_of(out)
+    result = [r for r in rows if r["cls"] == "wafprobe-result"][0]
+    assert result["first_403_after"] is None and result["requests_before_first_403"] is None
+    assert result["recovered_after"] is None and not [r for r in rows if r["cls"] == "wafrecover"]
+    assert result["sent"] > 105  # it kept going through the wait
 
 
 def test_the_trial_profile_solves_the_challenge_and_uses_the_ticket(

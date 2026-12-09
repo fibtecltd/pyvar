@@ -776,14 +776,63 @@ class Runner:
                 await one_ticket(i)
 
     async def wafprobe(self) -> None:
-        """105 GETs of /health in about 60 s from this address: the per-address rule should answer 403 after 100."""
-        gap = self.args.waf_seconds / 105
+        """The edge's per-address rule: 105 GETs of /health in about 60 s from this address, then what the rule does next.
+
+        A rate rule takes effect with a delay (AWS WAF re-evaluates every few seconds and may act tens of seconds after the
+        limit is passed), so a probe that stops at the 105th request can end before the block starts: run st-20261209 sent
+        105 requests in 61 s, only the last five over the limit, and saw no 403. So after the burst it keeps sending, one
+        request every `--waf-step` seconds, until the first 403 or `--waf-wait` seconds; then it stays silent for
+        `--waf-rest` seconds (requests that a rule blocks may still count toward the rate) and samples every
+        `--waf-sample` seconds, for at most `--waf-recover` seconds, until /health is served again. How long a blocked
+        address stays blocked is what a class of students behind one campus address would meet.
+
+        Lines: cls wafprobe (the burst and the wait, n = the request number), cls wafrecover (the samples) and one
+        wafprobe-result line: sent, requests_before_first_403 and first_403_after (seconds from the first request) when
+        a 403 was seen, recovered_after (seconds from the first 403 to the first 200 after it) when the address was served again.
+        """
+        args = self.args
+        began = time.monotonic()
+        sent = 0
+        first_403: float | None = None
+        before_first = 0
+
+        async def one(cls: str, **extra: Any) -> int:
+            nonlocal sent, first_403, before_first
+            status, ms, _ = await self.call("GET", "/health")
+            self.recorder.record(cls, status, ms, time.monotonic() - self.t0, **extra)
+            sent += 1
+            if status == 403 and first_403 is None:
+                first_403, before_first = time.monotonic(), sent - 1
+            return status
+
+        gap = args.waf_seconds / 105
         for i in range(1, 106):
             if self.stop.is_set():
                 break
-            status, ms, _ = await self.call("GET", "/health")
-            self.recorder.record("wafprobe", status, ms, time.monotonic() - self.t0, n=i)
+            await one("wafprobe", n=i)
             await _sleep_or_stop(self.stop, gap)
+        n = 105
+        wait_until = time.monotonic() + args.waf_wait
+        while first_403 is None and time.monotonic() < wait_until and not self.stop.is_set():
+            n += 1
+            await one("wafprobe", n=n)
+            await _sleep_or_stop(self.stop, args.waf_step)
+        recovered_after: float | None = None
+        if first_403 is not None and not self.stop.is_set():
+            await _sleep_or_stop(self.stop, args.waf_rest)
+            give_up = time.monotonic() + args.waf_recover
+            while recovered_after is None and time.monotonic() < give_up and not self.stop.is_set():
+                if await one("wafrecover") == 200:
+                    recovered_after = round(time.monotonic() - first_403, 1)
+                else:
+                    await _sleep_or_stop(self.stop, args.waf_sample)
+        self.recorder.line(
+            cls="wafprobe-result",
+            sent=sent,
+            requests_before_first_403=before_first if first_403 is not None else None,
+            first_403_after=round(first_403 - began, 1) if first_403 is not None else None,
+            recovered_after=recovered_after,
+        )
 
     async def knee(self) -> None:
         """One inline call at each size, then the same sizes `--parallel` at a time; /health runs beside it.
@@ -1005,6 +1054,30 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--pace", type=float, default=2.0, help="assist: seconds between questions")
     parser.add_argument(
         "--waf-seconds", type=float, default=60.0, help="wafprobe: seconds for the 105 requests"
+    )
+    parser.add_argument(
+        "--waf-wait",
+        type=float,
+        default=150.0,
+        help="wafprobe: seconds to keep sending after the 105 requests, until the first 403",
+    )
+    parser.add_argument(
+        "--waf-step", type=float, default=1.0, help="wafprobe: seconds between those requests"
+    )
+    parser.add_argument(
+        "--waf-rest",
+        type=float,
+        default=120.0,
+        help="wafprobe: seconds of silence after the first 403, before the recovery samples",
+    )
+    parser.add_argument(
+        "--waf-recover",
+        type=float,
+        default=240.0,
+        help="wafprobe: seconds the recovery samples may last (0 = none)",
+    )
+    parser.add_argument(
+        "--waf-sample", type=float, default=15.0, help="wafprobe: seconds between recovery samples"
     )
     # the accuracy passes (golden)
     parser.add_argument(
