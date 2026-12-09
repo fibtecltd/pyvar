@@ -59,6 +59,8 @@ def sqs_app(monkeypatch: pytest.MonkeyPatch) -> Iterator[tuple[Celery, list[str]
     "sqs://" would share one channel (and the first test's recorder): the pools are emptied around each test.
     """
     pools.reset()
+    # Celery lets CELERY_BROKER_URL override the broker an app is given (CI sets it to its Redis): the test needs SQS.
+    monkeypatch.delenv("CELERY_BROKER_URL", raising=False)
     calls: list[str] = []
     session = types.SimpleNamespace(client=lambda *a, **k: FakeSqs(calls))
     fake_boto3 = types.SimpleNamespace(
@@ -71,6 +73,7 @@ def sqs_app(monkeypatch: pytest.MonkeyPatch) -> Iterator[tuple[Celery, list[str]
         broker_transport_options={"region": "eu-west-1"},
         broker_connection_retry_on_startup=False,
     )
+    assert str(app.conf.broker_url).startswith("sqs")
     monkeypatch.setattr(var_module, "celery_app", app)
     yield app, calls
     pools.reset()
