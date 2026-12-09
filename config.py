@@ -359,6 +359,10 @@ class Settings(BaseSettings):
     # first trial call inside the deadline. Measured on a 4 vCPU machine, all 30 first calls take 0.02 s once the
     # app is imported: cheap insurance against a lazy import, not the fix for a stall that was seen.
     trial_warm_on_start: bool = True
+    # Open the database connection, the SQS channel and the CloudWatch client of the VaR submit once at start-up
+    # (hosted environments), so a fresh API process's first submit does not build them in its own request: that
+    # first submit took 1.0 to 1.1 s in run st-20261209a (api/routes/var.py::warm_submit_path).
+    submit_warm_on_start: bool = True
 
     # ── Billing (Phase A, item 5) ────────────────────────────────────────────
     # Stripe Checkout + webhook flow (api/routes/billing.py) that flips

@@ -50,6 +50,7 @@ from api.routes.trial import router as trial_router
 from api.routes.trial import warm_whitelist
 from api.routes.var import close_job_done_bus
 from api.routes.var import router as var_router
+from api.routes.var import warm_submit_path
 from config import HOSTED_ENVS, get_settings, require_real_signing_secret
 from observability.setup import setup_observability
 from storage.reconcile import run_reconciler
@@ -122,6 +123,13 @@ async def lifespan(app: FastAPI):
     if cfg.trial_warm_on_start and cfg.app_env in HOSTED_ENVS:
         with contextlib.suppress(Exception):
             await asyncio.to_thread(warm_whitelist)
+
+    # The first VaR submit of a fresh process took 1.0 to 1.1 s (run st-20261209a): build what it builds, now
+    # (api/routes/var.py::warm_submit_path). Hosted environments only; it sends no job and no metric and never
+    # stops the task starting.
+    if cfg.submit_warm_on_start and cfg.app_env in HOSTED_ENVS:
+        with contextlib.suppress(Exception):
+            await warm_submit_path()
 
     # Close var_jobs rows that never reached a terminal state (storage/reconcile.py): hosted environments only,
     # so tests and local runs never open a database connection for it.
