@@ -61,6 +61,12 @@ FINAL_QUERIES: dict[str, str] = {
         SELECT count(*) FROM users WHERE email LIKE '%@simulator.amazonses.com'""",
     "api_usage rows in the last 24 hours": """
         SELECT count(*) FROM api_usage WHERE created_at >= now() - interval '24 hours'""",
+    # Run st-20261209 saw free-tier traffic that its own subs did not send, and the privacy page says usage rows carry no
+    # account identifier, so who is using the site is answered by counting accounts: how many exist, of which tier, and
+    # since when. Counts only, simulator addresses left out, no address and no identifier.
+    "users by tier and sign-up day, simulator addresses left out (counts only)": """
+        SELECT tier, created_at::date AS day, count(*) FROM users
+        WHERE email IS NULL OR email NOT LIKE '%@simulator.amazonses.com' GROUP BY 1, 2 ORDER BY 2, 1""",
 }
 
 

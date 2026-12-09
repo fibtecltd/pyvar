@@ -301,3 +301,17 @@ def test_one_isolated_5xx_is_a_finding_and_not_a_stop() -> None:
     assert "errors over 0.1% are a finding to list, not a gate" in check1
     assert "/health never failed" in check1
     assert "ALB 5xx over 1% for 2 minutes" in text(STRESS / "protocol.txt")
+
+
+def test_the_two_steps_that_were_oom_killed_ask_for_more_memory_at_the_same_cpu() -> None:
+    """Run st-20261209: the engine pass (a shadow that also runs the app in process) and the fresh-task bench (385
+    processes, 3 at a time) were killed in a 1 GB task. The run-task override keeps 0.5 vCPU (the cost being measured
+    depends on CPU, not memory) and raises the memory to 4 GB, a size Fargate allows at 0.5 vCPU (1 to 4 GB).
+    """
+    override = 'cpu:"512",memory:"4096"'
+    accuracy = text(STRESS / "prompts" / "prompt-04-accuracy-golden.txt")
+    cold = text(STRESS / "prompts" / "prompt-03-spike-cold-start.txt")
+    assert override in accuracy and "OOM-killed" in accuracy
+    assert override in cold and "OOM-killed" in cold and "0.5 vCPU as prod, 4 GB" in cold
+    # the other shadows stay at the real size: only the engine pass step names the override
+    assert accuracy.count(override) == 1
