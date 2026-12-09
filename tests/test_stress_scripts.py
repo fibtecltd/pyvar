@@ -655,20 +655,21 @@ def test_the_wafprobe_keeps_sending_after_the_burst_until_the_block_starts_and_t
     with a delay) came after the probe had stopped: "edge block NOT SEEN". The probe now goes on until the first 403.
     """
     state = {"n": 0}
-    blocked_until = {"n": 0}
 
     def delayed_block(request: httpx.Request) -> httpx.Response:
         if request.url.path != "/health":
             return httpx.Response(200, json={})
         state["n"] += 1
-        # served for 112 requests, blocked for the next 15 (the shortened recovery window fits about 25 samples), then served again
+        # served for 112 requests, blocked for the next 15, then served again: counted by request, never by the clock
         if 112 < state["n"] <= 127:
-            blocked_until["n"] = state["n"]
             return httpx.Response(403, json={})
         return httpx.Response(200, json={"status": "ok"})
 
+    # The two windows are far longer than the scripted block needs and the probe leaves them as soon as the block
+    # starts and ends, so a slow runner (the CI job with coverage took 3 s to send these requests) cannot end either early.
     runner, out = make(
-        [*BASE, "--profile", "wafprobe", *FAST_WAF, "--waf-wait", "5"], delayed_block
+        [*BASE, "--profile", "wafprobe", *FAST_WAF, "--waf-wait", "300", "--waf-recover", "300"],
+        delayed_block,
     )
     assert asyncio.run(runner.run()) == 0
     rows = lines_of(out)
