@@ -284,3 +284,20 @@ def test_the_smoke_run_draws_the_classes_its_check_names(monkeypatch: pytest.Mon
     classes = {line["cls"] for line in lines_of(out)}
     assert {"static", "auth", "cheap"} <= classes, classes
     assert "heavy" not in classes and "queued" not in classes
+
+
+def test_one_isolated_5xx_is_a_finding_and_not_a_stop() -> None:
+    """Run st-20261208b stopped in session 1 on one ELB-generated 502 in 303 requests: the stop rule said "any 5xx" and
+    check 10 was a [GATE] at 0.1%, which one error in a few hundred requests can never meet. Sessions 1 and 2 now record
+    an isolated 5xx as a finding with its time, class and origin, and stop on a cluster of them; the common stop (ALB 5xx
+    over 1% for 2 minutes) and the generator's own aborts are unchanged."""
+    first = text(STRESS / "prompts" / "prompt-01-baseline.txt")
+    assert "any 5xx on a request in this session" not in first
+    assert "3 or more 5xx in this session, or 2 within 60 s" in first
+    check10 = next(line for line in first.splitlines() if line.startswith("10 "))
+    assert "[GATE]" not in check10 and "a finding, not a gate" in check10
+    second = text(STRESS / "prompts" / "prompt-02-ramp-steady.txt")
+    check1 = next(line for line in second.splitlines() if line.startswith("1 [GATE] L1"))
+    assert "errors over 0.1% are a finding to list, not a gate" in check1
+    assert "/health never failed" in check1
+    assert "ALB 5xx over 1% for 2 minutes" in text(STRESS / "protocol.txt")
