@@ -73,6 +73,7 @@ Reasoning:
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 import structlog
@@ -108,6 +109,12 @@ _HANDLED_EVENTS = {_UPGRADE_EVENT, _ENDED_EVENT}
 # Tiers a completed checkout may upgrade. Enterprise and internal are custom or service plans, never Pro.
 _UPGRADABLE_TIERS = {"free", "education"}
 NOT_CONFIGURED_DETAIL = "Billing is not configured on this deployment."
+# A Stripe Checkout Session id: cs_test_ or cs_live_ and then the id. GET /billing/checkout/complete is public (no JWT)
+# and the REST guide shows `session_id=cs_...` as an example, which a crawler followed in prod (Sentry PYVAR-18:
+# Stripe answered "No such checkout.session: cs_" and the uncaught error became a 500). The id is checked here
+# before Stripe is asked, so a made-up value costs no Stripe call (one Stripe account is shared by every Fibtec
+# service) and is a 400, never a 5xx.
+_CHECKOUT_SESSION_ID = re.compile(r"cs_(?:test|live)_[A-Za-z0-9]{1,250}")
 # The Stripe account is SHARED with other Fibtec services (etlgen, TenGrade, DocuGen), and Stripe
 # sends every endpoint every event. Every object pyvar creates carries metadata service=pyvar, so the
 # others can tell ours from theirs (TenGrade's webhook ignores anything without its own marker).
@@ -357,12 +364,21 @@ async def checkout_complete(session_id: str) -> CheckoutCompleteResponse | JSONR
     The tier is read from the database: the webhook may land a moment after the redirect, so a client that
     still sees "free" should ask again after a few seconds.
     """
+    if not _CHECKOUT_SESSION_ID.fullmatch(session_id):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Invalid checkout session.")
     unavailable = _billing_unavailable()
     if unavailable is not None:
         return unavailable
     stripe = _stripe_client()
 
-    checkout_session = stripe.checkout.Session.retrieve(session_id)
+    try:
+        checkout_session = stripe.checkout.Session.retrieve(session_id)
+    except stripe.error.InvalidRequestError as exc:
+        # A well-formed id that Stripe does not know: made up, from the other Stripe mode, or gone. It is the
+        # caller's mistake, so a 404 (a raised 5xx is a Sentry error event). Stripe's message and the id are
+        # not logged or returned: the id lets whoever holds it obtain a token for the paying account.
+        logger.warning("stripe_checkout_session_not_found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Checkout session not found.") from exc
     if checkout_session.payment_status != "paid":
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Checkout was not completed.")
 

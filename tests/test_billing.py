@@ -451,6 +451,101 @@ async def test_checkout_complete_returns_404_for_unknown_customer(app, monkeypat
     assert resp.status_code == 404
 
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "bad_id",
+    ["cs_", "cs_...", "cs_test_", "xyz", "cs_prod_abc", "cs_test_a b", "cs_test_" + "a" * 251],
+)
+async def test_checkout_complete_refuses_a_malformed_session_id_without_asking_stripe(
+    app, monkeypatch, bad_id
+):
+    """Sentry PYVAR-18: a crawler followed the REST guide's `session_id=cs_...` example, Stripe said "No such
+    checkout.session: cs_" and the uncaught error was a 500. A malformed id is now a 400 and Stripe is not called.
+    """
+    configure_billing(monkeypatch)
+    fake_stripe = MagicMock()
+
+    with (
+        patch_sessionmaker(FakeAsyncSession()),
+        patch("api.routes.billing._stripe_client", return_value=fake_stripe),
+    ):
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            resp = await client.get(
+                "/api/v1/billing/checkout/complete", params={"session_id": bad_id}
+            )
+
+    assert resp.status_code == 400
+    fake_stripe.checkout.Session.retrieve.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_checkout_complete_malformed_id_is_a_400_even_when_billing_is_not_configured(
+    app, monkeypatch
+):
+    """A 400 is never a 5xx: it must not depend on Stripe being configured (prod ran without keys for weeks)."""
+    monkeypatch.setattr(billing_module.cfg, "stripe_secret_key", "")
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        resp = await client.get("/api/v1/billing/checkout/complete", params={"session_id": "cs_"})
+    assert resp.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_checkout_complete_returns_404_when_stripe_does_not_know_the_session(
+    app, monkeypatch, caplog
+):
+    configure_billing(monkeypatch)
+    unknown = "cs_test_" + "a" * 40
+
+    with (
+        patch_sessionmaker(FakeAsyncSession()),
+        patch_stripe_client(),
+        patch.object(
+            stripe_sdk.checkout.Session,
+            "retrieve",
+            side_effect=stripe_sdk.error.InvalidRequestError(
+                f"No such checkout.session: {unknown}", "id"
+            ),
+        ),
+    ):
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            resp = await client.get(
+                "/api/v1/billing/checkout/complete", params={"session_id": unknown}
+            )
+
+    assert resp.status_code == 404
+    assert resp.json() == {"detail": "Checkout session not found."}
+    # the id is a credential: the response does not echo it and the app does not log it (the test client's own
+    # httpx logger prints the URL, so only the app's records are read)
+    app_logs = " ".join(r.getMessage() for r in caplog.records if r.name == "api.routes.billing")
+    assert "stripe_checkout_session_not_found" in app_logs
+    assert unknown not in resp.text and unknown not in app_logs
+
+
+@pytest.mark.asyncio
+async def test_checkout_complete_other_stripe_failures_stay_server_errors(app, monkeypatch):
+    """Only "Stripe does not know this id" is the caller's mistake: a bad key or an outage is ours and must still be
+    reported, so it is not turned into a 4xx."""
+    configure_billing(monkeypatch)
+
+    with (
+        patch_sessionmaker(FakeAsyncSession()),
+        patch_stripe_client(),
+        patch.object(
+            stripe_sdk.checkout.Session,
+            "retrieve",
+            side_effect=stripe_sdk.error.AuthenticationError("Invalid API Key provided"),
+        ),
+    ):
+        async with AsyncClient(
+            transport=ASGITransport(app=app, raise_app_exceptions=False), base_url="http://test"
+        ) as client:
+            resp = await client.get(
+                "/api/v1/billing/checkout/complete", params={"session_id": "cs_test_" + "a" * 40}
+            )
+
+    assert resp.status_code == 500
+
+
 # ── POST /billing/webhook ─────────────────────────────────────────────────────────
 
 
