@@ -428,3 +428,42 @@ def test_the_preflight_prompt_is_small_read_only_and_agrees_with_the_scripts() -
     assert "--background 1 --tier pro" in text(STRESS / "prompts" / "prompt-04-accuracy-golden.txt")
     help_text = stress_load.build_parser().format_help()
     assert "--waf-recover" in help_text and "--waf-sample" in help_text
+
+
+def test_the_trial_steps_stay_inside_the_per_network_cap() -> None:
+    """Run st-20261210 stopped at session 6: session 5 asked for 5 tickets at once, the lane lets one cloud network (all
+    our tasks share it) take 2 an hour, three were refused and pyvar-prod-trial-asn-cap paged people. Session 1 takes its
+    2; session 5 takes 1, in an hour with no ticket before it."""
+    first = text(STRESS / "prompts" / "prompt-01-baseline.txt")
+    assert re.search(r"--profile trial --tickets 2\b", first)
+    quotas = text(STRESS / "prompts" / "prompt-05-quotas-counters.txt")
+    assert "--profile trial --burst 1 --calls 1" in quotas
+    assert "next hour" in quotas and "pyvar-prod-trial-asn-cap" in quotas
+    check7 = next(line for line in quotas.splitlines() if line.startswith("7 Trial"))
+    assert "1 ticket issued" in check7 and "5 tickets" not in check7
+    assert not re.search(r"--burst [2-9]|--burst \d\d", quotas)
+
+
+def test_the_assistant_harness_runs_only_when_the_owner_names_the_key_read() -> None:
+    """The run message of the autonomous runs says no step may read a key; the harness reads the dev Anthropic key. The
+    prompt now says that without the owner's naming it check 6 is NOT RUN and that is not a stop."""
+    prompt = text(STRESS / "prompts" / "prompt-06-assistant.txt")
+    assert "ONLY when the owner's message names this one read" in prompt
+    assert "which is not a stop" in prompt and "pip install --target $WORK/site" in prompt
+
+
+def test_the_service_drills_do_not_stop_on_what_they_are_meant_to_cause() -> None:
+    drills = text(STRESS / "prompts" / "prompt-07a-drills-service.txt")
+    rules = next(line for line in drills.splitlines() if line.startswith("STOP RULES"))
+    assert (
+        "common, except that in D1 to D3" in rules
+        and "ALB 5xx share over 1% for 2 minutes" in rules
+    )
+
+
+def test_the_driver_can_carry_the_sessions_of_an_earlier_run() -> None:
+    driver = text(STRESS / "driver.txt")
+    assert (
+        "CARRY=<RUN_ID of an earlier run>" in driver
+        and "(in this run, or in the CARRY run)" in driver
+    )
