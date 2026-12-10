@@ -5,7 +5,7 @@ AUTHORISED
 - GEN via net_public, ONE task at a time. Education, six tasks, each started at least 65 s after the previous one ended (so a one-minute window is empty): (1) --profile quota --tier education --count 25 (expect 20 successes then 429 from the 21st); (2) to (5) the same with --count 20 (80 successes more: 100 in all); (6) the same with --count 3 (all three 429). The cheap function is kupiec_pof_test; never a VaR with this tier.
 - Free: --profile quota --tier free --count 25 (expect 20 successes, the 21st is 429). Pro control: --profile quota --tier pro --count 30 (30 successes).
 - Sign-up: --profile signup --count 5 (sends 6 requests to success+<RUN_ID in lower case>n1 to n6@simulator.amazonses.com; the 6th must be 429; five unverified free rows are left, erased in session 11).
-- Trial lane: --profile trial --burst 5 --calls 1 (5 tickets at once, one call each).
+- Trial lane: --profile trial --burst 1 --calls 1 (ONE ticket and one call: the lane lets one cloud network, which all our tasks share, take 2 tickets in a UTC hour, session 1 took its 2, and a refused ticket raises pyvar-prod-trial-asn-cap, which pages people and stops the run: run st-20261210's 5 tickets did exactly that; if a ticket was issued in the current UTC hour, wait for the next hour first).
 - One-offs of the pyvar-prod-api task definition, container "api", the service's network settings, command override ONLY: [python,scripts/trial_ctl.py,status,--json] before the trial run and after it.
 - Read-only: cloudwatch, logs, alarms. Save each run's lines.
 NOT AUTHORISED: /var/compute with the education tier; education grants; trial drain, attack or pause; any other trial_ctl command; more than 5 sign-up addresses; the public-file limit (no profile tests it: NOT SEEN); Redis access (counters expire by themselves).
@@ -17,7 +17,7 @@ CHECKS (PASS / FAIL / NOT SEEN; the index of the first refusal must be exact; [G
 4 Pro control: 30 successes, no refusal.
 5 The same sub counted across the six task addresses: yes or no (it is the education run).
 6 Sign-up: lines 1 to 5 are 202 and the 6th is 429; p95 of the signup lines (target 1500 ms); rows left in prod 5.
-7 Trial: 5 tickets issued, 5 calls 200 (p95 of trial-call 600 ms); trial_ctl status before and after: on, no attack, no pause, as in prestate-prod.json (budget counters may differ by what this run used). The cap of 20 tickets under 30 at once: NOT SEEN (not allowed in prod).
+7 Trial: 1 ticket issued, 1 call 200 (trial-call at most 600 ms); trial_ctl status before and after: on, no attack, no pause, as in prestate-prod.json (budget counters may differ by what this run used). A burst of tickets and the cap of 20 under 30 at once: NOT SEEN (the network cap of 2 an hour forbids it in prod).
 8 429 latency p95 (target 150 ms); every 429 is a designed refusal, not an error; 5xx 0.
 9 Two addresses alternating on one sub, the 61st public-file request, the burst of 30 tickets: NOT SEEN.
 Write $WORK/quotas-prod.json.
