@@ -66,6 +66,12 @@ TIER_CODES = {"free": "free", "pro": "pro", "enterprise": "ent", "education": "e
 ERROR_WINDOW_SECONDS, ERROR_RATE_LIMIT, ERROR_WINDOW_MIN = 60, 0.05, 20
 HEALTH_SLOW_MS, HEALTH_SLOW_SECONDS, HEALTH_FAILURES = 2000.0, 30, 3
 REQUEST_TIMEOUT = 60.0
+# The subject of the quota profile. A quota counts by subject (`stress-<run id>-<tier>-<n>`), so the profile that tests
+# "the 21st request is refused" needs a subject that nothing else of the run has used: every other profile draws its
+# subjects from 0 up to --subs (24 at most), and session 0b's smoke run of this profile uses the pro tier, so the free
+# subject here was spent before session 5 started (the free day allows 20: the smoke's 5, the idle run's and the
+# golden pass's background requests would have made the 21st request's 429 come at the 15th).
+QUOTA_SUB = 900
 POLL_SECONDS, POLL_DEADLINE_SECONDS = 2.0, 900.0
 
 # Eleven pages: ten static files and the public config (the page weight the plan assumes, 11 requests).
@@ -382,7 +388,7 @@ class Runner:
             ):
                 raise Refused(f"the tier {tier} may not run these profiles against {self.host}")
         subs = max(1, self.args.subs)
-        return self.token(tier, self.serial % subs)
+        return self.token(tier, self.args.sub_offset + self.serial % subs)
 
     def body_for(self, route: str, heavy: bool = False) -> dict[str, Any]:
         if self.payloads is None:
@@ -614,7 +620,7 @@ class Runner:
 
     async def quota(self) -> None:
         """Send `--count` cheap calls from ONE subject as fast as it answers; report where the first 429 came."""
-        token = self.token(self.tiers()[0], 0)
+        token = self.token(self.tiers()[0], QUOTA_SUB)
         route = CHEAP_ROUTES[4]
         first = 0
         for i in range(1, self.args.count + 1):
@@ -1020,6 +1026,13 @@ def build_parser() -> argparse.ArgumentParser:
         "--tier", default="free,pro", help="comma list of free, pro, enterprise, education"
     )
     parser.add_argument("--subs", type=int, default=4, help="subjects per tier")
+    parser.add_argument(
+        "--sub-offset",
+        type=int,
+        default=0,
+        help="first subject number: a long run takes subjects of its own, so the day's quota that an earlier session "
+        "spent on subjects 0 to --subs does not count against it",
+    )
     parser.add_argument("--arrivals", choices=("constant", "poisson"), default="constant")
     parser.add_argument("--max-rps", type=float, default=None)
     parser.add_argument(

@@ -366,3 +366,63 @@ def test_gate_5_of_the_baseline_names_the_submits_it_covers() -> None:
     prompt = text(STRESS / "prompts" / "prompt-01-baseline.txt")
     gate = next(line for line in prompt.splitlines() if "5 [GATE] vsub" in line)
     assert "runs (1) and (2) through the edge" in gate and "run (3)" in gate and "no gate" in gate
+
+
+def test_the_smoke_run_of_the_quota_profile_leaves_session_5s_counters_untouched() -> None:
+    """Session 5 expects exactly 20 free successes and exactly 100 education ones on the quota subject; the 0b smoke
+    ran this profile on the free tier's subject and spent 5 of the 20 before session 5 started."""
+    smoke = text(STRESS / "prompts" / "prompt-00b-script-smoke.txt")
+    assert "--profile quota --count 5 --tier pro" in smoke
+    quotas = text(STRESS / "prompts" / "prompt-05-quotas-counters.txt")
+    assert f"sub {stress_load.QUOTA_SUB} of its tier" in quotas
+    # no prompt asks any profile for subjects up to the quota one
+    for prompt in PROMPTS:
+        for subs in re.findall(r"--subs (\d+)", text(prompt)):
+            assert int(subs) < stress_load.QUOTA_SUB
+
+
+def test_the_long_loads_take_subjects_of_their_own() -> None:
+    """The soak (about 6,500 compute requests over 24 pro subjects) and the drill load run beside other sessions that
+    spend the same pro subjects' day (500 a subject): their subjects start at an offset no other prompt uses.
+    """
+    soak = text(STRESS / "prompts" / "prompt-09-soak.txt")
+    drills = text(STRESS / "prompts" / "prompt-07a-drills-service.txt")
+    assert "--subs 24 --sub-offset 100 " in soak and "--subs 24 --sub-offset 200 " in drills
+    used = []
+    for prompt in PROMPTS:
+        for subs, offset in re.findall(r"--subs (\d+)(?: --sub-offset (\d+))?", text(prompt)):
+            used.append((int(offset or 0), int(subs)))
+    ranges = sorted((start, start + subs) for start, subs in used)
+    distinct = sorted(set(ranges))
+    # the ranges with an offset do not overlap each other or the default 0 to 24 range or the quota subject
+    for (a_start, a_end), (b_start, _) in zip(distinct, distinct[1:]):
+        assert a_end <= b_start or a_start == b_start, (distinct,)
+    assert all(end <= stress_load.QUOTA_SUB for _, end in ranges)
+    d1 = next(line for line in drills.splitlines() if line.startswith("1 [GATE] D1"))
+    assert "PASS at most 120" in d1 and "FAIL over 180" in d1
+
+
+def test_the_preflight_prompt_is_small_read_only_and_agrees_with_the_code() -> None:
+    """docs/stress/preflight.txt is run by an agent before a rerun: under 5,000 bytes, no write, and the values it
+    expects are the ones in the scripts."""
+    import golden
+
+    raw = (STRESS / "preflight.txt").read_text(encoding="utf-8")
+    assert len(raw.encode()) < 5000
+    assert "Change NOTHING" in raw and "get-secret-value) for" not in raw.replace(
+        "NOT get-secret-value", ""
+    )
+    assert f'prints "{stress_load.QUOTA_SUB} {golden.SERIAL_RETRIES}"' in raw
+    assert f"QUOTA_SUB = {stress_load.QUOTA_SUB}" in raw
+    for command in ("trial_ctl.py,status,--json", "assistant_ctl.py,status,--json"):
+        assert command in raw
+    # it names no write command of aws
+    for write in (
+        "update-service",
+        "stop-task --",
+        "terminate-instances",
+        "put-",
+        "delete-",
+        "suspend-processes",
+    ):
+        assert write not in raw

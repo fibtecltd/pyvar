@@ -582,6 +582,45 @@ def test_the_quota_profile_reports_where_the_first_429_came() -> None:
     assert any(r.get("ra") == "30" for r in lines_of(out) if r["cls"] == "quota")
 
 
+def test_the_quota_profile_counts_on_a_subject_no_other_profile_uses() -> None:
+    """A quota counts by subject, and the free day allows 20: session 5's "the 21st is a 429" needs a subject that the
+    smoke run, the idle runs and the golden pass's background (all on free subjects 0 to --subs) have not touched.
+    """
+    seen: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if "authorization" in request.headers:
+            seen.append(decode_claims(request.headers["authorization"].split()[1])["sub"])
+        return httpx.Response(200, json={})
+
+    runner, _ = make([*BASE, "--profile", "quota", "--count", "3", "--tier", "free"], handler)
+    assert asyncio.run(runner.run()) == 0
+    assert set(seen) == {f"stress-{runner.args.run_id}-free-{stress_load.QUOTA_SUB}"}
+    # every other profile takes its subjects from 0 to --subs, and no prompt asks for more than 24 of them
+    assert stress_load.QUOTA_SUB > 24
+    runner, _ = make([*BASE, "--profile", "idle", "--tier", "free", "--subs", "24"], handler)
+    assert {runner.token("free", n) for n in range(24)}.isdisjoint(
+        {runner.token("free", stress_load.QUOTA_SUB)}
+    )
+
+
+def test_a_sub_offset_moves_the_subjects_a_profile_draws_from() -> None:
+    """A long run takes subjects of its own, so the day's quota that earlier sessions spent on subjects 0 to --subs
+    does not count against it (the soak sends about 6,500 compute requests, the pro day allows 500 a subject).
+    """
+    argv = [*BASE, "--profile", "idle", "--tier", "pro", "--subs", "3", "--sub-offset", "100"]
+    runner, _ = make(argv, Site())
+    subs = set()
+    for serial in range(9):
+        runner.serial = serial
+        subs.add(decode_claims(runner.pick_token())["sub"])
+    assert subs == {f"stress-{runner.args.run_id}-pro-{n}" for n in (100, 101, 102)}
+    default = stress_load.build_parser().parse_args(
+        ["--target", "http://x", "--run-id", "r", "--profile", "idle"]
+    )
+    assert default.sub_offset == 0
+
+
 def test_the_signup_profile_uses_only_ses_simulator_addresses_and_sends_one_extra() -> None:
     sent: list[str] = []
 
