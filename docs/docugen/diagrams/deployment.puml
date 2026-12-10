@@ -1,0 +1,46 @@
+@startuml
+skinparam defaultFontSize 12
+title AWS stacks declared in pyvar-cdk/app.py (as described there)
+
+node "EdgeStack (us-east-1)" as EDGE {
+  [CloudFront + WAF + Route53] as CF
+}
+
+node "ApiStack (primary region)" as API {
+  [ALB] as ALB
+  [ECS Fargate: FastAPI] as FARGATE
+}
+
+node "QueueStack" as QUEUE {
+  [SQS FIFO job queue] as SQS
+  [Dead-letter queue] as DLQ
+}
+
+node "ComputeStack" as COMPUTE {
+  [EC2 Spot ASG: Celery workers] as WORKERS
+}
+
+node "DataStack" as DATA {
+  database "Aurora SV2" as AURORA
+  database "ElastiCache Serverless" as CACHE
+  [S3] as S3
+}
+
+node "PipelineStack and AmiStack" as CICD {
+  [CodePipeline (self-mutating)] as PIPE
+  [EC2 Image Builder: Numba AMI] as AMI
+}
+
+CF --> ALB
+ALB --> FARGATE
+FARGATE --> SQS
+SQS --> WORKERS
+SQS ..> DLQ : redrive
+FARGATE --> AURORA
+FARGATE --> CACHE
+WORKERS --> AURORA
+WORKERS --> CACHE
+WORKERS --> S3
+PIPE ..> API : deploys
+AMI ..> WORKERS : worker image
+@enduml

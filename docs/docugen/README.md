@@ -1,47 +1,79 @@
 # pyvar documentation set
 
-Generated documentation for the repository at `/workspace/src`, a risk-computation platform whose own README describes it as an "open-source financial and risk management computation platform" (`README.md:3`). Every statement in these documents names the file and line it came from, and anything the source did not settle is marked "not determined from the source".
+> **Source snapshot** (written by the pipeline, not by the model)
+>
+> - source: uploaded zip, SHA-256 31bc9d95c8071dd8662330ece812a185a06e3180a85a579bee001ac074f0158c
+> - time taken: 2026-12-10T18:25:45Z
+> - documents generated: 2026-12-10T18:50:12Z
+> - generator release: 1.6.9
+>
+> These documents describe that snapshot only; the source may have changed since, and nothing here checks that the text is accurate.
 
-## Documents
+This set documents the pyvar repository: a FastAPI service with a Numba/NumPy compute core, a Celery worker for
+Monte Carlo VaR jobs, PostgreSQL and Redis storage, and AWS CDK deployment code. The repository's own README
+introduces it as an "Open-source financial and risk management computation platform" (`README.md:3`); that sentence
+is the project's description, not a statement about these pages.
 
-| Document | Read it for |
+## Contents
+
+| Page | What it covers |
 |---|---|
-| [architecture-overview.md](architecture-overview.md) | how the API, worker, engine, storage and AWS stacks fit together |
-| [api-reference.md](api-reference.md) | routes, authentication, request and response models, status codes, quotas |
-| [api-domain-endpoints.md](api-domain-endpoints.md) | the 385 per-function endpoints of the eight compute domains |
-| [onboarding-guide.md](onboarding-guide.md) | setup, a first call, where code lives, tests, rules |
+| [architecture-overview.md](architecture-overview.md) | Processes, stores, request paths, authentication and tiers, rate limiting, data model, deployment, with component, sequence, state, ER, deployment and use case diagrams |
+| [api-reference.md](api-reference.md) | Routers and routes, request and response models for the routes that were read, credentials, status codes, tier limits, client libraries |
+| [onboarding-guide.md](onboarding-guide.md) | Local set-up, migrations, checks that CI runs, reading order, how the project asks for changes, common surprises |
 
 ## Diagrams
 
-Each diagram has a source file and a rendered file with the same name in `diagrams/`.
+Each diagram has its source and a rendered file side by side in `diagrams/`.
 
-| Diagram | Source and rendering | Grounded in |
+| Diagram | Source | Rendered |
 |---|---|---|
-| Components | `diagrams/component-architecture.puml`, `.svg` | `main.py`, `tasks/var_task.py`, `storage/`, `assistant/README.md` |
-| AWS stacks | `diagrams/aws-deployment.puml`, `.svg` | `pyvar-cdk/app.py:50-231` |
-| Use cases (inferred from routes and the README, not stated in the source) | `diagrams/use-cases-inferred.puml`, `.svg` | `api/routes/`, `README.md` |
-| VaR job sequence | `diagrams/var-job-sequence.mmd`, `.svg` | `api/routes/var.py:179-452`, `tasks/var_task.py:358-444` |
-| Data model | `diagrams/data-model.mmd`, `.svg` | `storage/models.py:44-314` |
-| Tier transitions | `diagrams/tier-transitions.mmd`, `.svg` | `api/tiers.py:161-187`, `api/routes/billing.py:51-57`, `api/routes/internal.py:176-235` |
-| Credential kinds | `diagrams/credential-kinds.mmd`, `.svg` | `api/middleware/auth.py:13-142`, `CLAUDE.md:219-260` |
+| API process components | [components.puml](diagrams/components.puml) | [components.svg](diagrams/components.svg) |
+| VaR job path components | [components-job.puml](diagrams/components-job.puml) | [components-job.svg](diagrams/components-job.svg) |
+| VaR job sequence | [var-job-sequence.mmd](diagrams/var-job-sequence.mmd) | [var-job-sequence.svg](diagrams/var-job-sequence.svg) |
+| VaR job states | [var-job-states.mmd](diagrams/var-job-states.mmd) | [var-job-states.svg](diagrams/var-job-states.svg) |
+| Data model | [data-model.mmd](diagrams/data-model.mmd) | [data-model.svg](diagrams/data-model.svg) |
+| AWS stacks | [deployment.puml](diagrams/deployment.puml) | [deployment.svg](diagrams/deployment.svg) |
+| Use cases (inferred) | [use-cases.puml](diagrams/use-cases.puml) | [use-cases.svg](diagrams/use-cases.svg) |
 
-![Component diagram](diagrams/component-architecture.svg)
+## What was read, and what was not
 
-## Scope and limits
+Read for these pages: `main.py`, `worker.py`, `config.py` (only the fields cited), the API middleware, the VaR, auth,
+trial, public-data and assistant routes, the billing and internal route modules (docstrings and decorators, not all
+handler bodies), one domain router (`api/routes/market_risk.py`) as the template for the eight, `tasks/var_task.py`,
+`engine/montecarlo.py`, `storage/`, the schemas named in the pages, `pyvar-cdk/app.py`, `Dockerfile`,
+`docker-compose.yml`, the CI workflow, `README.md`, `CONTRIBUTING.md` and `assistant/README.md`.
 
-The repository has 1,331 files and about 295,000 lines (`docugen-src manifest`). These documents cover the application code paths that define the API, the job pipeline, the data model, the tiers, the infrastructure entry point and the contributor workflow. They do not describe the numerical content of the 385 engine functions, the `docs/` planning notes in the source, the portal pages or the plugin skills beyond naming them. The repository's own `docs/` directory holds many plans and reports; the ones this set relied on are named in each document's Sources section.
+Not read, or read only as a directory listing: `CLAUDE.md`, the `docs/` directory of the repository, the bodies of the
+other seven domain routers and of nearly all engine modules, `ui/`, `portal/`, `pyvar-cdk/stacks/`,
+`pyvar-jupyter/`, `pyvar-local/`, `pyvar-full/`, `plugins/` (except `plugins/mcp/README.md`), `scripts/` (except
+`scripts/db.py`), and most of `tests/`. Statements in these pages about those areas rest on directory listings, file
+names or the READMEs, and are marked where they appear.
+
+No command from the repository was run; the pages describe what the files say. Claims the project makes about itself
+(function counts, costs, validation status) are reported as the project's claims where they appear. Several points are
+marked "not determined from the source" in the pages where the files read did not settle them.
+
+## Conventions used in these pages
+
+Citations are repository paths followed by a line or a range, for example `api/tiers.py:75-142`. A statement without
+a citation rests on how several files fit together and says what it rests on. The pages do not claim that every
+statement is cited.
 
 ## Sources
 
 README.md
-CLAUDE.md
+CONTRIBUTING.md
 main.py
-api/routes/var.py
-api/routes/billing.py
-api/routes/internal.py
-api/middleware/auth.py
+worker.py
+config.py
+Dockerfile
+docker-compose.yml
+.github/workflows/ci.yml
 api/tiers.py
-storage/models.py
-tasks/var_task.py
+api/routes/var.py
+api/routes/market_risk.py
 assistant/README.md
+tasks/var_task.py
+storage/models.py
 pyvar-cdk/app.py

@@ -1,0 +1,32 @@
+@startuml
+left to right direction
+skinparam defaultFontSize 12
+title Use cases (inferred from routes and the README)
+
+actor "Visitor without account" as V
+actor "Registered user" as U
+actor "Operator (admin token)" as O
+actor "Stripe" as S
+
+rectangle "pyvar API" {
+  usecase "Try a whitelisted function\n(POST /trial/run/{function})" as UC1
+  usecase "Register or sign in\n(POST /auth/register, /auth/google)" as UC2
+  usecase "Create and revoke API keys\n(/auth/api-keys)" as UC3
+  usecase "Run a risk function\n(POST /{domain}/{function})" as UC4
+  usecase "Submit a VaR job and fetch the result\n(/var/compute, /var/result)" as UC5
+  usecase "Ask the assistant\n(POST /assistant/ask)" as UC6
+  usecase "Subscribe to Pro\n(/billing/checkout)" as UC7
+  usecase "Grant education tier, erase or export an account\n(/internal/admin/*)" as UC8
+}
+
+V --> UC1
+V --> UC2
+V --> UC6
+U --> UC3
+U --> UC4
+U --> UC5
+U --> UC6
+U --> UC7
+S --> UC7 : webhook
+O --> UC8
+@enduml
