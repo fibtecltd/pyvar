@@ -2,10 +2,10 @@ TASK: pyvar stress test, session 0b of 11: prove the stress scripts in prod with
 READ FIRST docs/stress/protocol.txt from origin/master and follow it (rules, results PR, approvals, GEN, SHADOW, common stop, final line). INPUTS: RUN_ID, APPROVED=<codes>. Needs $WORK/env.json and $WORK/preflight.ok (session 0). JOBS: at most 2 queued jobs in this session.
 SETUP: each run's lines (e="stress") are in the API log group named in env.json: save them to $WORK/smoke-<n>.jsonl (Logs Insights: filter e="stress" and run="<RUN_ID>"; or filter-log-events).
 AUTHORISED (one task at a time; wait for it to stop; read the exit code)
-(1) GEN(--profile idle --rate 0.2 --duration 60 --mix mixed-A --seed 3 --max-jobs 2) on net_public (this seed draws static, auth and cheap in its 11 requests; the default seed draws no auth before the 13th);
-(2) GEN(--profile quota --count 5) (just to see the lines);
+(1) GEN(--profile idle --rate 0.2 --duration 60 --mix mixed-A --tier pro --seed 3 --max-jobs 2) on net_public (this seed draws static, auth and cheap in its 11 requests; the default seed draws no auth before the 13th);
+(2) GEN(--profile quota --count 5 --tier pro) (just to see the lines; the pro tier, so that the free and education counters of session 5 stay untouched);
 (3) GEN(--profile golden --pass serial --repeat 1 --limit 20);
-(4) SHADOW(--profile idle --rate 0.5 --duration 40 --mix cheap --max-jobs 0), only with ORIGIN-LOAD in APPROVED. Without it: NOT RUN, and say that every later ORIGIN-LOAD step is then NOT RUN as well, because the shadow was never shown to start;
+(4) SHADOW(--profile idle --rate 0.5 --duration 40 --mix cheap --tier pro --max-jobs 0), only with ORIGIN-LOAD in APPROVED. Without it: NOT RUN, and say that every later ORIGIN-LOAD step is then NOT RUN as well, because the shadow was never shown to start;
 (5) db_probe, read only: one-off of the pyvar-prod-migrate task definition (its default command is a MIGRATION), net_private, command override [python,scripts/stress/db_probe.py,--run-id,<RUN_ID>,--final]. ASSERT before run-task: command[0]=="python"; command[1]=="scripts/stress/db_probe.py"; that file in your clone of origin/master contains "SET TRANSACTION READ ONLY"; the command has neither "upgrade" nor "alembic". Any assertion fails: DO NOT RUN. In the run-task response check the override is in effect; if not, stop-task at once and report. Once only. Read its output from the awslogs group of that task.
 (6) On your own machine: python scripts/stress/analyse.py --run <RUN_ID> $WORK/smoke-1.jsonl (then -2, -3, -4).
 NOT AUTHORISED: any other profile; more than one task at a time; deleting rows; GetSecretValue; any change to WAF, ASG or services; any resource whose name is not pyvar-prod-*.

@@ -1,0 +1,22 @@
+TASK: read-only pre-flight for the pyvar stress rerun on PROD. Change NOTHING, send no load, start no run, open no pull request. Money: stop at US$0.50. No key, id, address or secret in anything you print or write (say "masked").
+
+1. Fetch https://github.com/fibtecltd/pyvar; use origin/master ONLY; print its head commit. In your clone, PASS or FAIL each: (a) scripts/stress/golden.py defines SERIAL_RETRIES = 2 and scripts/stress/stress_load.py prints a "transport-error" line; (b) Dockerfile has "--timeout-keep-alive", "65"; (c) prompt-00b-script-smoke.txt has "--profile quota --count 5 --tier pro" and prompt-04-accuracy-golden.txt has "--background 1 --tier pro" (so the free and education counters of session 5 start at zero); (d) docs/stress/protocol.txt and every docs/stress/prompts/*.txt are under 5,000 bytes. REQUIRED = git log -1 --format=%H -- Dockerfile api main.py config.py scripts.
+
+2. Deployed code, read only. ecs describe-services pyvar-prod-api: one deployment, PRIMARY, rolloutState COMPLETED; runningCount = desiredCount = 2. The task definition's image tag is a commit T: git merge-base --is-ancestor REQUIRED T must hold, else FAIL "deploy behind: the Prod approval is pending or unfinished". describe-tasks: both RUNNING, startedAt after the deployment's createdAt; the target group has 2 healthy.
+
+3. One-offs of the pyvar-prod-api task definition, container "api", the service's network settings, command override ONLY, one at a time; each must exit 0 (report the code); check the override is in effect in the run-task response, else stop-task at once:
+ (i) [python,scripts/trial_ctl.py,status,--json]: report trial on, attack, pause (true or false);
+ (ii) [python,scripts/assistant_ctl.py,status,--json]: report the kill switch (on or off), today's spend in dollars, the allowlist size;
+ (iii) [python,scripts/stress/stress_load.py,--help]: the output contains "--waf-recover" and "--waf-sample";
+ (iv) [python,-c,"import sys;sys.path.insert(0,'scripts/stress');import golden as g;print(g.SERIAL_RETRIES)"]: prints "2";
+ (v) keep-alive, only if (i) to (iv) passed: read the private IP of ONE running API task from describe-tasks (never print it), then run [python,-c,"import http.client as h,sys,time;c=h.HTTPConnection(sys.argv[1],8000,timeout=10);c.request('GET','/health');c.getresponse().read();time.sleep(8);c.request('GET','/health');print('kept',c.getresponse().status)",<that IP>]. Output "kept 200": PASS. RemoteDisconnected or a bad status on the second request: FAIL (uvicorn still closes at 5 s). A refusal or timeout on the first: NOT SEEN.
+
+4. Alarms: every pyvar-prod-* alarm in ALARM or INSUFFICIENT_DATA. Expected: only the two WorkerAsgScaleFromZero ones. Any other: FAIL, name it.
+
+5. Capacity: workers ASG pyvar-prod-workers desired 1 or more, no suspended process, one instance InService; the jobs queue visible 0 and not visible 0; the DLQ 0; the SNS topics pyvar-prod-alerts, pyvar-prod-ops-alerts and the edge one (us-east-1): each with at least 1 confirmed subscription and 0 pending (status only, no endpoint).
+
+6. Session 6, without reading a secret value: aws secretsmanager describe-secret (NOT get-secret-value) for pyvar/dev/anthropic-api-key and pyvar/prod/anthropic-api-key: exists yes or no; the eight pyvar-prod-assistant-* alarms exist and are OK. On your machine: python3 --version (3.11 or later), then python3 -m venv $WORK/v && $WORK/v/bin/pip download --no-deps -d $WORK/dl anthropic==2.6.0 succeeds (PyPI reachable); delete $WORK/v and $WORK/dl.
+
+7. Logs, counts only, last 24 hours of the API log group: lines with assistant_pinned, assistant_writer_degraded, and submit_warmup_failed (by its part field); API tasks stopped (stoppedReason names only).
+
+OUTPUT: a table, one row per check (1a to 7): PASS, FAIL or NOT SEEN, with the number or word you read. Last line, exactly one of: "Preflight: READY" (no FAIL) or "Preflight: NOT READY: <the FAIL rows>". Write nothing to the repo.

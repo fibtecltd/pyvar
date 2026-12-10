@@ -249,7 +249,7 @@ def test_the_smoke_run_draws_the_classes_its_check_names(monkeypatch: pytest.Mon
 
     prompt = text(STRESS / "prompts" / "prompt-00b-script-smoke.txt")
     match = re.search(
-        r"\(1\) GEN\(--profile idle --rate ([\d.]+) --duration (\d+) --mix mixed-A --seed (\d+) --max-jobs 2\)",
+        r"\(1\) GEN\(--profile idle --rate ([\d.]+) --duration (\d+) --mix mixed-A --tier pro --seed (\d+) --max-jobs 2\)",
         prompt,
     )
     assert match, "step (1) of session 0b must carry its --seed"
@@ -277,7 +277,7 @@ def test_the_smoke_run_draws_the_classes_its_check_names(monkeypatch: pytest.Mon
         [
             *BASE,
             "--profile", "idle", "--rate", str(fast), "--duration", str(count / fast),
-            "--mix", "mixed-A", "--seed", seed, "--max-jobs", "2",
+            "--mix", "mixed-A", "--tier", "pro", "--seed", seed, "--max-jobs", "2",
         ],
         Site(),
     )  # fmt: skip
@@ -366,3 +366,65 @@ def test_gate_5_of_the_baseline_names_the_submits_it_covers() -> None:
     prompt = text(STRESS / "prompts" / "prompt-01-baseline.txt")
     gate = next(line for line in prompt.splitlines() if "5 [GATE] vsub" in line)
     assert "runs (1) and (2) through the edge" in gate and "run (3)" in gate and "no gate" in gate
+
+
+# the generator profiles whose requests take their subjects from --tier (cold and warm send queued jobs, which are
+# always pro; golden signs enterprise tokens itself, except for its background)
+SUBJECT_PROFILES = ("idle", "steady", "quota", "ramp", "step", "spike", "soak")
+
+
+def test_nothing_before_session_5_spends_the_free_or_education_counters() -> None:
+    """Session 5 expects exactly 20 free successes and exactly 100 education ones on subject 0 of the tier. A quota
+    counts by subject: session 0b's idle and quota runs and session 4's background used the default tiers (free and
+    pro), so the 21st request's 429 would have come at the 15th, a gate FAIL on a counter that was never the test.
+    """
+    for name in (
+        "prompt-00b-script-smoke.txt",
+        "prompt-01-baseline.txt",
+        "prompt-02-ramp-steady.txt",
+        "prompt-03-spike-cold-start.txt",
+        "prompt-04-accuracy-golden.txt",
+    ):
+        for command in re.findall(r"--profile (\w+)([^;\n)]*)", text(STRESS / "prompts" / name)):
+            profile, rest = command
+            if profile in SUBJECT_PROFILES or (profile == "golden" and "--background" in rest):
+                assert re.search(r"--tier (pro|enterprise)\b", rest), (name, profile, rest)
+
+
+def test_the_long_loads_spread_over_more_subjects_than_the_sessions_before_them() -> None:
+    """The soak (about 6,500 compute requests) and the drill load share the pro subjects 0 to 23 with sessions 1 to 3
+    (500 a day each): 48 subjects halve each one's share."""
+    for name in ("prompt-09-soak.txt", "prompt-07a-drills-service.txt"):
+        assert "--tier pro --subs 48 " in text(STRESS / "prompts" / name), name
+    drills = text(STRESS / "prompts" / "prompt-07a-drills-service.txt")
+    d1 = next(line for line in drills.splitlines() if line.startswith("1 [GATE] D1"))
+    assert "PASS at most 120" in d1 and "FAIL over 180" in d1
+
+
+def test_the_preflight_prompt_is_small_read_only_and_agrees_with_the_scripts() -> None:
+    """docs/stress/preflight.txt is run by an agent before a rerun: under 5,000 bytes, no write, and the values it
+    expects are the ones in the scripts and the prompts it names."""
+    import golden
+
+    raw = (STRESS / "preflight.txt").read_text(encoding="utf-8")
+    assert len(raw.encode()) < 5000 and "Change NOTHING" in raw
+    assert f"SERIAL_RETRIES = {golden.SERIAL_RETRIES}" in raw
+    assert f'prints "{golden.SERIAL_RETRIES}"' in raw
+    for command in ("trial_ctl.py,status,--json", "assistant_ctl.py,status,--json"):
+        assert command in raw
+    for write in (
+        "update-service",
+        "stop-task --",
+        "terminate-instances",
+        "put-",
+        "delete-",
+        "suspend-processes",
+    ):
+        assert write not in raw
+    # what it expects of the prompts is what the prompts say
+    assert "--profile quota --count 5 --tier pro" in text(
+        STRESS / "prompts" / "prompt-00b-script-smoke.txt"
+    )
+    assert "--background 1 --tier pro" in text(STRESS / "prompts" / "prompt-04-accuracy-golden.txt")
+    help_text = stress_load.build_parser().format_help()
+    assert "--waf-recover" in help_text and "--waf-sample" in help_text
