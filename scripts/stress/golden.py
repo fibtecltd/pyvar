@@ -234,6 +234,41 @@ async def _send(
         return status, data
 
 
+# A serial sweep that other answers are compared with sends a failed request again this many times.
+SERIAL_RETRIES = 2
+
+
+async def _serial(
+    runner: Runner, cases: list[tuple[str, dict[str, Any]]], label: str
+) -> list[tuple[int, dict[str, Any]]]:
+    """One serial sweep whose failed requests (status 0, 5xx, anything but 200) are sent again, up to twice.
+
+    Run st-20261209b: one request of the baseline sweep ended with status 0, a transport error. `_send` gave it the
+    answer {}, which became that case's baseline, and every concurrent answer for the case (3 of 3 repeats, the service
+    had answered each with a 200) then differed from it ("shape", `.price`, want "<missing>"): gate 4 FAIL for an
+    answer that was never wrong. The run before had the same status 0 at the same point of its serial pass. A failed
+    request says nothing about an answer, so it is sent again; one that still fails stays a non-200 in the result and
+    its case is left out of the comparisons (see `_missing`).
+    """
+    results, _ = await _sweep(runner, cases, 1, label)
+    one = asyncio.Semaphore(1)
+    for _ in range(SERIAL_RETRIES):
+        failed = [i for i, (status, _) in enumerate(results) if status != 200]
+        if not failed or runner.stop.is_set():
+            break
+        await asyncio.sleep(1.0)
+        for i in failed:
+            if runner.stop.is_set():
+                break
+            results[i] = await _send(runner, one, cases[i][0], cases[i][1], i, label)
+    return results
+
+
+def _missing(results: list[tuple[int, dict[str, Any]]]) -> frozenset[int]:
+    """The cases whose baseline answer is not a 200: there is nothing to compare their later answers with."""
+    return frozenset(i for i, (status, _) in enumerate(results) if status != 200)
+
+
 async def _sweep(
     runner: Runner,
     cases: list[tuple[str, dict[str, Any]]],
@@ -273,10 +308,16 @@ def _compare(
     actual: list[tuple[int, dict[str, Any]]],
     allowed: float,
     label: str,
+    skip: frozenset[int] = frozenset(),
 ) -> tuple[int, float]:
-    """Compare every answer; one `golden-diff` line per mismatch (function and json path only). (count, worst)."""
+    """Compare every answer; one `golden-diff` line per mismatch (function and json path only). (count, worst).
+
+    `skip` holds the cases that have no baseline (a failed serial request): they are not compared.
+    """
     mismatches, worst = 0, 0.0
-    for (route, _), want, (status, got) in zip(cases, expected, actual):
+    for i, ((route, _), want, (status, got)) in enumerate(zip(cases, expected, actual)):
+        if i in skip:
+            continue
         if status != 200:
             mismatches += 1
             runner.recorder.line(
@@ -329,7 +370,7 @@ async def run(
                 ]
         else:
             expected = [await inproc(r, b) for r, b in cases]
-        results, _ = await _sweep(runner, cases, 1, "golden-engine")
+        results = await _serial(runner, cases, "golden-engine")
         mismatches, worst = _compare(runner, cases, expected, results, REL_TOL, "engine")
         total = len(cases)
         line(
@@ -344,14 +385,15 @@ async def run(
             runner.abort("more than 5% of the API answers differ from the engine in process")
 
     elif name == "serial":
-        first, _ = await _sweep(runner, cases, 1, "golden-serial")
+        first = await _serial(runner, cases, "golden-serial")
         base = [normalise(d) for _, d in first]
+        missing = _missing(first)
         floor, errors = 0.0, _count_errors(first)
         for _ in range(max(1, args.repeat)):
             again, _ = await _sweep(runner, cases, 1, "golden-serial")
             errors += _count_errors(again)
-            for want, (status, got) in zip(base, again):
-                if status == 200:
+            for i, (want, (status, got)) in enumerate(zip(base, again)):
+                if status == 200 and i not in missing:
                     found = diffs(want, normalise(got))
                     floor = max([floor] + [d[1] for d in found if math.isfinite(d[1])])
         line(
@@ -361,24 +403,26 @@ async def run(
             repeats=args.repeat,
             noise_floor=floor,
             errors=errors,
+            baseline_missing=len(missing),
         )
 
     elif name == "concurrent":
-        base_results, _ = await _sweep(runner, cases, 1, "golden-serial")
+        base_results = await _serial(runner, cases, "golden-serial")
         base = [normalise(d) for _, d in base_results]
+        missing = _missing(base_results)
         again, _ = await _sweep(runner, cases, 1, "golden-serial")
         floor = max(
             [0.0]
             + [
                 d[1]
-                for w, (s, g) in zip(base, again)
-                if s == 200
+                for i, (w, (s, g)) in enumerate(zip(base, again))
+                if s == 200 and i not in missing
                 for d in diffs(w, normalise(g))
                 if math.isfinite(d[1])
             ]
         )
         allowed = max(REL_TOL, 10 * floor)
-        digest = {repr(w): i for i, w in enumerate(base)}
+        digest = {repr(w): i for i, w in enumerate(base) if i not in missing}
         total_mismatch = foreign = errors = 0
         background = (
             asyncio.create_task(_background(runner, args.background)) if args.background else None
@@ -388,9 +432,11 @@ async def run(
                 runner, cases, args.inflight, "golden-concurrent", args.shuffle, rng
             )
             errors += _count_errors(results)
-            m, _worst = _compare(runner, cases, base, results, allowed, "concurrent")
+            m, _worst = _compare(runner, cases, base, results, allowed, "concurrent", skip=missing)
             total_mismatch += m
             for i, (status, got) in enumerate(results):
+                if i in missing:
+                    continue
                 other = digest.get(repr(normalise(got)))
                 if status == 200 and other is not None and other != i and base[other] != base[i]:
                     foreign += 1
@@ -415,6 +461,7 @@ async def run(
             mismatches=total_mismatch,
             foreign_signatures=foreign,
             errors=errors,
+            baseline_missing=len(missing),
         )
 
     elif name == "homogeneity":
