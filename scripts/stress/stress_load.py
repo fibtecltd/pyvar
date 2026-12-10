@@ -301,6 +301,14 @@ class Recorder:
         return classes
 
 
+_UUID = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
+
+
+def _route_label(path: str) -> str:
+    """The route of a request for a log line: no query string, no job id, at most 80 characters."""
+    return _UUID.sub("<id>", path.split("?", 1)[0])[:80]
+
+
 class Runner:
     """One run: the client, the tokens, the open-loop scheduler, the probes and the abort rules."""
 
@@ -399,8 +407,18 @@ class Runner:
         try:
             response = await self.client.request(method, path, headers=headers, json=body)
             return response.status_code, (time.monotonic() - started) * 1000.0, response
-        except httpx.HTTPError:
-            return 0, (time.monotonic() - started) * 1000.0, None
+        except httpx.HTTPError as exc:
+            ms = (time.monotonic() - started) * 1000.0
+            # Runs st-20261209 and st-20261209b each had a status 0 in a serial pass and nothing said what it was (a
+            # server that closed an idle connection, a timeout, a refused connection): the class of the exception
+            # (never its message, which can carry an address) and the route say it.
+            self.recorder.line(
+                cls="transport-error",
+                err=type(exc).__name__,
+                route=_route_label(path),
+                ms=round(ms, 1),
+            )
+            return 0, ms, None
 
     async def one(self, cls: str, scheduled: float) -> None:
         """One request of a class, timed from its scheduled moment (open loop)."""

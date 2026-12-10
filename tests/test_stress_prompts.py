@@ -314,8 +314,14 @@ def test_the_two_steps_that_were_oom_killed_ask_for_more_memory_at_the_same_cpu(
     cold = text(STRESS / "prompts" / "prompt-03-spike-cold-start.txt")
     assert override in accuracy and "OOM-killed" in accuracy
     assert override in cold and "OOM-killed" in cold and "0.5 vCPU as prod, 4 GB" in cold
-    # the other shadows stay at the real size: only the engine pass step names the override
+    # the override is named once, at the head of the (B) steps, and covers the five accuracy shadows: run st-20261209b
+    # saw a status 0 in a serial pass of two 1 GB shadows, and a worker killed for memory is one way to get it
     assert accuracy.count(override) == 1
+    head = next(line for line in accuracy.splitlines() if line.startswith("(B) ORIGIN-LOAD"))
+    assert override in head and "killed worker is a status 0" in head
+    # the load shadows of the other prompts stay at the real size (their numbers depend on it)
+    for name in ("prompt-02-ramp-steady.txt", "prompt-01-baseline.txt"):
+        assert override not in text(STRESS / "prompts" / name)
 
 
 def test_the_edge_probe_step_and_check_describe_what_the_probe_now_does() -> None:
@@ -337,3 +343,26 @@ def test_the_edge_probe_step_and_check_describe_what_the_probe_now_does() -> Non
     assert (args.waf_rest, args.waf_recover, args.waf_sample) == (120.0, 240.0, 15.0)
     # about 9 minutes at most: 60 + 150 + 120 + 240
     assert args.waf_seconds + args.waf_wait + args.waf_rest + args.waf_recover == 570.0
+
+
+def test_the_accuracy_prompt_reads_the_baseline_missing_count_and_the_transport_errors() -> None:
+    """Run st-20261209b: a status 0 in the serial baseline became an empty baseline answer and gate 4 failed on it."""
+    prompt = text(STRESS / "prompts" / "prompt-04-accuracy-golden.txt")
+    check4 = next(line for line in prompt.splitlines() if line.startswith("4 [GATE]"))
+    assert "baseline_missing 0" in check4 and "finding, not a mismatch" in check4
+    assert "transport-error" in prompt
+    assert "awslogs" in prompt  # the db_probe output is still read from the task's log
+
+
+def test_the_first_call_benchmark_takes_a_sample_that_can_finish() -> None:
+    """Run st-20261209b: all 385 first-call processes at 0.5 vCPU had not finished after 107 minutes."""
+    prompt = text(STRESS / "prompts" / "prompt-03-spike-cold-start.txt")
+    assert "--calls,5,--sample,40]" in prompt and "progress line" in prompt
+    bench = (ROOT / "scripts" / "trial_weight_bench.py").read_text(encoding="utf-8")
+    assert '"--sample"' in bench  # the flag belongs to the benchmark, not to the generator
+
+
+def test_gate_5_of_the_baseline_names_the_submits_it_covers() -> None:
+    prompt = text(STRESS / "prompts" / "prompt-01-baseline.txt")
+    gate = next(line for line in prompt.splitlines() if "5 [GATE] vsub" in line)
+    assert "runs (1) and (2) through the edge" in gate and "run (3)" in gate and "no gate" in gate

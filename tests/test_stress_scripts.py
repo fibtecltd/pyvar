@@ -826,6 +826,142 @@ def golden_run(
     return runner, lines_of(out)
 
 
+KUPIEC = "kupiec_pof_test"
+CONCURRENT = [
+    "--pass",
+    "concurrent",
+    "--inflight",
+    "4",
+    "--shuffle",
+    "--repeat",
+    "3",
+    "--max-rps",
+    "1000",
+]
+
+
+def failing_first(fn: str, times: int) -> Any:
+    """A handler that answers like the echo service except that the first `times` requests for `fn` die on the wire."""
+    seen = {"n": 0}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith(fn):
+            seen["n"] += 1
+            if seen["n"] <= times:
+                raise httpx.ReadError("connection closed under the request to 10.1.2.3")
+        return echo_handler(request)
+
+    return handler
+
+
+def summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    return [r for r in rows if r["cls"] == "golden"][0]
+
+
+def test_a_transport_error_in_the_baseline_is_sent_again_and_never_becomes_the_baseline() -> None:
+    """Run st-20261209b: one baseline request ended with status 0, its answer {} became the baseline, and the 3 concurrent
+    answers of that case (all 200) differed from it: gate 4 FAIL, "shape", want "<missing>"."""
+    _, rows = golden_run(CONCURRENT, failing_first(KUPIEC, 1))
+    result = summary(rows)
+    assert result["mismatches"] == 0 and result["foreign_signatures"] == 0
+    assert result["baseline_missing"] == 0 and result["errors"] == 0
+    failed = [r for r in rows if r["cls"] == "golden-serial" and r["s"] == 0]
+    assert (
+        len(failed) == 1
+    )  # the failed attempt is still a line, so the pass shows that it happened
+
+
+def test_a_baseline_that_keeps_failing_leaves_its_case_out_and_says_so() -> None:
+    _, rows = golden_run(CONCURRENT, failing_first(KUPIEC, 1 + golden.SERIAL_RETRIES))
+    result = summary(rows)
+    assert result["baseline_missing"] == 1
+    assert result["mismatches"] == 0 and result["foreign_signatures"] == 0 and result["errors"] == 0
+    assert not [r for r in rows if r["cls"] == "golden-diff"]
+
+
+def test_before_the_fix_the_same_failure_was_three_mismatches() -> None:
+    """The old behaviour, written out: the baseline of the failed case is {} and each repeat differs from it."""
+    base = {"fn": KUPIEC, "size": 5.0, "duration_ms": 3}
+    assert golden.diffs(
+        golden.normalise({}), golden.normalise(base)
+    )  # "shape": the pass used to count this
+    assert golden.leaf(golden.normalise({}), ".size") == "<missing>"
+
+
+def test_the_serial_pass_also_sends_a_failed_baseline_request_again() -> None:
+    _, rows = golden_run(
+        ["--pass", "serial", "--repeat", "2", "--max-rps", "1000"], failing_first(KUPIEC, 1)
+    )
+    assert summary(rows) == {
+        **summary(rows),
+        "noise_floor": 0.0,
+        "errors": 0,
+        "baseline_missing": 0,
+    }
+    _, rows = golden_run(
+        ["--pass", "serial", "--repeat", "2", "--max-rps", "1000"],
+        failing_first(KUPIEC, 1 + golden.SERIAL_RETRIES),
+    )
+    assert summary(rows) == {
+        **summary(rows),
+        "noise_floor": 0.0,
+        "errors": 1,
+        "baseline_missing": 1,
+    }
+
+
+def test_the_engine_pass_does_not_count_a_transient_transport_error_as_a_difference() -> None:
+    async def inproc(path: str, body: dict[str, Any]) -> dict[str, Any]:
+        return echo(path, body)
+
+    _, rows = golden_run(["--pass", "engine"], failing_first(KUPIEC, 1), inproc)
+    assert summary(rows)["mismatches"] == 0 and summary(rows)["errors"] == 0
+    _, rows = golden_run(
+        ["--pass", "engine"], failing_first(KUPIEC, 1 + golden.SERIAL_RETRIES), inproc
+    )
+    assert summary(rows)["mismatches"] == 1  # a request that keeps failing is still a finding
+
+
+def test_a_concurrent_request_that_fails_is_still_a_mismatch() -> None:
+    """Only the baseline is retried: an answer that fails under load is what the pass is looking for."""
+    state = {"serial": 0}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith(KUPIEC):
+            state["serial"] += 1
+            if (
+                state["serial"] == 3
+            ):  # the first request after the two serial sweeps: a concurrent one
+                raise httpx.ReadError("closed")
+        return echo_handler(request)
+
+    _, rows = golden_run(CONCURRENT, handler)
+    assert summary(rows)["mismatches"] == 1 and summary(rows)["errors"] == 1
+
+
+def test_a_transport_error_prints_its_class_and_route_and_nothing_else() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectTimeout("no answer from 10.9.8.7 for key tgak_secret")
+
+    runner, out = make([*BASE, "--profile", "idle"], handler)
+
+    async def go() -> tuple[int, float, Any]:
+        runner.t0 = 0.0
+        try:
+            return await runner.call(
+                "GET", "/api/v1/var/result/123e4567-e89b-12d3-a456-426614174000?token=abc"
+            )
+        finally:
+            await runner.client.aclose()
+
+    status, _, response = asyncio.run(go())
+    assert status == 0 and response is None
+    row = [r for r in lines_of(out) if r["cls"] == "transport-error"][0]
+    assert row["err"] == "ConnectTimeout" and row["route"] == "/api/v1/var/result/<id>"
+    assert "10.9.8.7" not in out.getvalue() and "tgak_" not in out.getvalue()
+    assert "token=abc" not in out.getvalue() and "123e4567" not in out.getvalue()
+
+
 def test_golden_can_be_limited_and_paced() -> None:
     _, rows = golden_run(["--pass", "serial", "--limit", "3", "--max-rps", "200"], echo_handler)
     assert [r for r in rows if r["cls"] == "golden"][0]["cases"] == 3
