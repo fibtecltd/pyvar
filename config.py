@@ -183,6 +183,14 @@ class Settings(BaseSettings):
     # Free tier: 20 a day (was 10; doubled on 2026-11-16, the owner's decision A6). Per-user, all /api/v1
     # compute endpoints. Read through api/tiers.py, not directly.
     rate_limit_free_daily: int = 20
+    # The limiter's cache sockets. Run st-20261210a (drill D4, a cache that hangs instead of refusing): the limiter's
+    # sync Redis calls had NO socket timeout, so one request blocked the whole event loop of its worker until the
+    # kernel gave up (45 s): /health took 45.2 s, cheap calls timed out at 60 s, and the load balancer would have killed
+    # the task. A connect or read that takes longer than this fails (and the limiter fails open); after a failure the
+    # limiter does not ask the cache again for `rate_limit_breaker_open_seconds`, so a dead cache costs a worker one
+    # timeout in that period instead of one per call (api/middleware/rate_limit.py::GuardedStrategy).
+    rate_limit_redis_timeout_seconds: float = 0.5
+    rate_limit_breaker_open_seconds: float = 10.0
     rate_limit_pro_daily: int = 500  # per-user, all /api/v1 compute endpoints
     rate_limit_register_per_hour: int = 5  # per-IP, POST /auth/register only
 
