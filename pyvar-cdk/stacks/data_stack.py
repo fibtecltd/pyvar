@@ -114,7 +114,10 @@ class DataStack(Stack):
         # is a placeholder, not tuned: the baseline is an hourly maximum of 80% over 46 days at 1.0 ACU
         # (docs/plan-aurora-floor-measurement.md). The alerts topic is owned by alerts_stack and is
         # referenced by its deterministic ARN, as queue_stack.py does, to avoid a dependency cycle.
-        # It follows the INSTANCE that is the writer today: after a failover it would watch the other one.
+        # It follows the ROLE, not an instance: the metric is the cluster's own CPUUtilization with Role=WRITER, so
+        # after a failover it reads the new writer. (Run st-20261210a's failover drill moved the writer to the other
+        # instance and the alarm, which named the instance of that day, watched the reader; the agent of run
+        # st-20261211 read that a cluster-and-Role metric exists. docs/stress/results/st-20261211.md.)
         if cfg.env_name == "prod":
             alerts_topic = sns.Topic.from_topic_arn(
                 self,
@@ -132,7 +135,10 @@ class DataStack(Stack):
                 metric=cloudwatch.Metric(
                     namespace="AWS/RDS",
                     metric_name="CPUUtilization",
-                    dimensions_map={"DBInstanceIdentifier": self.aurora.instance_identifiers[0]},
+                    dimensions_map={
+                        "DBClusterIdentifier": self.aurora.cluster_identifier,
+                        "Role": "WRITER",
+                    },
                     statistic="Average",
                     period=Duration.minutes(5),
                 ),

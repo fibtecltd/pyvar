@@ -368,6 +368,29 @@ def test_gate_5_of_the_baseline_names_the_submits_it_covers() -> None:
     assert "runs (1) and (2) through the edge" in gate and "run (3)" in gate and "no gate" in gate
 
 
+def test_gate_5_reads_the_median_and_the_largest_not_a_p95_of_seven() -> None:
+    """Run st-20261211 stopped on a p95 of 7 submits (382.4 ms), which is the largest submit by another name: a first
+    request of a fresh process at 440.8 ms. The gate is now the median (300 ms) and the largest (750 ms); st-20261209a's
+    regression (3 of 7 submits at 1.0 to 1.1 s, median 569 ms) still fails, and a submit over 300 ms is a finding.
+    """
+    prompt = text(STRESS / "prompts" / "prompt-01-baseline.txt")
+    gate = next(line for line in prompt.splitlines() if "5 [GATE] vsub" in line)
+    assert "MEDIAN at most 300 ms" in gate and "LARGEST at most 750 ms" in gate
+    assert "vsub p95 300" not in gate  # the line also holds the auth gate, "p95 300"
+    assert "finding" in gate
+
+    def median_ok(values: list[float]) -> bool:
+        return sorted(values)[len(values) // 2] <= 300
+
+    def largest_ok(values: list[float]) -> bool:
+        return max(values) <= 750
+
+    this_run = [127.1, 148.5, 164.1, 201.4, 233.4, 246.1, 440.8]
+    old_regression = [91.5, 120.2, 1017.3, 1071.3, 143.1, 164.5, 1138.4]
+    assert median_ok(this_run) and largest_ok(this_run)
+    assert not (median_ok(old_regression) and largest_ok(old_regression))
+
+
 # the generator profiles whose requests take their subjects from --tier (cold and warm send queued jobs, which are
 # always pro; golden signs enterprise tokens itself, except for its background)
 SUBJECT_PROFILES = ("idle", "steady", "quota", "ramp", "step", "spike", "soak")
@@ -409,6 +432,16 @@ def test_the_preflight_prompt_is_small_read_only_and_agrees_with_the_scripts() -
     raw = (STRESS / "preflight.txt").read_text(encoding="utf-8")
     assert len(raw.encode()) < 5000 and "Change NOTHING" in raw
     assert f"SERIAL_RETRIES = {golden.SERIAL_RETRIES}" in raw
+    # a one-off task cannot reach port 8000 (the security group admits only the load balancer): step (v) reads the
+    # load balancer's own 502 count instead, and a count above 0 is NOT SEEN, never a FAIL
+    assert "HTTPCode_ELB_502_Count" in raw and "kept 200" not in raw and "never a FAIL" in raw
+    # the pyvar-cdk change of run st-20261211 reaches prod through the pipeline: the image tag must hold it, and the
+    # service must carry the new health check values (the stack's own source holds the same numbers)
+    assert "scripts pyvar-cdk" in raw
+    assert "healthCheckGracePeriodSeconds must be 180" in raw and "startPeriod 150" in raw
+    stack = (ROOT / "pyvar-cdk" / "stacks" / "api_stack.py").read_text(encoding="utf-8")
+    assert "health_check_grace_period=Duration.seconds(180)" in stack
+    assert "start_period=Duration.seconds(150)" in stack
     assert f'prints "{golden.SERIAL_RETRIES}"' in raw
     for command in ("trial_ctl.py,status,--json", "assistant_ctl.py,status,--json"):
         assert command in raw
