@@ -467,3 +467,31 @@ def test_the_driver_can_carry_the_sessions_of_an_earlier_run() -> None:
         "CARRY=<RUN_ID of an earlier run>" in driver
         and "(in this run, or in the CARRY run)" in driver
     )
+
+
+def test_each_queue_drill_trial_has_its_own_simulation_count_and_the_kill_waits_for_two() -> None:
+    """Run st-20261210a: two tasks of one RUN_ID send identical job bodies (the unique part is the job's number inside
+    its task) and the result cache keeps an answer for an hour, so a repeated trial queued nothing; and one kill landed
+    on the site's own refresher job, which shows as 1 in flight."""
+    prompt = text(STRESS / "prompts" / "prompt-07b-drills-queue.txt")
+    assert "--sims <100000 + the trial's number 1 to 4" in prompt and "--sims 100000;" not in prompt
+    assert "as soon as it shows 2 or more" in prompt and "refresher job" in prompt
+    assert stress_load.var_payload("r", 0, 100_001) != stress_load.var_payload("r", 0, 100_002)
+    assert stress_load.var_payload("r", 0, 100_001) == stress_load.var_payload("r", 0, 100_001)
+
+
+def test_the_findings_check_is_small_and_reads_only() -> None:
+    """docs/stress/verify-findings-st-20261210a.txt is run by an agent against prod: under 5,000 bytes and no write."""
+    raw = (STRESS / "verify-findings-st-20261210a.txt").read_text(encoding="utf-8")
+    assert len(raw.encode()) < 5000 and "Change NOTHING" in raw
+    for write in (
+        "update-service",
+        "stop-task --",
+        "terminate-instances",
+        "put-",
+        "delete-",
+        "run-task ",
+        "failover",
+    ):
+        assert write not in raw.replace("no run-task", "")
+    assert "recommendation" in raw  # facts only
