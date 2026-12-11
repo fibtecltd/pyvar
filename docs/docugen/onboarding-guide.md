@@ -1,179 +1,242 @@
 # Onboarding guide
 
-This guide gets a new engineer from a fresh checkout to a running local stack, a first API call and a first change. It points at the code and the project's own rules. For the design see [architecture-overview.md](architecture-overview.md); for the routes see [api-reference.md](api-reference.md).
+A path for a new contributor: what to install, how to run the stack, where to read first, how to change things and
+what the project's own contributing rules say. Each step cites the file it comes from. The project's
+`CONTRIBUTING.md` tells contributors to read `CLAUDE.md` in full first (`CONTRIBUTING.md:8-11`); `CLAUDE.md` was
+not read for this guide, so rules that only it states are not covered here.
 
-## 1. What you are working on
+## 1. Know the shape of the system
 
-pyvar is a risk-computation REST API: 385 functions in 8 domains served by a FastAPI app, plus Monte Carlo VaR as a queued job run by Celery workers (`README.md:12-15`). The compute code is in `engine/`, request and response models in `schemas/`, routes in `api/routes/`, persistence in `storage/`, infrastructure in `pyvar-cdk/`.
+Read [architecture-overview.md](architecture-overview.md) first, then [api-reference.md](api-reference.md). In short:
 
-Read these first, in this order:
+- `main.py` builds a FastAPI app; routers live in `api/routes/` (`main.py:158-288`).
+- Domain endpoints call functions in `engine/` directly inside the request handler
+  (`api/routes/market_risk.py:269-289`). Only VaR is queued: `api/routes/var.py` submits a Celery task defined in
+  `tasks/var_task.py` (`api/routes/var.py:370-374`, `tasks/var_task.py:358-364`).
+- Accounts, API keys, VaR job audit rows, billing events and usage rows are in PostgreSQL (`storage/models.py`).
+  Redis holds the Celery result backend, the result cache and rate-limit counters.
 
-1. `README.md`: what it is, layout, quick start, disclaimer.
-2. `CLAUDE.md`: the project's own context file. `CONTRIBUTING.md` says to read it in full and that it wins if the two disagree (`CONTRIBUTING.md:8-11`). It holds the Numba rules, the Celery and Alembic rules and the authentication rules.
-3. `CONTRIBUTING.md`: how to add a function, the regulatory review rule and the PR checklist.
-4. This documentation set.
+## 2. Prerequisites
 
-The README includes a disclaimer you should know before touching formulas: output is not regulatory, financial or legal advice, and some functions carry a `caveat` in `portal/functions.json` (`README.md:249-264`).
+The README's quick start uses Python packages from `requirements.txt`, Docker for Redis and PostgreSQL and `pytest`
+(`README.md:107-165`). CI runs on Python 3.11 and 3.12 (`.github/workflows/ci.yml:83-88`) and the `Dockerfile` base
+image is Python 3.11 (`Dockerfile:44`). Heavy numerical packages (Numba, Ray, SciPy, QuantLib) are in
+`requirements-heavy.txt` and are installed in their own layer in the image (`Dockerfile:72-77`); the README's own
+instruction is a single `pip install -r requirements.txt` (`README.md:109-113`).
 
-## 2. Mental model in six lines
+## 3. Run it locally
 
-- One FastAPI app (`main.py:150-280`) serves the API under `/api/v1`, the static portal at `/`, and an assistant answer bank at `/assistant/bank`.
-- Domain functions run inline in the request. The one exception is `POST /api/v1/var/compute`, which writes an audit row, enqueues a Celery task and returns 202 (`api/routes/var.py:179-331`).
-- Credentials are a 60-minute session JWT or a durable `pyvar_` API key. Tier limits live in one table, `api/tiers.py`.
-- Postgres holds accounts, keys and two audit logs. Redis holds Celery results, the result cache, rate-limit counters, job-done events and the trial and assistant state.
-- The same Docker image runs the API and the worker (`docker-compose.yml:119`).
-- Infrastructure is AWS CDK in `pyvar-cdk/`, deployed by a self-mutating pipeline (`pyvar-cdk/app.py:50-56`).
+There are two routes in the repository.
 
-## 3. Prerequisites
+### Route A: the README's step-by-step quick start (`README.md:107-177`)
 
-| Need | Why | Source |
+1. Install dependencies: `pip install -r requirements.txt`.
+2. Start Redis (`redis:7-alpine`) and PostgreSQL (`postgres:16-alpine`) containers (`README.md:118-124`).
+3. Apply migrations: `python scripts/db.py upgrade` (`README.md:126-133`).
+4. Generate fixture data with `ingestion.fixtures.generate_fixture_parquet` (`README.md:135-140`).
+5. Start the API: `uvicorn main:app --reload --port 8000`; the interactive reference is served at `/docs`
+   (`README.md:142-147`).
+6. In a second terminal start the worker: `python worker.py` (`README.md:149-153`, `worker.py:33-43`).
+7. Optionally start the Streamlit UI: `streamlit run ui/app.py` (`README.md:155-159`). `ui/app.py` was not read.
+
+### Route B: Docker Compose (`docker-compose.yml:1-29`)
+
+The compose file defines `pyvar-api` (port 8000, health check on `/health`), `pyvar-api-dev` (hot reload, profile
+`dev`), `worker`, `redis`, `postgres` and `flower` (profile `monitoring`) (`docker-compose.yml:34-192`). It expects an
+external Docker network named `pyvar_net` created beforehand, and the file's own header gives the commands to start the
+stack and to run migrations (`docker-compose.yml:17-28`, `docker-compose.yml:198-202`). The services read a `.env` file
+(`docker-compose.yml:41`); copy it from `.env.example`, which lists these variable names: `APP_ENV`, `JWT_SECRET`,
+`POSTGRES_DSN`, `CELERY_BROKER_URL`, `CELERY_RESULT_BACKEND`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`,
+`AWS_DEFAULT_REGION`, `S3_BUCKET`, `S3_ENDPOINT_URL`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `SENTRY_DSN`,
+`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` and `STRIPE_PRICE_ID_PRO` (`.env.example:5-32`). Set your own value for
+`JWT_SECRET`: the lifespan hook refuses to start a hosted environment on the public default secret
+(`main.py:106-107`, `config.py:555`).
+
+Which settings exist and their defaults are in the `Settings` class (`config.py:22`); the file is long and was read
+only for the fields cited in these pages.
+
+### Local behaviour to expect
+
+- Several start-up tasks run only when `app_env` is one of `dev`, `staging`, `prod` or `production`
+  (`config.py:19`, `main.py:123-145`), so a local run skips the trial-lane warm-up, the submit-path warm-up and the
+  `var_jobs` reconciler.
+- The Numba kernel is compiled on start-up with a tiny run (`main.py:112-117`), and the Docker image precompiles
+  its cache at build time (`Dockerfile:83-103`).
+- Local broker and result backend are Redis; on AWS the README says SQS FIFO is the broker (`README.md:215`).
+  `worker.py` reads the queue name from `SQS_QUEUE_NAME` and falls back to `celery` (`worker.py:40`).
+- AWS calls (CloudWatch metrics, S3) are guarded: the kickstart metric is only sent when running in ECS
+  (`api/routes/var.py:164-165`), job metrics swallow errors (`tasks/var_task.py:49-81`), and S3 can point to a
+  local MinIO through `S3_ENDPOINT_URL` (`storage/s3.py:34-47`).
+
+### Try a call
+
+The quickest authenticated path described in the code is the email link flow, which needs SES in a hosted
+environment and falls back to a log-only stub when the SES call fails (`api/routes/auth.py:13-22`). Two repository
+scripts exist for minting credentials, `scripts/mint_api_key.py` and `scripts/mint_internal_token.py`; they were
+listed but not read, so how they are used is not determined from the source.
+
+## 4. Database migrations
+
+`scripts/db.py` wraps Alembic with these commands: `upgrade`, `downgrade -1`, `revision "msg"`, `current`,
+`history`, `check` and `sql` (`scripts/db.py:4-11`, `README.md:181-191`). Migrations are in `migrations/versions/`,
+`0001_initial.py` to `0010_user_tier_expires_at.py`, and `alembic.ini` is at the repository root. The runtime uses
+`asyncpg` for the API and `psycopg2` for the worker and for migrations (`storage/session.py:20-28`,
+`storage/session.py:84-90`). `var_jobs`, `billing_events` and `api_keys` rows are never deleted by application code:
+the models describe them as audit records (`storage/models.py:173-174`, `storage/models.py:205-209`).
+
+## 5. Run the checks
+
+The project's CI jobs (`.github/workflows/ci.yml`) are a reference for what a pull request must pass:
+
+| Job | What it runs | Evidence |
 |---|---|---|
-| Python 3.11 (CI also runs 3.12) | runtime | `CLAUDE.md:15`, `.github/workflows/ci.yml:88` |
-| Docker | Redis, Postgres, or the whole stack | `README.md:115-124`, `docker-compose.yml` |
-| Redis 7 and Postgres 16 | broker, cache and database | `README.md:118-124`, `.github/workflows/ci.yml:90-111` |
-| Node and `aws-cdk` | only for infrastructure work | `README.md:197-200`, `.github/workflows/ci.yml:159-166` |
+| Lint & type check | `black --check --line-length 100 .`, `isort --check-only .`, `ruff check .` | `.github/workflows/ci.yml:33-61` |
+| Security scan | `bandit -r . -ll -x tests/` | `.github/workflows/ci.yml:64-80` |
+| Tests | `pytest -v --cov=. --cov-fail-under=80` on Python 3.11 and 3.12, with Redis and PostgreSQL services | `.github/workflows/ci.yml:83-139` |
+| CDK synth | `cdk synth --context env=dev` with a dummy account | `.github/workflows/ci.yml:148-179` |
+| Docker build | builds the `Dockerfile` without pushing | `.github/workflows/ci.yml:182-199` |
 
-Dependency files: `requirements.txt`, `requirements-ci.txt`, `requirements-heavy.txt`. Environment variables are defined in `config.py` through pydantic-settings, with a template in `.env.example` (`README.md:49-54`).
+`pyproject.toml` sets the isort profile, a line length of 100 for black and the Bandit and mypy options
+(`pyproject.toml:1-27`). `pytest.ini` sets `asyncio_mode = auto` and `testpaths = tests` (`pytest.ini:2-8`). The
+repository also has a `.pre-commit-config.yaml`, which was not read.
 
-## 4. Run it locally
+The `tests/` directory has one `test_*.py` module per area, for example `tests/test_api.py`,
+`tests/test_api_keys.py`, `tests/test_alm_irrbb.py` and many `tests/test_assistant_*.py` modules, plus
+`tests/validation/` and `tests/security/` subdirectories (directory listing). The contributor rules for tests are in
+`CONTRIBUTING.md`: engine tests do not mock engine functions; API tests use `httpx.AsyncClient` against
+`create_app()` and mock Celery's `apply_async` and `AsyncResult`; no real AWS services are used; 80% coverage is the
+minimum (`CONTRIBUTING.md:119-132`). Route modules for the eight domains are omitted from coverage because they are
+auto-generated wrappers (`pyproject.toml:29-39`). A comment in `api/routes/var.py` notes that `tests/conftest.py` has an
+autouse fixture that patches `api.middleware.rate_limit._limiter` (`api/routes/var.py:311-313`); that fixture file was
+not read.
 
-### Option A: manual
+## 6. Where to read first
 
-These are the README's steps (`README.md:107-177`):
+A suggested order, based on how a VaR request travels:
 
-1. `pip install -r requirements.txt`
-2. Start Redis 7 and Postgres 16 containers with database `pyvar` (the exact `docker run` commands, including the development password, are at `README.md:118-124`).
-3. Apply migrations: `python scripts/db.py upgrade`. This creates `alembic_version`, `var_jobs`, `users`, `api_usage`, `api_keys` and `billing_events` (`README.md:129-133`). Ten migrations exist, `0001_initial` to `0010_user_tier_expires_at` (`migrations/versions/`).
-4. Generate fixture data with `ingestion.fixtures.generate_fixture_parquet` (`README.md:138-139`).
-5. Start the API: `uvicorn main:app --reload --port 8000`. Interactive docs appear at `/docs` (`README.md:145-146`).
-6. In another terminal start the worker: `python worker.py` (`README.md:152`). It reads `CELERY_CONCURRENCY`, `SQS_QUEUE_NAME` and `CELERY_WORKER_POOL` from the environment (`worker.py:34-42`).
-7. Optionally start the Streamlit dashboard: `streamlit run ui/app.py` (`README.md:158`).
+1. `main.py`: wiring and start-up.
+2. `api/middleware/auth.py`, then `api/tiers.py`: who is calling and what they may do.
+3. `api/middleware/rate_limit.py` (the module docstring explains the single account-wide quota).
+4. `api/routes/var.py`, `tasks/var_task.py`, `engine/montecarlo.py`: the one asynchronous path.
+5. `api/routes/market_risk.py` and `schemas/market_risk.py`: the template every domain route follows.
+6. `storage/models.py`, `storage/session.py`, `storage/reconcile.py`: persistence.
+7. `api/routes/trial.py` and `api/middleware/trial.py`, then `api/assistant/routes.py`: the two newer, guarded
+   surfaces. `api/middleware/trial.py` was not read.
 
-### Option B: Docker Compose
+Most modules start with a "Reasoning" docstring that explains why the code is shaped as it is; those docstrings are
+a good first read for each file.
 
-`docker-compose.yml` defines `pyvar-api`, `pyvar-api-dev` (profile `dev`, with `--reload`), `worker`, `redis`, `postgres` and `flower` (profile `monitoring`) (`docker-compose.yml:34`, `:75`, `:114`, `:147`, `:163`, `:182`). Its header says to create the shared network once with `docker network create pyvar_net`, then `docker compose up`, and to run migrations with `docker compose run --rm pyvar-api python scripts/db.py upgrade` (`docker-compose.yml:17-26`). The services read a `.env` file (`docker-compose.yml:41`).
+## 7. Making a change
 
-`pyvar-full/` is a packaged variant of the full stack that adds a one-shot `migrate` service, so `docker compose up` alone is enough (`pyvar-full/README.md:23-32`). `pyvar-local/` is the engine and a CLI only, with no API server (`pyvar-local/README.md:3-26`).
+### Adding a risk function (the project's eight steps)
 
-### Smoke test
+`CONTRIBUTING.md` lists eight steps (`CONTRIBUTING.md:27-38`):
 
-`GET /health` returns `status`, `app` and `env` (`main.py:254-256`). The compose healthcheck calls it (`docker-compose.yml:63-68`).
+1. Add the `@njit` kernel to `engine/`.
+2. Add a public wrapper with type hints and a Google-style docstring.
+3. Add Pydantic v2 request and response schemas in `schemas/`.
+4. Add a Celery task in `tasks/`.
+5. Add a FastAPI route in `api/routes/`.
+6. Add engine tests.
+7. Add API tests covering auth, validation and tier enforcement.
+8. Update `CLAUDE.md` section 2 (repository layout).
 
-## 5. Make your first API call
+Then regenerate the catalogue with `python3 scripts/generate_function_catalog.py` so `portal/functions.json` stays
+accurate (`CONTRIBUTING.md:40-45`).
 
-1. **Register.** `POST /api/v1/auth/register` with `{"email": "you@example.com"}` (`pyvar-full/README.md:38-41`). The answer is always the same 202. If SES is unavailable, as in local development without AWS credentials, sending falls back to a log-only stub, so look in the API log for the link; what exactly is logged was not read (`api/routes/auth.py:19-22`).
-2. **Verify.** Open the e-mailed link, which calls `GET /api/v1/auth/verify?token=...` and returns a 60-minute session token (`schemas/auth.py:41-49`).
-3. **Create a key.** `POST /api/v1/auth/api-keys` with the session token as the bearer. The secret is shown once (`api/routes/auth.py:333-337`). `scripts/mint_api_key.py` also exists; its behaviour was not read.
-4. **Call a function.** For example, from the client SDK:
-   ```python
-   from pyvar_client import Client
-   client = Client()  # reads PYVAR_API_KEY
-   client.market_risk.historical_simulation_var(returns=[...], portfolio_value=1_000_000, confidence_level=0.99)
-   ```
-   (`pyvar-client/README.md:17-29`). Or call `POST /api/v1/market-risk/historical_simulation_var` directly with a JSON body.
-5. **Run a VaR job.** `POST /api/v1/var/compute` with `portfolio_value` and at least 30 `returns`, then poll `GET /api/v1/var/result/{task_id}` until `status` is `success` (`schemas/var.py:38-66`, `api/routes/var.py:179-183`, `:430-436`). `client.var.compute(...)` does the submit and poll for you (`pyvar-client/README.md:44-62`).
+What the code shows differs from step 4: `tasks/` holds only `tasks/var_task.py`, and the eight domain routers call
+engine functions inline without a Celery task (`api/routes/market_risk.py:269-289`). The domain route modules say
+they were generated by `scripts/gen_p3.py` (`api/routes/market_risk.py:1-7`); that script was not read, so whether a
+new function is added by editing it or by hand is not determined from the source. The trial lane's `registry()`
+raises `RuntimeError` when a whitelisted name is not exactly one POST route (`api/routes/trial.py:117-138`), which
+matters when a function is renamed.
 
-If you hit the free tier's daily compute quota, it is 20 requests a day by default (`config.py:180`).
+If your request model has counts such as paths, steps or scenarios, subclass `CountLimits` so oversized requests get a
+422 before the engine runs (`schemas/limits.py:55-60`). If the function is memory-heavy, flag the model `heavy` so its
+engine call is serialised per API task (`api/heavy.py:16-17`, `api/heavy.py:84-101`).
 
-## 6. Where to find things
+### Numba rules (`CONTRIBUTING.md:49-74`)
 
-| You want to... | Look in |
-|---|---|
-| change the app wiring, add a router | `main.py:196-251` |
-| add or change a domain endpoint | `api/routes/<domain>.py`, `schemas/<domain>.py`, `engine/<prefix>_*.py` |
-| change VaR submit or result behaviour | `api/routes/var.py`, `tasks/var_task.py`, `schemas/var.py` |
-| change the Monte Carlo kernel | `engine/montecarlo.py` |
-| change a tier's limits | the matching row in `api/tiers.py:75-142` |
-| change authentication | `api/middleware/auth.py`, `api/middleware/api_keys.py` |
-| change rate limits | `api/middleware/rate_limit.py` |
-| change a table | `storage/models.py` plus a new file in `migrations/versions/` |
-| change billing | `api/routes/billing.py`, `api/middleware/billing_lifecycle.py` |
-| change the trial lane | `api/routes/trial.py`, `api/middleware/trial.py`, `api/trial_whitelist.py` |
-| change the assistant | `assistant/`, `api/assistant/` |
-| change infrastructure | `pyvar-cdk/stacks/` |
-| see the canonical function list | `portal/functions.json`, `pyvar_functions.csv` |
-| operator scripts | `scripts/` (database, keys, education grants, erasure, audit clean-up, benchmarks) |
+Kernels are stateless, take float64 arrays, use `@njit(parallel=True, cache=True)` with `prange` for parallel loops,
+receive pre-drawn random numbers and return only NumPy arrays; conversion to Python types happens in the wrapper.
+`engine/montecarlo.py` is the worked example: `_draw_random_shocks` runs outside the JIT region and
+`_simulate_paths` is the `@njit` kernel (`engine/montecarlo.py:21-72`).
 
-## 7. Common tasks
+### Regulatory changes
 
-### Add a new risk function
+Code marked `[REGULATORY]` implements cited Basel, FRTB, MiFID II or EMIR requirements. The project asks for a `reg/*`
+branch, a cited source, updated tests, a `CHANGELOG.md` entry and a second reviewer (`CONTRIBUTING.md:78-97`).
 
-`CONTRIBUTING.md:27-45` lists eight steps: an `@njit` kernel in `engine/`, a typed public wrapper, Pydantic schemas in `schemas/`, a Celery task in `tasks/`, a FastAPI route in `api/routes/`, engine tests, API tests, and an update to the `CLAUDE.md` layout. Afterwards run `python3 scripts/generate_function_catalog.py` so `portal/functions.json` stays accurate.
+### Commit and PR conventions
 
-Note the drift on step 4: `tasks/` contains only `var_task.py`, and the eight domain routers call the engine inline rather than through Celery (`main.py:217-219`, `api/routes/trial.py:15-18`). Follow the pattern of a neighbouring endpoint in the same domain rather than adding a task by default.
+Commit messages follow `type(scope): summary`; the PR checklist asks for black, isort, ruff, mypy and bandit to be
+clean (`CONTRIBUTING.md:136-154`).
 
-### Change the database
+## 8. Things that surprise newcomers
 
-All schema changes go through Alembic. Never use `Base.metadata.create_all()` in production code and never edit a committed migration (`CLAUDE.md:184-187`). The wrapper commands are `python scripts/db.py upgrade`, `downgrade -1`, `revision "msg"`, `current`, `history`, `check` (non-zero when migrations are pending) and `sql` (`README.md:184-191`). The audit tables `var_jobs` and `billing_events` are append-only, kept six years, and only the clean-up command may delete from them (`CLAUDE.md:191-200`).
+- **One quota for every compute endpoint.** The daily limit is a single bucket keyed by account, not per route;
+  the code comments count 386 endpoints, and the eight domain routers hold 385 `POST` routes besides
+  `/var/compute` (`api/middleware/rate_limit.py:24-31`).
+- **Redis outages do not stop requests.** Rate limits, the result cache and metrics fail open; the VaR audit insert and
+  the API-key store fail closed (`api/middleware/rate_limit.py:48-52`, `api/routes/var.py:39-49`,
+  `api/middleware/api_keys.py:19-22`).
+- **Tiers come from one table.** Add a tier by adding a row in `api/tiers.py` and an entry in `KNOWN_TIERS`
+  (`api/tiers.py:44-46`); the module docstring says a test fails until the two agree (`api/tiers.py:11-14`).
+- **A tier must reach a token only via `effective_tier()`** (`api/tiers.py:161-169`).
+- **Results are cached by request body.** Identical VaR requests may return 200 with `task_id` `"cached"`
+  (`api/routes/caching.py:94-98`, `api/routes/caching.py:158-165`).
+- **Wrong-method calls fall through to the portal** unless the path prefix is in `_RESERVED_PATH_PREFIXES`; add a new
+  prefix there when you add a top-level router (`main.py:63-75`).
+- **Do not hand-edit the assistant bank.** `assistant/README.md` says the bank is rebuilt by
+  `python -m assistant.bank` and must never be edited by hand (`assistant/README.md:60`).
+- **Secrets stay out of logs.** The API-key creation route logs only the key prefix (`api/routes/auth.py:397-398`).
 
-### Touch regulatory logic
+## 9. Deployment pointers
 
-Code marked `[REGULATORY]` implements specific Basel, FRTB, MiFID II or EMIR requirements. Use a `reg/*` branch, cite the document and section, update tests and `CHANGELOG.md`, and get a second reviewer (`CONTRIBUTING.md:78-97`). The fixed values include the `[0.90, 0.9999]` confidence range, the 250-day traffic-light test and the FRTB P&L attribution thresholds (`CLAUDE.md:402-442`).
+The CDK app is in `pyvar-cdk/`; the README's commands are `cdk bootstrap` for two regions then
+`cdk deploy pyvar-pipeline --context account=ACCOUNT` (`README.md:195-204`, `pyvar-cdk/app.py:1-15`). After that the
+pipeline stack handles deploys on a push to the main branch (`pyvar-cdk/app.py:8-11`). Stack contents were not read.
+Other published packages in the repository have their own CI workflows (`.github/workflows/pyvar-client-ci.yml`,
+`.github/workflows/pyvar-jupyter-ci.yml`, `.github/workflows/pyvar-local-ci.yml`, `.github/workflows/plugins-ci.yml`);
+those workflows were listed, not read.
 
-### Add a tier or change a limit
+## Not determined from the source
 
-Add a `TierPolicy` row in `api/tiers.py` and the name to `KNOWN_TIERS`. Its test fails until both agree, and no other module may read per-tier numbers (`api/tiers.py:11-16`, `api/tiers.py:44-46`).
-
-### Rebuild the assistant answer bank
-
-The bank under `portal/assistant/bank/` is built by `python -m assistant.bank build --max-usd N` and verified by `python -m assistant.bank check`, which needs no API. Never edit bank files by hand (`CLAUDE.md:311-315`, `assistant/README.md:40-59`). A build is paid and needs an Anthropic key in the environment (`assistant/README.md:41`).
-
-## 8. Tests and CI
-
-Run locally: `pytest -v --cov=. --cov-report=term-missing` (`README.md:164`). CI runs the same with `--cov-fail-under=80` on Python 3.11 and 3.12, against Redis 7 and Postgres 16 services, with `APP_ENV`, `REDIS_URL`, `POSTGRES_DSN`, `JWT_SECRET` and `CELERY_BROKER_URL` set for the job (`.github/workflows/ci.yml:83-139`).
-
-Testing rules (`CONTRIBUTING.md:119-132`):
-
-- Engine tests check numerical properties and never mock the engine. Examples: VaR above 0, CVaR at least VaR, the same seed giving the same result, linear scaling in portfolio value.
-- API tests use `httpx.AsyncClient` against `create_app()` and mock Celery's `apply_async` and `AsyncResult`, not the engine. Cover 202, 401, 422 and 403 on the tier cap.
-- Never use real AWS services; use `moto` if needed and `ingestion/fixtures.py` for synthetic returns.
-- Assistant tests need no key and no network (`assistant/README.md:68-73`).
-
-Test layout: `tests/test_*.py` is named by module, for example `test_var_task.py`, `test_rate_limit.py`, `test_billing.py`, `test_trial_routes.py` and many `test_assistant_*.py` files. Subdirectories `tests/security/` and `tests/validation/` also exist; the README describes `tests/validation/` as pyvar's own cross-validation suite (`README.md:20-21`). Rate-limit tests rely on a `tests/conftest.py` autouse fixture that patches `api.middleware.rate_limit._limiter` (`api/routes/var.py:229-232`).
-
-CI jobs besides tests: lint with black, isort and ruff; Bandit with `-ll`; a CDK synth; a Docker build without push (`.github/workflows/ci.yml:33-61`, `:64-80`, `:148-179`, `:182-214`). The PR checklist adds mypy, a numerical test for any engine change, and the `type(scope): summary` commit style (`CONTRIBUTING.md:136-154`).
-
-## 9. Rules that bite
-
-These come from the project's own rules and are enforced by tests or review:
-
-- **Numba kernels** are stateless, float64-only, take pre-drawn random numbers, return only NumPy arrays, and use `@njit(parallel=True, cache=True)` with `prange` (`CLAUDE.md:128-159`).
-- **Celery and SQS:** `task_acks_late` and `task_reject_on_worker_lost` stay on, `worker_prefetch_multiplier` stays 1, and every SQS message keeps its own message group (`CLAUDE.md:161-180`, `tasks/var_task.py:278-291`, `:332-352`).
-- **Keys:** only the SHA-256 is stored, nothing logs a key, and key routes need a session token (`CLAUDE.md:222-231`).
-- **Tokens with `aud`** (stream, admin, trial) must keep being refused by `get_current_user` (`CLAUDE.md:233-244`, `:284-290`).
-- **Fail open or closed** differs by component, so do not unify them (see the table in the architecture overview).
-- **Never delete** `api_keys`, `var_jobs` or `billing_events` rows outside the clean-up command (`CLAUDE.md:191-200`, `:221-222`).
-- **Assistant:** only `assistant/client.py` imports `anthropic`; visitor text is never logged or stored (`CLAUDE.md:323-326`, `:347-349`).
-- **Secrets** come from AWS Secrets Manager; do not hard-code any (`CLAUDE.md:206-207`).
-
-## 10. Gotchas
-
-- The API process warms Numba at startup (`main.py:108-116`), so the first start is slow.
-- A job still `pending` after an hour is marked failed by the reconciler, in hosted environments only (`storage/reconcile.py:11-19`, `main.py:126-137`).
-- `GET /var/result/{task_id}` serves any authenticated caller who knows the id (`api/routes/var.py:738-741`).
-- The README's layout block is partly stale: it names portal mock-ups that are not in `portal/` (`README.md:80-83`).
-- Some referenced files were not read for this guide: `scripts/` contents, `ui/app.py`, `ingestion/loader.py` and `tests/conftest.py`. Not determined from the source here.
+- The contents of `CLAUDE.md`, `.pre-commit-config.yaml`, `tests/conftest.py`, `scripts/gen_p3.py` and
+  `api/middleware/trial.py`.
+- Whether the README's quick-start commands run unchanged on a clean machine; no command was run.
+- Required versions of Python packages: `requirements.txt` was not read.
 
 ## Sources
 
 README.md
-CLAUDE.md
 CONTRIBUTING.md
 main.py
 worker.py
 config.py
+pytest.ini
+pyproject.toml
+Dockerfile
 docker-compose.yml
-api/tiers.py
-api/routes/var.py
-api/routes/auth.py
-api/routes/trial.py
-storage/reconcile.py
-tasks/var_task.py
-schemas/auth.py
-schemas/var.py
-assistant/README.md
-pyvar-client/README.md
-pyvar-full/README.md
-pyvar-local/README.md
-pyvar-cdk/app.py
+.env.example
 .github/workflows/ci.yml
+scripts/db.py
+api/heavy.py
+api/tiers.py
+api/middleware/auth.py
+api/middleware/api_keys.py
+api/middleware/rate_limit.py
+api/routes/var.py
+api/routes/caching.py
+api/routes/auth.py
+api/routes/market_risk.py
+api/routes/trial.py
+api/assistant/routes.py
+assistant/README.md
+engine/montecarlo.py
+schemas/limits.py
+storage/models.py
+storage/session.py
+storage/s3.py
+tasks/var_task.py
+pyvar-cdk/app.py
