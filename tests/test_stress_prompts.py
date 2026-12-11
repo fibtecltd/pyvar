@@ -478,3 +478,20 @@ def test_each_queue_drill_trial_has_its_own_simulation_count_and_the_kill_waits_
     assert "as soon as it shows 2 or more" in prompt and "refresher job" in prompt
     assert stress_load.var_payload("r", 0, 100_001) != stress_load.var_payload("r", 0, 100_002)
     assert stress_load.var_payload("r", 0, 100_001) == stress_load.var_payload("r", 0, 100_001)
+
+
+def test_the_findings_check_is_small_and_reads_only() -> None:
+    """docs/stress/verify-findings-st-20261210a.txt is run by an agent against prod: under 5,000 bytes and no write."""
+    raw = (STRESS / "verify-findings-st-20261210a.txt").read_text(encoding="utf-8")
+    assert len(raw.encode()) < 5000 and "Change NOTHING" in raw
+    for write in (
+        "update-service",
+        "stop-task --",
+        "terminate-instances",
+        "put-",
+        "delete-",
+        "run-task ",
+        "failover",
+    ):
+        assert write not in raw.replace("no run-task", "")
+    assert "recommendation" in raw  # facts only
