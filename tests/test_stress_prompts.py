@@ -507,10 +507,49 @@ def test_each_queue_drill_trial_has_its_own_simulation_count_and_the_kill_waits_
     its task) and the result cache keeps an answer for an hour, so a repeated trial queued nothing; and one kill landed
     on the site's own refresher job, which shows as 1 in flight."""
     prompt = text(STRESS / "prompts" / "prompt-07b-drills-queue.txt")
-    assert "--sims <100000 + the trial's number 1 to 4" in prompt and "--sims 100000;" not in prompt
+    assert "--sims <99000 + the trial's number 1 to 4" in prompt and "--sims 100000;" not in prompt
     assert "as soon as it shows 2 or more" in prompt and "refresher job" in prompt
-    assert stress_load.var_payload("r", 0, 100_001) != stress_load.var_payload("r", 0, 100_002)
-    assert stress_load.var_payload("r", 0, 100_001) == stress_load.var_payload("r", 0, 100_001)
+    assert stress_load.var_payload("r", 0, 99_001) != stress_load.var_payload("r", 0, 99_002)
+    assert stress_load.var_payload("r", 0, 99_001) == stress_load.var_payload("r", 0, 99_001)
+
+
+def test_the_queue_drills_ask_only_what_a_pro_subject_may_queue() -> None:
+    """Run st-20261211a: 7b's --sims of 100001 to 100004 are above the pro cap (the route answers 403), and the default
+    tiers (free and pro) put a free subject, whose day counter session 5 had spent, among the six: all six submits were
+    refused, nothing was queued and no worker was killed. Every --sims of the prompt must fit the pro cap (with room for
+    the retries), every killjob and backlog call must say --tier pro, and the subjects must start the day at 0.
+    """
+    from api.tiers import policy_for
+
+    prompt = text(STRESS / "prompts" / "prompt-07b-drills-queue.txt")
+    cap = policy_for("pro").max_simulations
+    base = int(re.search(r"--sims <(\d+) \+ the trial's number", prompt).group(1))
+    assert base + 1 <= cap and base + 6 <= cap  # four trials, and a retry takes the next number
+    for fallback in re.findall(r"--sims (\d+)\.", prompt):
+        assert int(fallback) <= cap
+    for command in ("--profile killjob", "--profile backlog"):
+        for line in (ln for ln in prompt.splitlines() if command in ln):
+            for call in line.split(command)[1:]:
+                assert "--tier pro --run-id <RUN_ID>-q" in call.split(";")[0].split(".")[0], call[
+                    :80
+                ]
+    assert len(prompt.encode()) < 5000
+
+
+def test_the_soak_has_its_own_subjects_and_a_seed_for_each_task() -> None:
+    """Run st-20261211a stopped the soak after 6 minutes: sessions 2, 3 and 7a had spent the pro subjects of RUN_ID
+    (7,238 and about 1,650 compute requests against 500 a day each) and the four tasks, on one seed, sent the same
+    request to the same subject in the same second. The soak takes its own subjects (a second --run-id wins over
+    GEN's: the last one of an option is the one argparse keeps) and a seed per task."""
+    prompt = text(STRESS / "prompts" / "prompt-09-soak.txt")
+    assert "--seed <1 to 4, one per task> --run-id <RUN_ID>-s9" in prompt
+    args = stress_load.build_parser().parse_args(
+        ["--target", "https://www.pyvar.com", "--run-id", "st-20261211b", "--profile", "soak"]
+        + ["--run-id", "st-20261211b-s9", "--seed", "3", "--tier", "pro", "--subs", "48"]
+    )
+    assert args.run_id == "st-20261211b-s9" and args.seed == 3
+    assert len("st-20261211b-s9") <= 24  # the generator's own limit on a run label
+    assert len(prompt.encode()) < 5000
 
 
 def test_the_findings_check_is_small_and_reads_only() -> None:
