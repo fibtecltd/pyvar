@@ -535,7 +535,9 @@ class ApiStack(Stack):
                 interval=Duration.seconds(30),
                 timeout=Duration.seconds(5),
                 retries=3,
-                start_period=Duration.seconds(30),  # allow Numba JIT warmup
+                # A task needed 116 to 135 s to answer /health in prod (run st-20261210a, forced redeploy: one of the
+                # two new tasks failed its health checks and was replaced, 740 s); 30 s was far under that.
+                start_period=Duration.seconds(150),
             ),
             stop_timeout=Duration.seconds(30),  # graceful shutdown window
         )
@@ -595,7 +597,9 @@ class ApiStack(Stack):
             protocol=elbv2.ApplicationProtocol.HTTPS,
             certificate=alb_certificate,
             target_protocol=elbv2.ApplicationProtocol.HTTP,
-            health_check_grace_period=Duration.seconds(60),
+            # Startup takes up to about 135 s (see the container health check above): the load balancer's checks must
+            # not count against a task before it can answer.
+            health_check_grace_period=Duration.seconds(180),
             min_healthy_percent=100,  # W4: zero-downtime rolling deploys
             deployment_controller=ecs.DeploymentController(
                 type=ecs.DeploymentControllerType.ECS,
