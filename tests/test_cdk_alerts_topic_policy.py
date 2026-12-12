@@ -22,6 +22,12 @@ def _source(name: str) -> str:
     return path.read_text(encoding="utf-8")
 
 
+def _names_service_principal(text: str, service: str) -> bool:
+    """True when `text` holds iam.ServicePrincipal("<service>.amazonaws.com") (a regex, not a substring test of a host)."""
+    pattern = r'ServicePrincipal\(\s*"' + re.escape(service) + r'\.amazonaws\.com"\s*\)'
+    return re.search(pattern, text) is not None
+
+
 def _policy_block(source: str) -> str:
     start = source.index("sns.TopicPolicy(")
     return source[start : source.index("# ── AWS Budgets", start)]
@@ -32,7 +38,7 @@ def test_the_alerts_topic_policy_lets_cloudwatch_alarms_publish() -> None:
     assert 'sid="AllowCloudWatchAlarmsPublish"' in block
     statement = block[block.index('sid="AllowCloudWatchAlarmsPublish"') :]
     statement = statement[: statement.index('sid="AllowBudgetsPublish"')]
-    assert 'iam.ServicePrincipal("cloudwatch.amazonaws.com")' in statement
+    assert _names_service_principal(statement, "cloudwatch")
     assert 'actions=["sns:Publish"]' in statement
     assert '"aws:SourceAccount": self.account' in statement  # not any account's alarm
     assert "arn:aws:cloudwatch:{self.region}:{self.account}:alarm:*" in statement
@@ -40,7 +46,7 @@ def test_the_alerts_topic_policy_lets_cloudwatch_alarms_publish() -> None:
 
 def test_the_alerts_topic_policy_still_serves_budgets_and_the_account() -> None:
     block = _policy_block(_source("alerts_stack.py"))
-    assert 'sid="AllowBudgetsPublish"' in block and "budgets.amazonaws.com" in block
+    assert 'sid="AllowBudgetsPublish"' in block and _names_service_principal(block, "budgets")
     assert 'sid="AllowAccountOwnerPublish"' in block
 
 
@@ -50,6 +56,6 @@ def test_every_stack_that_defines_a_topic_policy_names_cloudwatch() -> None:
         source = path.read_text(encoding="utf-8")
         for match in re.finditer(r"(?:sns\.TopicPolicy|CfnTopicPolicy)\(", source):
             window = source[match.start() : match.start() + 2500]
-            assert (
-                "cloudwatch.amazonaws.com" in window
+            assert _names_service_principal(
+                window, "cloudwatch"
             ), f"{path.name}: a topic policy without CloudWatch"
