@@ -61,7 +61,7 @@ The edge rate rule blocked the test address after about 123 to 134 requests and 
 - One CI test (`test_mcp_trial_contract`, a 1 s inline deadline) failed once on a slow runner and passed on re-run: a timing-sensitive test.
 
 ### 9. Left in prod by the test
-About 215 `stress-` rows in the VaR audit table (kept six years by the retention rule), tens of thousands of `api_usage` rows (prunable), per-subject counters that expire by 2027-01-10; the simulator accounts were erased and confirmed. Nothing is running and no alarm needs clearing.
+About 215 `stress-` rows in the VaR audit table (kept six years by the retention rule), `api_usage` rows (about 15,000 from the last soak alone; prunable), per-subject counters that expire by 2027-01-10; the simulator accounts were erased and confirmed. Nothing is running and no alarm needs clearing.
 
 ### 10. Process risk
 The programme ran an agent with write access to prod (kill a worker, fail over the database, set alarm states). The controls held: every attempt needed a line the owner typed, the agent refused pasted authority, a gate failure stopped the run, results went to a docs pull request it never merged. Most stops were faults in our prompts, not in the service (see the article draft); a prompt is code and needs tests. That remains the risk of the method.
