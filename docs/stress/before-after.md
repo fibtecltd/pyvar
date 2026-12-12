@@ -31,14 +31,15 @@ Written 2026-12-12 from the results files in `docs/stress/results/` (the file an
 - **Gate 5 (session 1)**: p95 of 7 submits, which is the largest of them (382.4 ms in st-20261211), became the median (at most 300 ms) and the largest (at most 750 ms), with every submit over 300 ms listed. st-20261211a: median 226.9 ms, largest 301.9 ms, one finding.
 - **Worker-kill drills (7b)**: no valid trial before st-20261210a in this programme. Across st-20261210a and st-20261211b: hard kill 3 valid trials, no job lost, redelivery after the 60 s visibility timeout seen twice (last result 129 s and 174.5 s against 240 s), replacement worker in service after 53.7 to 135.2 s, DLQ 0; graceful kill 1 valid trial (all 6 jobs 200 in 8.4 s, none over 60 s, replacement after 11.5 s). A second graceful trial was not obtainable with 6-job trials (a job runs 0.3 to 0.5 s).
 
-## Found by session 8, not a fix
+## Found by session 8, then fixed by hand
 
 | What | Seen | Cause and fix | Source |
 | --- | --- | --- | --- |
-| Alarms on `pyvar-prod-alerts` reach nobody | st-20261212: `pyvar-prod-api-5xx` action "Failed to execute action", "CloudWatch Alarms is not authorized to perform SNS:Publish", SNS delivered 0; the ops and edge topics delivered 1 each; `pyvar-prod-trial-asn-cap` failed the same way on 12-10 | The alerts topic's explicit policy restated the default for IAM principals only; CloudWatch publishes as `cloudwatch.amazonaws.com`. One statement for that principal, added by hand to the live topic and carried in `alerts_stack.py` | session 8 |
+| Alarms on `pyvar-prod-alerts` reach nobody | st-20261212: `pyvar-prod-api-5xx` action "Failed to execute action", "CloudWatch Alarms is not authorized to perform SNS:Publish", SNS delivered 0; the ops and edge topics delivered 1 each; `pyvar-prod-trial-asn-cap` failed the same way on 12-10 | The alerts topic's explicit policy restated the default for IAM principals only; CloudWatch publishes as `cloudwatch.amazonaws.com`. One statement for that principal, added by hand to the live topic and carried in `alerts_stack.py` **After, 2026-12-12 (agent report, not in a results file):** the statement was added to the live topic at 17:27:56Z; `pyvar-prod-api-5xx` set to ALARM at 17:28:13Z: action "Successfully executed action", SNS delivered 1, failed 0 (at +5 and +10 minutes); 20 of 23 alarms use the topic, all OK. |
 
 ## Deployed but not read back
 
+- The 19 other alarms on `pyvar-prod-alerts` have not fired through the repaired policy (only `api-5xx` was exercised), and the dev and staging alerts topics were not read.
 - The Aurora writer-CPU alarm: before, it watched instance b while instance a was the writer (read by the st-20261211 findings check); since #501 it reads the cluster's CPU with `Role=WRITER`. Its dimensions and its data were not read after the deploy.
 - The keep-alive value on a live task: a one-off task cannot reach port 8000. The evidence is the ALB's 502 count (above), not a probe.
 
@@ -46,7 +47,7 @@ Written 2026-12-12 from the results files in `docs/stress/results/` (the file an
 
 - D3: a VaR submit in flight during the failover (the submitter finished 250 s before it, both runs).
 - Log-group growth and the `api_usage` row count in the soak; the worker recycle after 100 tasks per child.
-- Session 6's offline harness and judge (the owner did not name the dev-key read); session 8, whether an alarm reaches a person (`ALARM-TEST` not approved); session 10 (replaced by this file); 7b's backlog drill.
+- Session 6's offline harness and judge (the owner did not name the dev-key read); session 8's last hop, whether a person read each mail (the owner's times are not recorded yet; the three topics delivered: ops 11:31Z, edge 11:37Z, alerts 17:28Z after the repair); session 10 (replaced by this file); 7b's backlog drill.
 - P&L-attribution zone edges and the six IRRBB shocks in the accuracy pass (`not_covered`); the real service above about 1.3 rps through the edge, scale-out and stickiness (by design: the edge budget).
 
 ## Regressions
