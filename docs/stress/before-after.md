@@ -39,7 +39,8 @@ Written 2026-12-12 from the results files in `docs/stress/results/` (the file an
 
 ## Deployed but not read back
 
-- The 19 other alarms on `pyvar-prod-alerts` have not fired through the repaired policy (only `api-5xx` was exercised), and the dev and staging alerts topics were not read.
+- The 19 other alarms on `pyvar-prod-alerts` have not fired through the repaired policy (only `api-5xx` was exercised).
+- `pyvar-dev-alerts` had the same flaw and got the same statement by hand on 2026-12-12; verified from the policy read-back only (a confirmed subscriber exists, so no alarm was set). No `pyvar-staging-alerts` topic exists in eu-west-1.
 - The Aurora writer-CPU alarm: before, it watched instance b while instance a was the writer (read by the st-20261211 findings check); since #501 it reads the cluster's CPU with `Role=WRITER`. Its dimensions and its data were not read after the deploy.
 - The keep-alive value on a live task: a one-off task cannot reach port 8000. The evidence is the ALB's 502 count (above), not a probe.
 
@@ -47,7 +48,7 @@ Written 2026-12-12 from the results files in `docs/stress/results/` (the file an
 
 - D3: a VaR submit in flight during the failover (the submitter finished 250 s before it, both runs).
 - Log-group growth and the `api_usage` row count in the soak; the worker recycle after 100 tasks per child.
-- Session 6's offline harness and judge (the owner did not name the dev-key read); session 8's last hop, whether a person read each mail (the owner's times are not recorded yet; the three topics delivered: ops 11:31Z, edge 11:37Z, alerts 17:28Z after the repair); session 10 (replaced by this file); 7b's backlog drill.
+- Session 6's offline harness and judge (the owner did not name the dev-key read); session 8's last hop, whether a person read each mail (the owner confirmed the mail-read times, which are not copied here; the three topics delivered: ops 11:31Z, edge 11:37Z, alerts 17:28Z after the repair); session 10 (replaced by this file); 7b's backlog drill.
 - P&L-attribution zone edges and the six IRRBB shocks in the accuracy pass (`not_covered`); the real service above about 1.3 rps through the edge, scale-out and stickiness (by design: the edge budget).
 
 ## Regressions
