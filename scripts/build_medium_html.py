@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""scripts/build_medium_html.py — the Medium-ready HTML of an article (streaming, overview, assistant).
+"""scripts/build_medium_html.py — the Medium-ready HTML of an article (streaming, overview, assistant, stress test).
 
 Reasoning:
 - Medium's editor drops pasted <table> elements, so every markdown table of the article is drawn
@@ -64,6 +64,18 @@ ARTICLES = {
             "assistant-measured-table",
             "The typed assistant: what we measured",
             [0.18, 0.27, 0.55],
+        ),
+    },
+    "pyvar-stress-test-results-medium-article": {
+        "Speed": (
+            "stress-test-speed-table",
+            "How fast it answers",
+            [0.40, 0.60],
+        ),
+        "When a part fails": (
+            "stress-test-failures-table",
+            "When a part of the system fails",
+            [0.25, 0.44, 0.31],
         ),
     },
     "pyvar-overview-medium-article": {
