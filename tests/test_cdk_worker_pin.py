@@ -123,18 +123,18 @@ def test_the_pin_comes_before_anything_reads_the_checkout():
         if ln == _CLONE_LINE:
             assert lines[i + 1] == _CHECKOUT_SPLAT
             later = " ".join(lines[i + 2 : i + 12])
-            assert "fetch-config.sh" in later, (
-                "the boot path no longer reads the tree after the pin"
-            )
+            assert (
+                "fetch-config.sh" in later
+            ), "the boot path no longer reads the tree after the pin"
 
 
 def test_the_boot_script_still_fails_on_a_command_error():
     """A checkout that cannot find the commit must stop the boot, not be ignored."""
     source = _read(_STACKS / "compute_stack.py")
     assert source.count('"set -euo pipefail",') >= 2
-    assert "checkout" not in source.replace("worker_checkout_commands", ""), (
-        "the checkout must come from worker_code.py, with no `|| true` of its own here"
-    )
+    assert "checkout" not in source.replace(
+        "worker_checkout_commands", ""
+    ), "the checkout must come from worker_code.py, with no `|| true` of its own here"
 
 
 def test_the_helper_is_imported_from_the_cdk_free_module():
