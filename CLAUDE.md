@@ -215,6 +215,14 @@ AWS:        CELERY_BROKER_URL = sqs://
 - ECS tasks use FARGATE_SPOT + FARGATE mixed — do not remove the on-demand
   base capacity (api_min_tasks on FARGATE). This guarantees HA.
 - IMDSv2 is required on all EC2 instances. Do not disable.
+- A worker runs the commit its stage deployed, not the default branch: after the boot script's `git clone`,
+  compute_stack.py checks out cfg.api_image_tag, the short commit the pipeline built (stacks/worker_code.py,
+  both boot paths; tests/test_cdk_worker_pin.py). Outside the pipeline the tag is "latest", nothing is
+  checked out and the clone stays on the default branch (a hand deploy from app.py, which does not pass the
+  tag, therefore REMOVES the pin from that stage's launch template until the next pipeline run). The tag
+  sits in the launch template's user data, so a release that rebuilds the image changes the template and
+  the ASG's rolling update replaces the workers in that stage; a checkout that fails stops the boot
+  (`set -euo pipefail`), so the instance never starts Celery on other code. Do not add a `|| true`.
 - CloudFront WAF WebACL MUST remain in us-east-1. The EdgeStack is
   deliberately deployed to us-east-1 — do not change this.
 ```
