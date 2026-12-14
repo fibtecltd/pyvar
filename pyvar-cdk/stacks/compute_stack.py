@@ -37,6 +37,7 @@ from aws_cdk import aws_sqs as sqs
 from constructs import Construct
 from stacks.data_stack import DataStack
 from stacks.network_stack import SecurityGroups
+from stacks.worker_code import worker_checkout_commands
 
 from config import PyvarConfig
 
@@ -280,6 +281,7 @@ class ComputeStack(Stack):
                 f"--secret-id pyvar/github-token --region {cfg.region} "
                 "--query SecretString --output text)",
                 "git clone https://x-access-token:${GH_TOKEN}@github.com/fibtecltd/pyvar.git /opt/pyvar",
+                *worker_checkout_commands(cfg.api_image_tag),
                 "chmod +x /opt/pyvar/scripts/fetch-config.sh",
                 celery_env_block,
                 # Populate secrets.env before systemctl start — systemd loads
@@ -311,6 +313,7 @@ class ComputeStack(Stack):
                 f"--secret-id pyvar/github-token --region {cfg.region} "
                 "--query SecretString --output text)",
                 "git clone https://x-access-token:${GH_TOKEN}@github.com/fibtecltd/pyvar.git /opt/pyvar",
+                *worker_checkout_commands(cfg.api_image_tag),
                 "yum install -y libcurl-devel",
                 "pip3.11 install -r /opt/pyvar/requirements-heavy.txt",
                 "pip3.11 install -r /opt/pyvar/requirements.txt",
