@@ -118,11 +118,26 @@ FUNCTIONS: list[dict[str, Any]] = [
         "input_schema": {
             "properties": {
                 "bond_price": {"type": "number"},
-                "cashflows": {"type": "object"},
+                "cashflows": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "face_value": {"default": 100.0, "type": "number"},
                 "frequency": {"default": 2, "type": "integer"},
-                "swap_rates": {"type": "object"},
-                "times": {"type": "object"},
+                "swap_rates": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "times": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "use_market_price": {"default": False, "type": "boolean"},
             },
             "required": ["bond_price", "cashflows", "times", "swap_rates"],
@@ -177,17 +192,37 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "basket_option_pricer",
         "input_schema": {
             "properties": {
-                "correlation": {"type": "object"},
+                "correlation": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "greeks": {"default": False, "type": "boolean"},
                 "n_simulations": {"default": 100000, "type": "integer"},
                 "option_type": {"default": "call", "type": "string"},
                 "rate": {"type": "number"},
                 "seed": {"default": 71, "type": "integer"},
-                "sigmas": {"type": "object"},
-                "spots": {"type": "object"},
+                "sigmas": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "spots": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "strike": {"type": "number"},
                 "tau": {"type": "number"},
-                "weights": {"type": "object"},
+                "weights": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": ["spots", "weights", "strike", "rate", "sigmas", "tau", "correlation"],
             "type": "object",
@@ -334,11 +369,21 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "bond_pricer_floating_rate",
         "input_schema": {
             "properties": {
-                "discount_rates": {"type": "object"},
+                "discount_rates": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "face_value": {"type": "number"},
                 "frequency": {"default": 4, "type": "integer"},
                 "maturity": {"type": "number"},
-                "reference_rates": {"type": "object"},
+                "reference_rates": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "spread": {"type": "number"},
             },
             "required": ["face_value", "reference_rates", "spread", "discount_rates", "maturity"],
@@ -358,8 +403,18 @@ FUNCTIONS: list[dict[str, Any]] = [
             "properties": {
                 "face_value": {"default": 1.0, "type": "number"},
                 "frequency": {"default": 1, "type": "integer"},
-                "maturities": {"type": "object"},
-                "par_rates": {"type": "object"},
+                "maturities": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "par_rates": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": ["par_rates", "maturities"],
             "type": "object",
@@ -409,14 +464,39 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "cap_floor_pricer",
         "input_schema": {
             "properties": {
-                "accruals": {"type": "object"},
-                "discount_factors": {"type": "object"},
-                "expiries": {"type": "object"},
-                "forward_rates": {"type": "object"},
+                "accruals": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "discount_factors": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "expiries": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "forward_rates": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "notional": {"type": "number"},
                 "option_type": {"default": "cap", "type": "string"},
                 "strike": {"type": "number"},
-                "vols": {"type": "object"},
+                "vols": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": [
                 "notional",
@@ -565,9 +645,19 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "convexity",
         "input_schema": {
             "properties": {
-                "cashflows": {"type": "object"},
+                "cashflows": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "frequency": {"default": 2, "type": "integer"},
-                "times": {"type": "object"},
+                "times": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "yield_rate": {"type": "number"},
             },
             "required": ["cashflows", "times", "yield_rate"],
@@ -663,9 +753,24 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "cross_currency_swap_pricer",
         "input_schema": {
             "properties": {
-                "accruals": {"type": "object"},
-                "df_dom": {"type": "object"},
-                "df_for": {"type": "object"},
+                "accruals": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "df_dom": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "df_for": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "fixed_rate_dom": {"type": "number"},
                 "fixed_rate_for": {"type": "number"},
                 "fx_spot": {"type": "number"},
@@ -743,9 +848,19 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "duration_macaulay",
         "input_schema": {
             "properties": {
-                "cashflows": {"type": "object"},
+                "cashflows": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "frequency": {"default": 2, "type": "integer"},
-                "times": {"type": "object"},
+                "times": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "yield_rate": {"type": "number"},
             },
             "required": ["cashflows", "times", "yield_rate"],
@@ -761,9 +876,19 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "dv01_pvbp",
         "input_schema": {
             "properties": {
-                "cashflows": {"type": "object"},
+                "cashflows": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "frequency": {"default": 2, "type": "integer"},
-                "times": {"type": "object"},
+                "times": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "yield_rate": {"type": "number"},
             },
             "required": ["cashflows", "times", "yield_rate"],
@@ -843,7 +968,7 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "fx_forward_pricer",
         "input_schema": {
             "properties": {
-                "contracted_forward": {"type": "object"},
+                "contracted_forward": {"type": "number"},
                 "notional": {"default": 1.0, "type": "number"},
                 "rate_domestic": {"type": "number"},
                 "rate_foreign": {"type": "number"},
@@ -975,10 +1100,25 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "interest_rate_swap_irs_pricer",
         "input_schema": {
             "properties": {
-                "accruals": {"type": "object"},
-                "discount_factors": {"type": "object"},
+                "accruals": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "discount_factors": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "fixed_rate": {"type": "number"},
-                "forward_rates": {"type": "object"},
+                "forward_rates": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "notional": {"type": "number"},
                 "pay_fixed": {"default": True, "type": "boolean"},
             },
@@ -1005,13 +1145,23 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "lmm_bgm_rate_model",
         "input_schema": {
             "properties": {
-                "forward_rates": {"type": "object"},
+                "forward_rates": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "horizon": {"type": "number"},
                 "n_simulations": {"default": 20000, "type": "integer"},
                 "n_steps": {"default": 20, "type": "integer"},
                 "seed": {"default": 104, "type": "integer"},
                 "tenor": {"type": "number"},
-                "vols": {"type": "object"},
+                "vols": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": ["forward_rates", "vols", "tenor", "horizon"],
             "type": "object",
@@ -1034,11 +1184,26 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "local_volatility_dupire_model",
         "input_schema": {
             "properties": {
-                "call_surface": {"type": "object"},
-                "maturities": {"type": "object"},
+                "call_surface": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "maturities": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "rate": {"type": "number"},
                 "spot": {"type": "number"},
-                "strikes": {"type": "object"},
+                "strikes": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": ["strikes", "maturities", "call_surface", "rate", "spot"],
             "type": "object",
@@ -1083,9 +1248,19 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "modified_duration",
         "input_schema": {
             "properties": {
-                "cashflows": {"type": "object"},
+                "cashflows": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "frequency": {"default": 2, "type": "integer"},
-                "times": {"type": "object"},
+                "times": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "yield_rate": {"type": "number"},
             },
             "required": ["cashflows", "times", "yield_rate"],
@@ -1128,9 +1303,19 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "nelson_siegel_curve_fit",
         "input_schema": {
             "properties": {
-                "maturities": {"type": "object"},
+                "maturities": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "tau_init": {"default": 1.5, "type": "number"},
-                "yields": {"type": "object"},
+                "yields": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": ["maturities", "yields"],
             "type": "object",
@@ -1147,10 +1332,20 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "nelson_siegel_svensson_curve",
         "input_schema": {
             "properties": {
-                "maturities": {"type": "object"},
+                "maturities": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "tau1_init": {"default": 1.5, "type": "number"},
                 "tau2_init": {"default": 8.0, "type": "number"},
-                "yields": {"type": "object"},
+                "yields": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": ["maturities", "yields"],
             "type": "object",
@@ -1233,8 +1428,18 @@ FUNCTIONS: list[dict[str, Any]] = [
         "input_schema": {
             "properties": {
                 "frequency": {"default": 1, "type": "integer"},
-                "maturities": {"type": "object"},
-                "ois_rates": {"type": "object"},
+                "maturities": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "ois_rates": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": ["ois_rates", "maturities"],
             "type": "object",
@@ -1305,15 +1510,30 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "rainbow_option_pricer",
         "input_schema": {
             "properties": {
-                "correlation": {"type": "object"},
+                "correlation": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "greeks": {"default": False, "type": "boolean"},
                 "n_simulations": {"default": 100000, "type": "integer"},
                 "option_type": {"default": "call", "type": "string"},
                 "rainbow_type": {"default": "best-of", "type": "string"},
                 "rate": {"type": "number"},
                 "seed": {"default": 61, "type": "integer"},
-                "sigmas": {"type": "object"},
-                "spots": {"type": "object"},
+                "sigmas": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "spots": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "strike": {"type": "number"},
                 "tau": {"type": "number"},
             },
@@ -1438,9 +1658,19 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "swap_rate_curve",
         "input_schema": {
             "properties": {
-                "discount_factors": {"type": "object"},
+                "discount_factors": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "frequency": {"default": 1, "type": "integer"},
-                "maturities": {"type": "object"},
+                "maturities": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": ["discount_factors", "maturities"],
             "type": "object",
@@ -1645,10 +1875,20 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "yield_to_maturity",
         "input_schema": {
             "properties": {
-                "cashflows": {"type": "object"},
+                "cashflows": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "frequency": {"default": 2, "type": "integer"},
                 "price": {"type": "number"},
-                "times": {"type": "object"},
+                "times": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": ["price", "cashflows", "times"],
             "type": "object",
@@ -1664,11 +1904,26 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "z_spread_calculator",
         "input_schema": {
             "properties": {
-                "cashflows": {"type": "object"},
+                "cashflows": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "frequency": {"default": 2, "type": "integer"},
                 "price": {"type": "number"},
-                "times": {"type": "object"},
-                "zero_rates": {"type": "object"},
+                "times": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "zero_rates": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": ["price", "cashflows", "times", "zero_rates"],
             "type": "object",

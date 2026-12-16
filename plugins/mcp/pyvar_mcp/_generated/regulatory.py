@@ -29,7 +29,7 @@ FUNCTIONS: list[dict[str, Any]] = [
                 "commitment_exposure": {"type": "number"},
                 "gross_exposure": {"type": "number"},
                 "net_asset_value": {"type": "number"},
-                "var_pct": {"type": "object"},
+                "var_pct": {"type": "number"},
             },
             "required": ["gross_exposure", "commitment_exposure", "net_asset_value"],
             "type": "object",
@@ -172,8 +172,18 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "countercyclical_capital_buffer",
         "input_schema": {
             "properties": {
-                "country_ccyb_rates": {"type": "object"},
-                "exposure_amounts": {"type": "object"},
+                "country_ccyb_rates": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "exposure_amounts": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "risk_weighted_assets": {"type": "number"},
             },
             "required": ["exposure_amounts", "country_ccyb_rates", "risk_weighted_assets"],
@@ -232,9 +242,12 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "emir_clearing_obligation_check",
         "input_schema": {
             "properties": {
-                "clearing_thresholds": {"type": "object"},
+                "clearing_thresholds": {
+                    "additionalProperties": {"type": "number"},
+                    "type": "object",
+                },
                 "counterparty_category": {"type": "string"},
-                "notionals": {"type": "object"},
+                "notionals": {"additionalProperties": {"type": "number"}, "type": "object"},
             },
             "required": ["notionals", "counterparty_category", "clearing_thresholds"],
             "type": "object",
@@ -274,7 +287,7 @@ FUNCTIONS: list[dict[str, Any]] = [
         "domain": "regulatory",
         "function_name": "emir_trade_repository_report",
         "input_schema": {
-            "properties": {"trade": {"type": "object"}},
+            "properties": {"trade": {"additionalProperties": True, "type": "object"}},
             "required": ["trade"],
             "type": "object",
         },
@@ -319,8 +332,18 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "frtb_pl_attribution_test",
         "input_schema": {
             "properties": {
-                "hypothetical_pnl": {"type": "object"},
-                "risk_theoretical_pnl": {"type": "object"},
+                "hypothetical_pnl": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "risk_theoretical_pnl": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": ["risk_theoretical_pnl", "hypothetical_pnl"],
             "type": "object",
@@ -362,9 +385,24 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "frtb_trading_desk_aggregation",
         "input_schema": {
             "properties": {
-                "desk_ima_charges": {"type": "object"},
-                "desk_ima_eligible": {"type": "object"},
-                "desk_sa_charges": {"type": "object"},
+                "desk_ima_charges": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "desk_ima_eligible": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "desk_sa_charges": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": ["desk_sa_charges", "desk_ima_charges", "desk_ima_eligible"],
             "type": "object",
@@ -382,7 +420,12 @@ FUNCTIONS: list[dict[str, Any]] = [
             "properties": {
                 "available_capital": {"type": "number"},
                 "pillar1_capital": {"type": "number"},
-                "risk_capital_components": {"type": "object"},
+                "risk_capital_components": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": ["pillar1_capital", "risk_capital_components", "available_capital"],
             "type": "object",
@@ -401,7 +444,7 @@ FUNCTIONS: list[dict[str, Any]] = [
         "domain": "regulatory",
         "function_name": "mifid_ii_algorithm_documentation",
         "input_schema": {
-            "properties": {"documentation": {"type": "object"}},
+            "properties": {"documentation": {"additionalProperties": True, "type": "object"}},
             "required": ["documentation"],
             "type": "object",
         },
@@ -433,9 +476,24 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "mifid_ii_best_execution_metric",
         "input_schema": {
             "properties": {
-                "benchmark_prices": {"type": "object"},
-                "executed_prices": {"type": "object"},
-                "quantities": {"type": "object"},
+                "benchmark_prices": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "executed_prices": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "quantities": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "side": {"default": 1, "type": "integer"},
             },
             "required": ["executed_prices", "benchmark_prices", "quantities"],
@@ -494,7 +552,7 @@ FUNCTIONS: list[dict[str, Any]] = [
         "domain": "regulatory",
         "function_name": "mifid_ii_transaction_report_validator",
         "input_schema": {
-            "properties": {"report": {"type": "object"}},
+            "properties": {"report": {"additionalProperties": True, "type": "object"}},
             "required": ["report"],
             "type": "object",
         },
@@ -509,7 +567,12 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "pillar_2a_capital",
         "input_schema": {
             "properties": {
-                "risk_addons": {"type": "object"},
+                "risk_addons": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "risk_weighted_assets": {"type": "number"},
             },
             "required": ["risk_addons", "risk_weighted_assets"],
@@ -546,7 +609,7 @@ FUNCTIONS: list[dict[str, Any]] = [
         "domain": "regulatory",
         "function_name": "sftr_securities_finance_report",
         "input_schema": {
-            "properties": {"transaction": {"type": "object"}},
+            "properties": {"transaction": {"additionalProperties": True, "type": "object"}},
             "required": ["transaction"],
             "type": "object",
         },
@@ -597,9 +660,24 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "solvency_ii_scr_credit_risk",
         "input_schema": {
             "properties": {
-                "default_probabilities": {"type": "object"},
-                "exposures": {"type": "object"},
-                "loss_given_default": {"type": "object"},
+                "default_probabilities": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "exposures": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "loss_given_default": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": ["exposures", "loss_given_default", "default_probabilities"],
             "type": "object",
@@ -618,9 +696,19 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "solvency_ii_scr_market_risk",
         "input_schema": {
             "properties": {
-                "correlation_matrix": {"type": "object"},
-                "sub_module_charges": {"type": "object"},
-                "sub_module_names": {"type": "object"},
+                "correlation_matrix": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "sub_module_charges": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "sub_module_names": {"items": {"type": "string"}, "type": "array"},
             },
             "required": ["sub_module_charges", "correlation_matrix"],
             "type": "object",
@@ -659,7 +747,12 @@ FUNCTIONS: list[dict[str, Any]] = [
         "input_schema": {
             "properties": {
                 "periods_per_year": {"default": 52, "type": "integer"},
-                "returns": {"type": "object"},
+                "returns": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": ["returns"],
             "type": "object",

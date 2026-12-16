@@ -12,7 +12,8 @@ name: pyvar plugins CI
 #   regenerates plugins/*.
 # - plugins/mcp/, a real installable Python package (pyvar_mcp) -- an MCP
 #   server whose tool catalogue (pyvar_mcp/_generated/) is
-#   generated from portal/functions.json by scripts/generate_mcp_tools.py.
+#   generated from portal/functions.json (and the list parameters' real shapes in
+#   scripts/data/param_shapes.json) by scripts/generate_mcp_tools.py.
 #
 # plugins-drift-check is the same generate-then-diff pattern as
 # pyvar-client-ci.yml's "Codegen drift check" job (regenerate, diff, fail
@@ -32,6 +33,7 @@ on:
       - "portal/functions.json"
       - "scripts/generate_plugins.py"
       - "scripts/generate_mcp_tools.py"
+      - "scripts/data/param_shapes.json"
       - ".github/workflows/plugins-ci.yml"
   push:
     branches-ignore: [master]
@@ -42,6 +44,7 @@ on:
       - "portal/functions.json"
       - "scripts/generate_plugins.py"
       - "scripts/generate_mcp_tools.py"
+      - "scripts/data/param_shapes.json"
       - ".github/workflows/plugins-ci.yml"
 
 # Declaring `permissions:` at all zeroes every unlisted scope on the default

@@ -77,10 +77,25 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "capital_valuation_adjustment_kva",
         "input_schema": {
             "properties": {
-                "capital_profile": {"type": "object"},
+                "capital_profile": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "cost_of_capital": {"default": 0.1, "type": "number"},
-                "discount_factors": {"type": "object"},
-                "time_steps": {"type": "object"},
+                "discount_factors": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "time_steps": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": ["capital_profile", "time_steps", "discount_factors"],
             "type": "object",
@@ -99,12 +114,27 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "cds_pricing_isda_standard",
         "input_schema": {
             "properties": {
-                "accrual_factors": {"type": "object"},
+                "accrual_factors": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "contract_spread": {"type": "number"},
-                "discount_factors": {"type": "object"},
+                "discount_factors": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "hazard_rate": {"type": "number"},
                 "notional": {"default": 1.0, "type": "number"},
-                "payment_times": {"type": "object"},
+                "payment_times": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "recovery_rate": {"default": 0.4, "type": "number"},
             },
             "required": [
@@ -177,8 +207,18 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "corporate_credit_scoring_model",
         "input_schema": {
             "properties": {
-                "factor_scores": {"type": "object"},
-                "factor_weights": {"type": "object"},
+                "factor_scores": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "factor_weights": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "pd_anchor": {"default": 0.5, "type": "number"},
                 "pd_floor": {"default": 0.0003, "type": "number"},
             },
@@ -215,7 +255,14 @@ FUNCTIONS: list[dict[str, Any]] = [
         "domain": "credit-risk",
         "function_name": "credit_concentration_risk_hhi",
         "input_schema": {
-            "properties": {"exposures": {"type": "object"}},
+            "properties": {
+                "exposures": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                }
+            },
             "required": ["exposures"],
             "type": "object",
         },
@@ -261,8 +308,18 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "credit_portfolio_optimisation",
         "input_schema": {
             "properties": {
-                "expected_losses": {"type": "object"},
-                "expected_returns": {"type": "object"},
+                "expected_losses": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "expected_returns": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "max_weight": {"default": 1.0, "type": "number"},
                 "risk_aversion": {"default": 1.0, "type": "number"},
             },
@@ -285,9 +342,19 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "credit_spread_curve_bootstrap",
         "input_schema": {
             "properties": {
-                "par_spreads": {"type": "object"},
+                "par_spreads": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "recovery_rate": {"default": 0.4, "type": "number"},
-                "tenors": {"type": "object"},
+                "tenors": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": ["tenors", "par_spreads"],
             "type": "object",
@@ -309,10 +376,25 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "credit_stress_testing",
         "input_schema": {
             "properties": {
-                "ead": {"type": "object"},
-                "lgd": {"type": "object"},
+                "ead": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "lgd": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "lgd_shock_multiplier": {"default": 1.2, "type": "number"},
-                "pd": {"type": "object"},
+                "pd": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "pd_shock_multiplier": {"default": 1.5, "type": "number"},
             },
             "required": ["pd", "lgd", "ead"],
@@ -332,10 +414,25 @@ FUNCTIONS: list[dict[str, Any]] = [
         "input_schema": {
             "properties": {
                 "credit_spread": {"type": "number"},
-                "discount_factors": {"type": "object"},
-                "expected_exposure": {"type": "object"},
+                "discount_factors": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "expected_exposure": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "recovery_rate": {"default": 0.4, "type": "number"},
-                "time_steps": {"type": "object"},
+                "time_steps": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": ["expected_exposure", "time_steps", "discount_factors", "credit_spread"],
             "type": "object",
@@ -379,12 +476,30 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "credit_var_monte_carlo",
         "input_schema": {
             "properties": {
-                "asset_correlation": {"default": 0.15, "type": "object"},
+                "asset_correlation": {
+                    "anyOf": [{"type": "number"}, {"items": {"type": "number"}, "type": "array"}],
+                    "default": 0.15,
+                },
                 "confidence_level": {"default": 0.999, "type": "number"},
-                "ead": {"type": "object"},
-                "lgd": {"type": "object"},
+                "ead": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "lgd": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "n_simulations": {"default": 50000, "type": "integer"},
-                "pd": {"type": "object"},
+                "pd": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "seed": {"default": 12345, "type": "integer"},
             },
             "required": ["pd", "lgd", "ead"],
@@ -435,14 +550,32 @@ FUNCTIONS: list[dict[str, Any]] = [
             "properties": {
                 "asset_correlation": {"default": 0.2, "type": "number"},
                 "confidence_level": {"default": 0.99, "type": "number"},
-                "current_rating": {"type": "object"},
-                "exposures": {"type": "object"},
-                "lgd": {"type": "object"},
+                "current_rating": {"items": {"type": "integer"}, "type": "array"},
+                "exposures": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "lgd": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "n_simulations": {"default": 20000, "type": "integer"},
-                "pd": {"type": "object"},
+                "pd": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "seed": {"default": 2024, "type": "integer"},
-                "state_loss_pct": {"type": "object"},
-                "transition_matrix": {"type": "object"},
+                "state_loss_pct": {"items": {"type": "number"}, "type": "array"},
+                "transition_matrix": {
+                    "items": {"items": {"type": "number"}, "type": "array"},
+                    "type": "array",
+                },
             },
             "required": ["exposures", "pd", "lgd"],
             "type": "object",
@@ -485,11 +618,26 @@ FUNCTIONS: list[dict[str, Any]] = [
         "input_schema": {
             "properties": {
                 "credit_spread": {"type": "number"},
-                "discount_factors": {"type": "object"},
-                "expected_exposure": {"type": "object"},
+                "discount_factors": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "expected_exposure": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "recovery_rate": {"default": 0.4, "type": "number"},
                 "spread_bump": {"default": 0.0001, "type": "number"},
-                "time_steps": {"type": "object"},
+                "time_steps": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": ["expected_exposure", "time_steps", "discount_factors", "credit_spread"],
             "type": "object",
@@ -511,11 +659,26 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "debt_valuation_adjustment_dva",
         "input_schema": {
             "properties": {
-                "discount_factors": {"type": "object"},
-                "expected_negative_exposure": {"type": "object"},
+                "discount_factors": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "expected_negative_exposure": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "own_credit_spread": {"type": "number"},
                 "own_recovery_rate": {"default": 0.4, "type": "number"},
-                "time_steps": {"type": "object"},
+                "time_steps": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": [
                 "expected_negative_exposure",
@@ -538,7 +701,20 @@ FUNCTIONS: list[dict[str, Any]] = [
         "domain": "credit-risk",
         "function_name": "default_correlation_matrix",
         "input_schema": {
-            "properties": {"asset_correlation": {"type": "object"}, "pd": {"type": "object"}},
+            "properties": {
+                "asset_correlation": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "pd": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+            },
             "required": ["pd", "asset_correlation"],
             "type": "object",
         },
@@ -589,8 +765,18 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "effective_epe_regulatory",
         "input_schema": {
             "properties": {
-                "expected_exposure": {"type": "object"},
-                "time_steps": {"type": "object"},
+                "expected_exposure": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "time_steps": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": ["expected_exposure", "time_steps"],
             "type": "object",
@@ -624,8 +810,18 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "expected_positive_exposure_epe",
         "input_schema": {
             "properties": {
-                "expected_exposure": {"type": "object"},
-                "time_steps": {"type": "object"},
+                "expected_exposure": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "time_steps": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": ["expected_exposure", "time_steps"],
             "type": "object",
@@ -668,11 +864,31 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "funding_valuation_adjustment_fva",
         "input_schema": {
             "properties": {
-                "discount_factors": {"type": "object"},
-                "expected_exposure": {"type": "object"},
+                "discount_factors": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "expected_exposure": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "funding_spread": {"type": "number"},
-                "survival_probability": {"type": "object"},
-                "time_steps": {"type": "object"},
+                "survival_probability": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "time_steps": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": ["expected_exposure", "time_steps", "discount_factors", "funding_spread"],
             "type": "object",
@@ -712,10 +928,30 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "ifrs_9_lifetime_ecl_stage_2_3",
         "input_schema": {
             "properties": {
-                "discount_factors": {"type": "object"},
-                "ead": {"type": "object"},
-                "lgd": {"type": "object"},
-                "marginal_pd": {"type": "object"},
+                "discount_factors": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "ead": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "lgd": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "marginal_pd": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "stage": {"default": 2, "type": "integer"},
             },
             "required": ["marginal_pd", "lgd", "ead", "discount_factors"],
@@ -734,8 +970,18 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "ifrs_9_scenario_weighted_ecl",
         "input_schema": {
             "properties": {
-                "scenario_ecls": {"type": "object"},
-                "scenario_weights": {"type": "object"},
+                "scenario_ecls": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "scenario_weights": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": ["scenario_ecls", "scenario_weights"],
             "type": "object",
@@ -813,7 +1059,7 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "irb_advanced_approach_capital",
         "input_schema": {
             "properties": {
-                "correlation": {"type": "object"},
+                "correlation": {"type": "number"},
                 "ead": {"type": "number"},
                 "lgd": {"type": "number"},
                 "maturity": {"default": 2.5, "type": "number"},
@@ -869,7 +1115,7 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "kmv_merton_distance_to_default",
         "input_schema": {
             "properties": {
-                "asset_drift": {"type": "object"},
+                "asset_drift": {"type": "number"},
                 "asset_value": {"type": "number"},
                 "asset_volatility": {"type": "number"},
                 "debt_face_value": {"type": "number"},
@@ -896,8 +1142,18 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "logistic_regression_pd_model",
         "input_schema": {
             "properties": {
-                "defaults": {"type": "object"},
-                "features": {"type": "object"},
+                "defaults": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "features": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "max_iter": {"default": 100, "type": "integer"},
                 "ridge": {"default": 1e-06, "type": "number"},
                 "tol": {"default": 1e-08, "type": "number"},
@@ -916,8 +1172,18 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "loss_given_default_lgd_model",
         "input_schema": {
             "properties": {
-                "exposure_amounts": {"type": "object"},
-                "recovery_amounts": {"type": "object"},
+                "exposure_amounts": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "recovery_amounts": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "workout_cost_rate": {"default": 0.0, "type": "number"},
             },
             "required": ["recovery_amounts", "exposure_amounts"],
@@ -940,9 +1206,19 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "machine_learning_pd_calibration",
         "input_schema": {
             "properties": {
-                "defaults": {"type": "object"},
+                "defaults": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "max_iter": {"default": 100, "type": "integer"},
-                "raw_scores": {"type": "object"},
+                "raw_scores": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "tol": {"default": 1e-08, "type": "number"},
             },
             "required": ["raw_scores", "defaults"],
@@ -967,9 +1243,19 @@ FUNCTIONS: list[dict[str, Any]] = [
         "input_schema": {
             "properties": {
                 "base_ecl": {"type": "number"},
-                "macro_factors": {"type": "object"},
+                "macro_factors": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "management_overlay": {"default": 0.0, "type": "number"},
-                "sensitivities": {"type": "object"},
+                "sensitivities": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": ["base_ecl", "macro_factors", "sensitivities"],
             "type": "object",
@@ -988,10 +1274,25 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "margin_valuation_adjustment_mva",
         "input_schema": {
             "properties": {
-                "discount_factors": {"type": "object"},
-                "initial_margin_profile": {"type": "object"},
+                "discount_factors": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "initial_margin_profile": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "margin_funding_spread": {"type": "number"},
-                "time_steps": {"type": "object"},
+                "time_steps": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": [
                 "initial_margin_profile",
@@ -1059,7 +1360,12 @@ FUNCTIONS: list[dict[str, Any]] = [
                 "n_paths": {"default": 20000, "type": "integer"},
                 "quantile": {"default": 0.95, "type": "number"},
                 "seed": {"default": 909, "type": "integer"},
-                "time_steps": {"type": "object"},
+                "time_steps": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "volatility": {"type": "number"},
             },
             "required": ["initial_value", "volatility", "time_steps"],
@@ -1078,8 +1384,18 @@ FUNCTIONS: list[dict[str, Any]] = [
         "input_schema": {
             "properties": {
                 "floor": {"default": 0.0003, "type": "number"},
-                "n_defaults": {"type": "object"},
-                "n_obligors": {"type": "object"},
+                "n_defaults": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "n_obligors": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": ["n_defaults", "n_obligors"],
             "type": "object",
@@ -1102,9 +1418,19 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "ratings_migration_matrix",
         "input_schema": {
             "properties": {
-                "from_rating": {"type": "object"},
+                "from_rating": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "n_states": {"type": "integer"},
-                "to_rating": {"type": "object"},
+                "to_rating": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": ["from_rating", "to_rating", "n_states"],
             "type": "object",
@@ -1120,9 +1446,24 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "recovery_rate_estimation",
         "input_schema": {
             "properties": {
-                "discount_factors": {"type": "object"},
-                "exposure_amounts": {"type": "object"},
-                "recovery_amounts": {"type": "object"},
+                "discount_factors": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "exposure_amounts": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "recovery_amounts": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": ["recovery_amounts", "exposure_amounts"],
             "type": "object",
@@ -1144,9 +1485,19 @@ FUNCTIONS: list[dict[str, Any]] = [
                 "base_odds": {"default": 50.0, "type": "number"},
                 "base_points": {"type": "number"},
                 "base_score": {"default": 600.0, "type": "number"},
-                "feature_values": {"type": "object"},
+                "feature_values": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "pdo": {"default": 50.0, "type": "number"},
-                "points_per_feature": {"type": "object"},
+                "points_per_feature": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": ["feature_values", "points_per_feature", "base_points"],
             "type": "object",
@@ -1165,9 +1516,19 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "sector_default_rate_analysis",
         "input_schema": {
             "properties": {
-                "sector_defaults": {"type": "object"},
-                "sector_names": {"type": "object"},
-                "sector_obligors": {"type": "object"},
+                "sector_defaults": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "sector_names": {"items": {"type": "string"}, "type": "array"},
+                "sector_obligors": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": ["sector_defaults", "sector_obligors"],
             "type": "object",
@@ -1281,9 +1642,24 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "unexpected_loss_ul_computation",
         "input_schema": {
             "properties": {
-                "ead": {"type": "object"},
-                "lgd": {"type": "object"},
-                "pd": {"type": "object"},
+                "ead": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "lgd": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "pd": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": ["pd", "lgd", "ead"],
             "type": "object",

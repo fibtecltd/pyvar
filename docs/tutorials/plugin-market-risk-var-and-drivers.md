@@ -150,9 +150,9 @@ The bonds' contribution has changed sign, from -2,792 to 1,226: with 30% in bond
 
 ## 6. When a call fails
 
-Claude has to type every number it sends, in the shape the tool asks for. If something does not fit, pyvar refuses the call and says why, and Claude can read the message and correct itself. In the run we recorded for the request above, Claude's first two calls sent the weights and the matrix as labelled dictionaries, `{"equities": 0.5, ...}`, instead of lists. pyvar refused both with a 422, and the next two calls, with lists, worked. Here is that refusal, reproduced for this page:
+Claude has to type every number it sends, in the shape the tool asks for. If something does not fit, pyvar refuses the call and says why, and Claude can read the message and correct itself. Here is what pyvar says if the weights arrive as a labelled dictionary instead of a list:
 
-The API answers with status 422 and, for `weights`, "Input should be a valid list". The likely reason Claude sent dictionaries is that the function's own tool describes `weights` and `cov_matrix` to it as `object`. If you see that message, tell Claude to send plain lists.
+The API answers with status 422 and, for `weights`, "Input should be a valid list". pyvar-mcp 0.3.1 describes `weights` and the other list parameters to Claude as lists, so it sends lists. Version 0.3.0 described them as `object`: in the session we recorded with it, the first two calls for the request above carried dictionaries, were refused with this message, and the next two, with lists, worked. If you see it, check that the plugin is on 0.3.1 or later.
 
 Long series are the practical limit of this way in. We asked Claude for a Basel backtest on a file of 250 days of returns and VaR, three times. Once it did the counting itself without calling pyvar. In the other two its first call to pyvar carried lists of different lengths, because it had retyped the series and dropped a few values, and the API refused it with a 422; one run recovered on the second attempt and in the other neither of two attempts succeeded. Keep what you ask Claude to send to a few dozen values. For a series like that, use the Python client or a notebook, as in [your daily VaR report](market-risk-daily-var-report.md).
 
