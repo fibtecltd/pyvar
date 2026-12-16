@@ -72,7 +72,8 @@ def test_each_quoted_figure_is_in_the_article_and_on_its_page(fact: str):
 
 def test_the_counts_in_the_article_match_the_repository():
     article = _article()
-    sources = sorted(SRC_DIR.glob("*.md"))
+    # the article is about the sixteen domain tutorials; the plugin pages come later
+    sources = sorted(p for p in SRC_DIR.glob("*.md") if not p.name.startswith("plugin-"))
     metas = []
     for path in sources:
         front = re.match(r"\A---\n(.*?)\n---\n", path.read_text(encoding="utf-8"), re.DOTALL)

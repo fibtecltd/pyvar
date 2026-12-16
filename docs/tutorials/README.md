@@ -22,3 +22,11 @@ Task-based walk-throughs: each one takes a job a risk team actually does, chains
 | [Judge the result: Sharpe, drawdown, tracking error and where the outperformance came from](portfolio-judge-the-result.md) | portfolio | beginner | 15 min |
 | [Capital ratios, buffers and the output floor: where does the bank really stand?](regulatory-capital-ratios-and-buffers.md) | regulatory | intermediate | 20 min |
 | [An ICAAP capital assessment: from Pillar 1 to the capital you should hold](regulatory-icaap-capital-assessment.md) | regulatory | intermediate | 20 min |
+
+## From Claude Code
+
+The same jobs, asked for in plain English with the pyvar plugins installed: each page shows the request, the tool call Claude makes and the result it reads back, run for real through the pyvar-mcp server.
+
+| Tutorial | Domain | Level | Time |
+|---|---|---|---|
+| [Ask Claude Code for a VaR and what drives it: the market-risk plugin](plugin-market-risk-var-and-drivers.md) | market-risk | beginner | 10 min |

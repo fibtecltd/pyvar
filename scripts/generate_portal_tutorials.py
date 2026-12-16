@@ -237,6 +237,8 @@ def front_matter(text: str) -> dict[str, str]:
 def read_tutorials() -> list[dict[str, Any]]:
     rows = []
     for src in sorted((DOCS / "src").glob("*.md")):
+        if src.name.startswith("plugin-"):
+            continue  # the Claude Code plugin pages join the portal once the track is complete
         meta = front_matter(src.read_text(encoding="utf-8"))
         rows.append(
             {**meta, "stem": src.stem, "page": (DOCS / src.name).read_text(encoding="utf-8")}

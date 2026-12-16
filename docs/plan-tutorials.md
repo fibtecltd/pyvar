@@ -40,7 +40,19 @@ All sixteen are written, built and checked (the first four in the pilot, the oth
 | ALM ✔ | IRRBB: the six shocks | `irrbb_six_standard_rate_shocks`, `economic_value_of_equity_eve`, `nii_sensitivity_rate_shock`, `alm_stress_test` |
 | ALM ✔ | Deposits and transfer prices | `behavioural_modelling_nmds`, `core_deposit_duration`, `ftp_curve_construction`, `funds_transfer_pricing_ftp` |
 
-**Plugin track (9 pages, after the domain tutorials).** One per user-facing plugin: install it, ask for the same use case in plain English, and show the tool call Claude makes and the result it reads back. The calls and results are generated and verified like the rest. Claude's own wording varies from run to run, so a page shows the request and the verified call and result, and does not quote a reply as if it were fixed.
+**Plugin track (9 pages, after the domain tutorials).** One per user-facing plugin: install it, ask for a use case in plain English, and show the tool call Claude makes and the result it reads back. The calls and results are generated and verified like the rest: a `claude` block sends the page's arguments to the real pyvar-mcp server, once through `call_pyvar_function` and once through the function's own tool, and the build fails unless both equal the Python client's result. Claude's own wording varies from run to run, so a page shows the request and the verified call and result, and does not quote a reply as if it were fixed. The page files are `plugin-<domain>-<name>.md`, with `kind: plugin` and `plugin: <name>` in the front matter; they are listed under "From Claude Code" in `docs/tutorials/README.md` and are not on the portal until all nine exist.
+
+**What real Claude Code runs showed (2026-12-16), and what the pages are built around.** Before writing the pilot, a nested Claude Code session was run with the plugin and a local pyvar-mcp (`claude -p --plugin-dir ...`, about $0.15 to $0.40 a run), in four sessions:
+
+- *Asked a question it could answer from the data in front of it, without naming pyvar, Claude answered itself*: it counted the breaches of a 250-row file with a script and never called a pyvar tool, and quoted a capital multiplier from memory. With "use pyvar" it loaded the skill (or went straight to ToolSearch for the named tools) and called pyvar. Every page therefore names pyvar in its request and tells the reader to look for the tool call.
+- *Long inputs are unreliable.* On a 250-row backtest file, the first call's two lists differed in length in both runs that called pyvar (in one they were 250 and 247 values; the API refused them, 422); one run recovered at the second try, the other never got a result from that function. Plugin pages use small inputs (scalars and lists of a few dozen values at most) and point to the Python client for long series.
+- *Claude sends dictionaries when a function's own tool says `object`.* The MCP tool schemas declare array parameters (`weights`, `cov_matrix`, ...) as `{"type": "object"}`, and Claude's first two calls for the pilot's request sent labelled dictionaries; pyvar refused them (422, "Input should be a valid list") and the next calls, with lists, worked. The pilot page says so, and a hidden check fails the build if the schema changes, so the paragraph gets rewritten.
+- *Which tool Claude calls varies*: the generic `call_pyvar_function` (after loading the skill) in two runs, the function's own tool without loading the skill in another. The pages show the generic call and verify both.
+- *Claude read "free tier: 10 calls per day" from the skills* (`scripts/sync_skills.py` writes it into every `plugins/*/SKILL.md`), but the free tier is 20 (`rate_limit_free_daily`, since A6). Left for the plugin-track pull request, which also changes `plugins/`.
+
+**Choosing use cases.** Prefer the 30 functions the no-key trial lane allows (`api/trial_whitelist.py`), so a reader can run the page with no sign-up, and inputs Claude can type reliably. Market risk: `parametric_delta_normal_var` and `component_var` on a three-position book (pilot).
+
+**Screenshots.** Each plugin page stands alone without images. The owner will add screenshots of a real Claude Code session; the shot list for each page is its request (the blockquote under "Ask") and what to capture: the transcript showing the tool call line and the start of the reply, and `/mcp` showing `pyvar` connected for the install step. Real sessions only: this sandbox cannot produce a screenshot of the app.
 
 ## Publishing
 
@@ -48,7 +60,7 @@ All sixteen are written, built and checked (the first four in the pilot, the oth
 2. **The other twelve domain tutorials** (this batch): liquidity, ALM, operational risk, portfolio analytics, regulatory and derivatives, two each. Same script, same checks; the call budgets are 5 to 11 of the free tier's 20.
 3. **Medium**: one flagship article that introduces the series and walks through the headline tutorials (`scripts/build_medium_html.py` makes the paste-ready HTML), not 16 separate articles.
 4. **Portal**: one pull request adds a tutorials index and a page per tutorial (a small generator from the same Markdown into the guide pages' template), updates the sitemap and the guides index, and is checked by the portal tests. It touches `portal/`, so it starts one pipeline run and needs one Prod approval.
-5. **Plugin track** (9 pages): not started. Each shows the request, the verified tool call and the verified result for one use case per user-facing plugin.
+5. **Plugin track** (9 pages): the format and the market-risk pilot are written (`plugin-market-risk-var-and-drivers.md`); eight to go (credit, liquidity, operational, portfolio, regulatory, derivatives, ALM, pyvar-mcp). Each shows the request, the verified tool call and the verified result for one use case per user-facing plugin.
 
 ## Risks and rules
 

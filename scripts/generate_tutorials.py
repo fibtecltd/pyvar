@@ -15,6 +15,11 @@ Reasoning:
                        curl's wire format (httpx), the pyvar-jupyter magic and the real pyvar-mcp server over
                        stdio, and every surface must return exactly what the client returned, or the build
                        fails. The block is replaced by the curl, notebook and Claude Code versions.
+    ```claude          a JSON spec for the call Claude makes from a plugin page (domain, function, params var,
+                       result var, optional show list). The same arguments are sent to the real pyvar-mcp
+                       server twice, to the generic `call_pyvar_function` tool and to the function's own named
+                       tool, and both must equal the client's result. The block is replaced by the arguments
+                       Claude sends (long lists shortened) and the result it reads back.
     plain text         prose. `{{ expr | format_spec }}` is evaluated in the tutorial's namespace, so a
                        number in a sentence is the number the API returned (`{{ var["var_abs"] | ,.0f }}`).
 - Inputs are synthetic, generated in the tutorial's own code from a fixed seed (numpy), and nothing calls AWS
@@ -41,6 +46,7 @@ import re
 import socket
 import subprocess
 import sys
+import tempfile
 import time
 from collections.abc import Iterator
 from pathlib import Path
@@ -180,6 +186,33 @@ class Surfaces:
         return line, out.data
 
     def mcp(self, function: str, params: dict[str, Any]) -> Any:
+        """The function's own named tool on the pyvar-mcp server."""
+        return self._mcp_call(function, params)
+
+    def mcp_generic(self, domain: str, function: str, params: dict[str, Any]) -> Any:
+        """The generic `call_pyvar_function` tool, the one the plugins' skills tell Claude to use first."""
+        args = {"domain": domain, "function_name": function, "params": params}
+        return self._mcp_call("call_pyvar_function", args)
+
+    def mcp_input_schema(self, tool: str) -> dict[str, Any]:
+        """The JSON schema the pyvar-mcp server publishes for one tool's arguments."""
+        from mcp import ClientSession, StdioServerParameters
+        from mcp.client.stdio import stdio_client
+
+        async def go() -> dict[str, Any]:
+            env = {**os.environ, "PYVAR_API_KEY": self.token, "PYVAR_API_BASE_URL": self.base_url}
+            command = str(Path(sys.executable).parent / "pyvar-mcp")
+            async with (
+                stdio_client(StdioServerParameters(command=command, env=env)) as (r, w),
+                ClientSession(r, w) as session,
+            ):
+                await session.initialize()
+                tools = {t.name: t for t in (await session.list_tools()).tools}
+                return dict(tools[tool].input_schema)
+
+        return asyncio.run(go())
+
+    def _mcp_call(self, tool: str, arguments: dict[str, Any]) -> Any:
         from mcp import ClientSession, StdioServerParameters
         from mcp.client.stdio import stdio_client
 
@@ -195,7 +228,7 @@ class Surfaces:
                 ClientSession(r, w) as session,
             ):
                 await session.initialize()
-                result = await session.call_tool(function, params)
+                result = await session.call_tool(tool, arguments)
                 return json.loads(result.content[0].text)
 
         return asyncio.run(go())
@@ -270,6 +303,57 @@ def render_surfaces(spec: dict[str, Any], ns: dict[str, Any], surf: Surfaces) ->
     )
 
 
+def abbreviate(value: Any, keep: int = 3, long_after: int = 6) -> str:
+    """JSON-like text of a call's arguments with long lists shortened: `[a, b, c, ... 250 values]`."""
+    if isinstance(value, list):
+        if len(value) > long_after and all(not isinstance(v, (list, dict)) for v in value):
+            head = ", ".join(json.dumps(v) for v in value[:keep])
+            return f"[{head}, ... {len(value)} values]"
+        return "[" + ", ".join(abbreviate(v, keep, long_after) for v in value) + "]"
+    if isinstance(value, dict):
+        inner = ", ".join(
+            f"{json.dumps(k)}: {abbreviate(v, keep, long_after)}" for k, v in value.items()
+        )
+        return "{" + inner + "}"
+    return json.dumps(value)
+
+
+def render_claude(spec: dict[str, Any], ns: dict[str, Any], surf: Surfaces) -> str:
+    """The call Claude makes from a plugin page, run for real through both MCP tools."""
+    function, domain = spec["function"], spec["domain"]
+    params, expected = ns[spec["params"]], ns[spec["result"]]
+    show = spec.get("show")
+    for name, body in {
+        "generic call_pyvar_function tool": surf.mcp_generic(domain, function, params),
+        f"named {function} tool": surf.mcp(function, params),
+    }.items():
+        if normalise(body) != normalise(expected):
+            raise RuntimeError(f"{function}: the {name} disagrees with the client")
+    shown = {k: expected[k] for k in show} if show else expected
+    arguments = (
+        f'{{"domain": {json.dumps(domain)}, "function_name": {json.dumps(function)}, '
+        f'"params": {abbreviate(params)}}}'
+    )
+    shortened = "... " in arguments
+    lead = (
+        "Claude sends these arguments to pyvar, here to the generic `call_pyvar_function` tool "
+        "(the function's own tool takes the `params` alone)"
+    )
+    lead += "; the long lists are shortened here, Claude sends every value:" if shortened else ":"
+    return "\n".join(
+        [
+            lead,
+            "",
+            f"```text\n{arguments}\n```",
+            "",
+            "and reads back:",
+            "",
+            f"```json\n{pretty(shown)}\n```",
+            "",
+        ]
+    )
+
+
 # ── Building one tutorial ────────────────────────────────────────────────────
 
 
@@ -294,6 +378,9 @@ def build(source: Path, base_url: str, token: str) -> tuple[str, dict[str, str]]
         "FREE_DAILY": free_daily,
     }
     surf = Surfaces(base_url, token)
+    ns["mcp_input_schema"] = (
+        surf.mcp_input_schema
+    )  # a plugin page may state what a tool's schema says
     out: list[str] = []
     pos = 0
 
@@ -314,6 +401,9 @@ def build(source: Path, base_url: str, token: str) -> tuple[str, dict[str, str]]
         return original_request(self, *args, **kwargs)
 
     with (
+        # a page may write a file (a plugin page makes the CSV Claude is asked about): in a scratch directory
+        tempfile.TemporaryDirectory() as workdir,
+        contextlib.chdir(workdir),
         patch.dict(os.environ, {"PYVAR_API_KEY": token}),
         patch.object(pyvar_client.Client, "__init__", with_local_api(pyvar_client.Client.__init__)),
         patch.object(pyvar_client.Client, "_request", counting_request),
@@ -341,6 +431,14 @@ def build(source: Path, base_url: str, token: str) -> tuple[str, dict[str, str]]
                 counting[0] = False  # the surfaces re-run a call the tutorial already counted
                 try:
                     out.append(render_surfaces(json.loads(code), ns, surf).rstrip("\n"))
+                finally:
+                    counting[0] = True
+            elif lang == "claude":
+                counting[0] = (
+                    False  # the same call is made through the MCP tools, not counted twice
+                )
+                try:
+                    out.append(render_claude(json.loads(code), ns, surf).rstrip("\n"))
                 finally:
                     counting[0] = True
             else:
@@ -383,11 +481,26 @@ def index_page(entries: list[tuple[Path, dict[str, str]]]) -> str:
         "| Tutorial | Domain | Level | Time |",
         "|---|---|---|---|",
     ]
+    plugin_rows = []
     for path, meta in entries:
-        lines.append(
+        row = (
             f"| [{meta['title']}]({path.name}) | {meta['domain']} | {meta['level']} "
             f"| {meta['minutes']} min |"
         )
+        (plugin_rows if meta.get("kind") == "plugin" else lines).append(row)
+    if plugin_rows:
+        lines += [
+            "",
+            "## From Claude Code",
+            "",
+            "The same jobs, asked for in plain English with the pyvar plugins installed: each page "
+            "shows the request, the tool call Claude makes and the result it reads back, run for real "
+            "through the pyvar-mcp server.",
+            "",
+            "| Tutorial | Domain | Level | Time |",
+            "|---|---|---|---|",
+            *plugin_rows,
+        ]
     return "\n".join(lines) + "\n"
 
 
