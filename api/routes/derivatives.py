@@ -14,6 +14,8 @@ from typing import Any
 import numpy as np
 from fastapi import APIRouter, Depends, HTTPException, status
 
+import schemas.derivatives as _schemas
+from api.heavy import wrap_heavy_engines
 from api.middleware.auth import TokenPayload, get_current_user
 from api.responses import OrjsonResponse
 from engine.deriv_bond_analytics import asset_swap_spread as _e_asset_swap_spread
@@ -1783,3 +1785,7 @@ async def fx_option_pricer_garman_kohlhagen(
     if not isinstance(result, dict):
         result = {"result": result}
     return OrjsonResponse(content=result)
+
+
+# D9: the heavy engine calls of this module run one at a time across the task's workers (api/heavy.py)
+wrap_heavy_engines(globals(), _schemas)

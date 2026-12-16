@@ -42,6 +42,11 @@ class Settings(BaseSettings):
     # session JWT above it lasts a year by default and is revocable.
     api_key_default_expiry_days: int = 365
     api_key_max_active_per_user: int = 5
+    # The heavy engine calls of one API task run one at a time across its uvicorn workers (api/heavy.py): the file that
+    # holds the lock. A path that cannot be opened is not an error: the call then runs without the lock.
+    heavy_lock_path: str = (
+        "/tmp/pyvar-heavy.lock"  # nosec B108 - a lock file, no data, in the container's own /tmp
+    )
     api_key_max_total_per_user: int = 50  # incl. revoked/expired; bounds create/revoke churn
     # How long a resolved key (-> user, tier) is cached in Redis. Also the upper bound
     # on how long a revocation or tier change takes to reach a cached key.
@@ -178,6 +183,14 @@ class Settings(BaseSettings):
     # Free tier: 20 a day (was 10; doubled on 2026-11-16, the owner's decision A6). Per-user, all /api/v1
     # compute endpoints. Read through api/tiers.py, not directly.
     rate_limit_free_daily: int = 20
+    # The limiter's cache sockets. Run st-20261210a (drill D4, a cache that hangs instead of refusing): the limiter's
+    # sync Redis calls had NO socket timeout, so one request blocked the whole event loop of its worker until the
+    # kernel gave up (45 s): /health took 45.2 s, cheap calls timed out at 60 s, and the load balancer would have killed
+    # the task. A connect or read that takes longer than this fails (and the limiter fails open); after a failure the
+    # limiter does not ask the cache again for `rate_limit_breaker_open_seconds`, so a dead cache costs a worker one
+    # timeout in that period instead of one per call (api/middleware/rate_limit.py::GuardedStrategy).
+    rate_limit_redis_timeout_seconds: float = 0.5
+    rate_limit_breaker_open_seconds: float = 10.0
     rate_limit_pro_daily: int = 500  # per-user, all /api/v1 compute endpoints
     rate_limit_register_per_hour: int = 5  # per-IP, POST /auth/register only
 
@@ -265,6 +278,11 @@ class Settings(BaseSettings):
     # Models by tier are config, not code. All three default to Haiku: the first typed run found no gain
     # from Sonnet at 16 times the cost (results 9.18, rule T4); change a tier here once a ladder is decided.
     assistant_typed_enabled: bool = False
+    # While true, only signed-in accounts in the Redis set `pyvar:assistant:allow` may ask a typed question; every
+    # other caller, and every anonymous visitor, is refused (503 assistant_closed) before any quota or model call.
+    # Where it is false (the default) the set is ignored and everyone the other switches admit may ask. The set is
+    # managed with scripts/assistant_allow.py; reading it fails closed (api/assistant/deps.py::require_allowed).
+    assistant_allowlist_enabled: bool = False
     assistant_model_free: str = "claude-haiku-5-5"
     assistant_model_pro: str = "claude-haiku-5-5"
     assistant_model_enterprise: str = "claude-haiku-5-5"
@@ -311,22 +329,25 @@ class Settings(BaseSettings):
     # The lane is OFF until the Redis key `pyvar:trial:on` is set (scripts/trial_ctl.py on); there is no deploy
     # flag, because an absent or unreadable key must mean "off" (it fails closed, the opposite of the key cache).
     # A ticket lives 72 hours and allows `trial_ticket_total_calls` calls over its life, and the "trial" row in
-    # api/tiers.py sets how many a day (5). Every function call is charged by measured wall time:
+    # api/tiers.py sets how many a day (10). All the volume limits below were doubled on 2026-12-16 (the owner's
+    # decision, to ease a first use): a visitor gets 10 calls a day and 30 in all, a network 4 tickets a day, and
+    # the global budgets grew in step. The abuse bounds (proof of work, network share, the 1 s deadline, the input
+    # caps, the breaker) and the edge rules were NOT touched. Every function call is charged by measured wall time:
     # ceil(ms / trial_unit_ms) units, a hard `trial_deadline_seconds` deadline, and a call starts only while
     # the compute budget has at least `trial_min_units_to_start` units (one second) left.
     trial_ticket_ttl_hours: int = 72
-    trial_ticket_total_calls: int = 15
+    trial_ticket_total_calls: int = 30
     trial_deadline_seconds: float = 1.0
     trial_unit_ms: int = 50
     trial_min_units_to_start: int = 20
     # L3, the global compute budget: a token bucket (capacity, refill per hour) and a hard daily cap, in units.
-    trial_compute_capacity_units: int = 100
-    trial_compute_refill_per_hour: int = 100
-    trial_compute_daily_units: int = 2_500
+    trial_compute_capacity_units: int = 200
+    trial_compute_refill_per_hour: int = 200
+    trial_compute_daily_units: int = 5_000
     # L4, the global issuance budget: tickets.
-    trial_issue_capacity: int = 20
-    trial_issue_refill_per_hour: int = 10
-    trial_issue_daily: int = 260
+    trial_issue_capacity: int = 40
+    trial_issue_refill_per_hour: int = 20
+    trial_issue_daily: int = 520
     # L7, proof of work at issuance: leading zero bits of SHA-256, and how long a challenge stays valid.
     trial_pow_bits: int = 20
     trial_pow_bits_attack: int = 24
@@ -337,8 +358,8 @@ class Settings(BaseSettings):
     # L6, per-IP issuance counters. An IP prefix is personal data under UK GDPR even as a keyed hash, so this
     # stays False until the privacy note exists (register, section E2).
     trial_ip_counter_enabled: bool = False
-    trial_ip_daily_limit: int = 2  # tickets a day per IPv4 address or IPv6 /64
-    trial_ip_v6_48_daily_limit: int = 4  # and per IPv6 /48
+    trial_ip_daily_limit: int = 4  # tickets a day per IPv4 address or IPv6 /64
+    trial_ip_v6_48_daily_limit: int = 8  # and per IPv6 /48
     # L9, the automatic breaker: consecutive empty hourly checks before attack mode, and before a pause.
     trial_breaker_attack_after: int = 3
     trial_breaker_pause_after: int = 6
@@ -349,6 +370,10 @@ class Settings(BaseSettings):
     # first trial call inside the deadline. Measured on a 4 vCPU machine, all 30 first calls take 0.02 s once the
     # app is imported: cheap insurance against a lazy import, not the fix for a stall that was seen.
     trial_warm_on_start: bool = True
+    # Open the database connection, the SQS channel and the CloudWatch client of the VaR submit once at start-up
+    # (hosted environments), so a fresh API process's first submit does not build them in its own request: that
+    # first submit took 1.0 to 1.1 s in run st-20261209a (api/routes/var.py::warm_submit_path).
+    submit_warm_on_start: bool = True
 
     # ── Billing (Phase A, item 5) ────────────────────────────────────────────
     # Stripe Checkout + webhook flow (api/routes/billing.py) that flips
@@ -363,6 +388,16 @@ class Settings(BaseSettings):
     # alongside the other two rather than hardcoded so switching Stripe
     # accounts (test -> live) needs only new env values, no code change.
     stripe_price_id_pro: str | None = None
+    # Stripe Tax on the Pro Checkout (docs/plan-pro-tier-stripe.md section 10): when true the session also
+    # sends automatic_tax, tax_id_collection and customer_update (billing.py,
+    # _tax_checkout_params). Off by default: Stripe needs the full head-office address in Stripe Tax first,
+    # in test mode and again in live mode, so it is switched on per environment, after that.
+    stripe_automatic_tax_enabled: bool = False
+    # Who may start a Pro checkout (api/billing_gate.py). When true only the accounts an operator put in the Redis
+    # set pyvar:billing:checkout:allow may; everyone else gets the "billing is not configured" 503. True on prod
+    # while Stripe is in test mode there, because the webhook has no live/test check and the test card is public.
+    # Off by default, so dev and a new environment are open.
+    stripe_checkout_restricted: bool = False
 
     # ── Market data adapter (item 6, MD-2) ──────────────────────────────────────
     # Config-driven provider selection (ingestion/market_data/registry.py) —

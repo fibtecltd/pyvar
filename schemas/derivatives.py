@@ -8,9 +8,18 @@ built keys that static analysis cannot enumerate.
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, ClassVar
 
 from pydantic import BaseModel, ConfigDict, Field
+
+from schemas.limits import (
+    LMM_CELLS,
+    MAX_STEPS,
+    MONTE_CARLO_CELLS,
+    MONTE_CARLO_CELLS_LIGHT,
+    ROUGH_VOL_CELLS,
+    CountLimits,
+)
 
 
 class BlackScholesEuropeanOptionRequest(BaseModel):
@@ -63,8 +72,10 @@ class BlackScholesGreeksResponse(BaseModel):
     vega: Any = Field(default=None)
 
 
-class BinomialTreeOptionPricerRequest(BaseModel):
+class BinomialTreeOptionPricerRequest(CountLimits):
     """Request parameters for binomial_tree_option_pricer()."""
+
+    count_limits: ClassVar[dict[str, int]] = {"n_steps": MAX_STEPS}
 
     model_config = ConfigDict(allow_inf_nan=False)
 
@@ -89,8 +100,10 @@ class BinomialTreeOptionPricerResponse(BaseModel):
     style: Any = Field(default=None)
 
 
-class TrinomialTreeOptionPricerRequest(BaseModel):
+class TrinomialTreeOptionPricerRequest(CountLimits):
     """Request parameters for trinomial_tree_option_pricer()."""
+
+    count_limits: ClassVar[dict[str, int]] = {"n_steps": MAX_STEPS}
 
     model_config = ConfigDict(allow_inf_nan=False)
 
@@ -197,8 +210,14 @@ class BarrierOptionPricerResponse(BaseModel):
     vanilla: Any = Field(default=None)
 
 
-class AsianOptionPricerRequest(BaseModel):
+class AsianOptionPricerRequest(CountLimits):
     """Request parameters for asian_option_pricer()."""
+
+    heavy: ClassVar[bool] = True
+    count_limits: ClassVar[dict[str, int]] = {"n_steps": MAX_STEPS}
+    cell_limits: ClassVar[tuple[tuple[str, str, int], ...]] = (
+        ("n_simulations", "n_steps", MONTE_CARLO_CELLS_LIGHT),
+    )
 
     model_config = ConfigDict(allow_inf_nan=False)
 
@@ -237,8 +256,14 @@ class AsianOptionPricerResponse(BaseModel):
     vega: Any = Field(default=None)
 
 
-class LookbackOptionPricerRequest(BaseModel):
+class LookbackOptionPricerRequest(CountLimits):
     """Request parameters for lookback_option_pricer()."""
+
+    heavy: ClassVar[bool] = True
+    count_limits: ClassVar[dict[str, int]] = {"n_steps": MAX_STEPS}
+    cell_limits: ClassVar[tuple[tuple[str, str, int], ...]] = (
+        ("n_simulations", "n_steps", MONTE_CARLO_CELLS_LIGHT),
+    )
 
     model_config = ConfigDict(allow_inf_nan=False)
 
@@ -277,8 +302,14 @@ class LookbackOptionPricerResponse(BaseModel):
     vega: Any = Field(default=None)
 
 
-class AmericanOptionLsmRequest(BaseModel):
+class AmericanOptionLsmRequest(CountLimits):
     """Request parameters for american_option_lsm()."""
+
+    heavy: ClassVar[bool] = True
+    count_limits: ClassVar[dict[str, int]] = {"n_steps": MAX_STEPS}
+    cell_limits: ClassVar[tuple[tuple[str, str, int], ...]] = (
+        ("n_simulations", "n_steps", MONTE_CARLO_CELLS),
+    )
 
     model_config = ConfigDict(allow_inf_nan=False)
 
@@ -311,8 +342,14 @@ class AmericanOptionLsmResponse(BaseModel):
     vega: Any = Field(default=None)
 
 
-class BermudanOptionPricerRequest(BaseModel):
+class BermudanOptionPricerRequest(CountLimits):
     """Request parameters for bermudan_option_pricer()."""
+
+    heavy: ClassVar[bool] = True
+    count_limits: ClassVar[dict[str, int]] = {"n_steps": MAX_STEPS}
+    cell_limits: ClassVar[tuple[tuple[str, str, int], ...]] = (
+        ("n_simulations", "n_steps", MONTE_CARLO_CELLS),
+    )
 
     model_config = ConfigDict(allow_inf_nan=False)
 
@@ -1307,8 +1344,14 @@ class SwaptionPricerSabrResponse(BaseModel):
     sabr_vol: Any = Field(default=None)
 
 
-class VasicekInterestRateModelRequest(BaseModel):
+class VasicekInterestRateModelRequest(CountLimits):
     """Request parameters for vasicek_interest_rate_model()."""
+
+    heavy: ClassVar[bool] = True
+    count_limits: ClassVar[dict[str, int]] = {"n_steps": MAX_STEPS}
+    cell_limits: ClassVar[tuple[tuple[str, str, int], ...]] = (
+        ("n_simulations", "n_steps", MONTE_CARLO_CELLS),
+    )
 
     model_config = ConfigDict(allow_inf_nan=False)
 
@@ -1333,8 +1376,14 @@ class VasicekInterestRateModelResponse(BaseModel):
     mc_mean_rate: Any = Field(default=None)
 
 
-class CoxIngersollRossModelRequest(BaseModel):
+class CoxIngersollRossModelRequest(CountLimits):
     """Request parameters for cox_ingersoll_ross_model()."""
+
+    heavy: ClassVar[bool] = True
+    count_limits: ClassVar[dict[str, int]] = {"n_steps": MAX_STEPS}
+    cell_limits: ClassVar[tuple[tuple[str, str, int], ...]] = (
+        ("n_simulations", "n_steps", MONTE_CARLO_CELLS),
+    )
 
     model_config = ConfigDict(allow_inf_nan=False)
 
@@ -1361,8 +1410,14 @@ class CoxIngersollRossModelResponse(BaseModel):
     mc_mean_rate: Any = Field(default=None)
 
 
-class HullWhiteShortRateModelRequest(BaseModel):
+class HullWhiteShortRateModelRequest(CountLimits):
     """Request parameters for hull_white_short_rate_model()."""
+
+    heavy: ClassVar[bool] = True
+    count_limits: ClassVar[dict[str, int]] = {"n_steps": MAX_STEPS}
+    cell_limits: ClassVar[tuple[tuple[str, str, int], ...]] = (
+        ("n_simulations", "n_steps", MONTE_CARLO_CELLS),
+    )
 
     model_config = ConfigDict(allow_inf_nan=False)
 
@@ -1385,8 +1440,14 @@ class HullWhiteShortRateModelResponse(BaseModel):
     mc_mean_rate: Any = Field(default=None)
 
 
-class LmmBgmRateModelRequest(BaseModel):
+class LmmBgmRateModelRequest(CountLimits):
     """Request parameters for lmm_bgm_rate_model()."""
+
+    heavy: ClassVar[bool] = True
+    count_limits: ClassVar[dict[str, int]] = {"n_steps": MAX_STEPS}
+    cell_limits: ClassVar[tuple[tuple[str, str, int], ...]] = (
+        ("n_simulations", "n_steps", LMM_CELLS),
+    )
 
     model_config = ConfigDict(allow_inf_nan=False)
 
@@ -1485,8 +1546,14 @@ class LocalVolatilityDupireModelResponse(BaseModel):
     strikes_full: Any = Field(default=None)
 
 
-class RoughVolatilityRbergomiModelRequest(BaseModel):
+class RoughVolatilityRbergomiModelRequest(CountLimits):
     """Request parameters for rough_volatility_rbergomi_model()."""
+
+    heavy: ClassVar[bool] = True
+    count_limits: ClassVar[dict[str, int]] = {"n_steps": MAX_STEPS}
+    cell_limits: ClassVar[tuple[tuple[str, str, int], ...]] = (
+        ("n_simulations", "n_steps", ROUGH_VOL_CELLS),
+    )
 
     model_config = ConfigDict(allow_inf_nan=False)
 

@@ -1,0 +1,19 @@
+sequenceDiagram
+    participant C as Client
+    participant A as API (api/routes/var.py)
+    participant R as Redis
+    participant P as PostgreSQL
+    participant B as Broker
+    participant W as Worker (tasks/var_task.py)
+    C->>A: POST /api/v1/var/compute
+    A->>R: cache_check (hit returns 200)
+    A->>P: insert var_jobs row, status pending
+    A->>B: apply_async(task_id)
+    A-->>C: 202 task_id
+    B->>W: compute_var_task
+    W->>W: run_monte_carlo_var
+    W->>P: update var_jobs (success or failure)
+    W->>R: publish pyvar:var-job-done
+    C->>A: GET /api/v1/var/result/task_id
+    A->>R: read Celery result
+    A-->>C: JobResultResponse

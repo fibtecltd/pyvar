@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<link rel="icon" type="image/svg+xml" href="favicon.svg"/>
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"/>
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png"/>
+<link rel="apple-touch-icon" href="apple-touch-icon.png"/>
+<link rel="canonical" href="https://www.pyvar.com/tutorial-market-risk-stress-testing.html"/>
+<title>Stress testing a book: replay history, impose a scenario, ask what it would take to lose — pyvar.com · Fibtec</title>
+<meta name="description" content="Replay every historical day against today&#x27;s book, apply a hypothetical crisis, and run a reverse stress test to find the most plausible scenario that costs a given amount."/>
+<meta property="og:type" content="article"/>
+<meta property="og:site_name" content="pyvar.com"/>
+<meta property="og:title" content="Stress testing a book: replay history, impose a scenario, ask what it would take to lose — pyvar.com"/>
+<meta property="og:description" content="Replay every historical day against today&#x27;s book, apply a hypothetical crisis, and run a reverse stress test to find the most plausible scenario that costs a given amount."/>
+<meta property="og:url" content="https://www.pyvar.com/tutorial-market-risk-stress-testing.html"/>
+<meta property="og:image" content="https://www.pyvar.com/og-image.png"/>
+<meta property="og:image:type" content="image/png"/>
+<meta property="og:image:width" content="2400"/>
+<meta property="og:image:height" content="1260"/>
+<meta property="og:image:alt" content="pyvar.com: a dot-matrix VaR bell curve with the pyvar.com wordmark"/>
+<meta name="twitter:card" content="summary"/>
+<meta name="twitter:title" content="Stress testing a book: replay history, impose a scenario, ask what it would take to lose — pyvar.com"/>
+<meta name="twitter:description" content="Replay every historical day against today&#x27;s book, apply a hypothetical crisis, and run a reverse stress test to find the most plausible scenario that costs a given amount."/>
+<meta name="twitter:image" content="https://www.pyvar.com/apple-touch-icon.png"/>
+<link rel="stylesheet" href="pyvar.css"/>
+</head>
+<body>
+<script src="pyvar.js"></script>
+<script>document.write(buildNav('guides'))</script>
+<main>
+
+<section class="page-hero">
+  <div class="hero-scanlines"></div>
+  <div class="hero-grid-lines"></div>
+  <div class="container" style="position:relative;z-index:1">
+    <div class="reveal" style="font-family:var(--mono);font-size:11px;color:var(--dim)"><a href="/" style="color:var(--dim);text-decoration:none">Fibtec</a> · <a href="/" style="color:var(--dim);text-decoration:none">pyvar.com</a> · <a href="guides.html" style="color:var(--dim);text-decoration:none">Guides</a> · <a href="tutorials.html" style="color:var(--dim);text-decoration:none">Tutorials</a></div>
+    <div style="margin-top:16px;max-width:820px">
+      <div style="font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--green);margin-bottom:16px"><a href="domain-market-risk.html" style="color:inherit;text-decoration:none">Market risk</a> · tutorial</div>
+      <h1 class="h1 reveal d1" style="font-size:clamp(28px,4vw,44px)">Stress testing a book: replay history, impose a scenario, ask what it would take to lose</h1>
+      <p class="body-lg reveal d2" style="margin:24px 0 0">Replay every historical day against today&#x27;s book, apply a hypothetical crisis, and run a reverse stress test to find the most plausible scenario that costs a given amount.</p>
+      <div class="reveal d2" style="margin-top:20px;font-family:var(--mono);font-size:11px;color:var(--dim)">Level: beginner · 15 minutes · 6 API calls (a free key allows 20 a day)</div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="reveal" style="max-width:760px;margin:0 auto">
+<p class="body-md" style="margin:16px 0">VaR describes a normal bad day. Stress testing asks about the abnormal ones, and it asks in three directions that regulators and risk committees all expect to see:</p>
+<ol class="body-md" style="margin:16px 0 16px 22px;line-height:1.7"><li style="margin:6px 0"><strong>Historical replay.</strong> What would each day in our history have cost <em>this</em> book?</li><li style="margin:6px 0"><strong>Hypothetical scenario.</strong> What does a crisis I describe cost?</li><li style="margin:6px 0"><strong>Reverse stress test.</strong> I am prepared to lose X: what is the most plausible scenario that gets there?</li></ol>
+<p class="body-md" style="margin:16px 0"><strong>You will build</strong> all three for a book with four risk factors, with three pyvar functions. The Python code makes 6 API calls; a free key allows 20 a day.</p>
+<p class="body-md" style="margin:16px 0"><strong>You need</strong> a free pyvar API key (<a href="guide-rest-api.html" style="color:var(--green)">how to get one</a>), Python 3.11 or later, and:</p>
+<pre class="code-block" style="margin:20px 0">pip install pyvar-client numpy
+export PYVAR_API_KEY=pyvar_...</pre>
+<p class="body-md" style="margin:16px 0">The data is synthetic and generated in the code. The outputs on this page were produced by running exactly these blocks (numpy 2.4.6).</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">1. The book as exposures</h2>
+<p class="body-md" style="margin:16px 0">Stress functions do not need positions, only <strong>exposures</strong>: the money you make or lose per unit move of each risk factor. If you hold a sensitivity report (delta, DV01, CS01) you already have them.</p>
+<pre class="code-block" style="margin:20px 0">import numpy as np
+from pyvar_client import Client
+
+factors = ["Equity index", "10y yield", "Credit spread", "FX"]
+
+# P&amp;L for a move of 1.00 in the factor (equity: +100%; yield and spread: +100 percentage points).
+exposures = np.array([
+    6_000_000,      # long equities: +60,000 for every +1% in the index
+    -54_000_000,    # long bonds, DV01 of 5,400: -5,400 for every +1bp rise in the yield
+    -25_000_000,    # credit book, CS01 of 2,500: -2,500 for every +1bp of spread widening
+    2_000_000,      # a foreign-currency asset: +20,000 for every +1% in the currency
+])
+
+# Three years of daily factor moves, with a 25-day crisis in the middle where everything is 3x as volatile.
+rng = np.random.default_rng(11)
+daily_vol = np.array([0.011, 0.0007, 0.0004, 0.006])
+corr = np.array([
+    [ 1.00,  0.35, -0.60, 0.10],
+    [ 0.35,  1.00, -0.20, 0.05],
+    [-0.60, -0.20,  1.00, -0.05],
+    [ 0.10,  0.05, -0.05, 1.00],
+])
+moves = rng.standard_normal((750, 4)) @ np.linalg.cholesky(np.outer(daily_vol, daily_vol) * corr).T
+moves[400:425] *= 3.0
+
+print("Factor      daily vol   exposure to a 1% move")
+for name, vol, exp in zip(factors, moves.std(axis=0), exposures):
+    print(f"{name:&lt;14}{vol:&gt;8.2%}   {exp * 0.01:&gt;12,.0f}")</pre>
+<pre class="code-block" style="margin:-8px 0 20px;border-left:3px solid var(--green)">Factor      daily vol   exposure to a 1% move
+Equity index     1.26%         60,000
+10y yield        0.08%       -540,000
+Credit spread    0.05%       -250,000
+FX               0.64%         20,000</pre>
+<p class="body-md" style="margin:16px 0">The crisis window starts at day 400. Remember that: the next call does not know about it.</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">2. Replay history against today's book</h2>
+<p class="body-md" style="margin:16px 0">Historical replay applies each past day's factor moves to today's exposures and returns the book's P&amp;L for each of those days.</p>
+<pre class="code-block" style="margin:20px 0">client = Client()  # reads PYVAR_API_KEY
+
+replay = client.market_risk.historical_scenario_replay(
+    exposures=exposures.tolist(),
+    historical_factor_returns=moves.tolist(),
+)
+path = np.array(replay["pnl_path"])
+print(f"Days replayed:  {len(path)}")
+print(f"Worst day:      {replay['worst_loss']:&gt;12,.0f}  (day {replay['worst_scenario_index']})")
+print(f"Best day:       {replay['best_gain']:&gt;12,.0f}")
+print(f"Average day:    {replay['mean_pnl']:&gt;12,.0f}")
+worst_five = np.argsort(path)[:5]
+print("Five worst days:", ", ".join(f"{d} ({path[d]:,.0f})" for d in worst_five))</pre>
+<pre class="code-block" style="margin:-8px 0 20px;border-left:3px solid var(--green)">Days replayed:  750
+Worst day:          -481,411  (day 411)
+Best day:            290,574
+Average day:          -1,669
+Five worst days: 411 (-481,411), 416 (-365,698), 424 (-327,339), 414 (-281,191), 412 (-252,407)</pre>
+<p class="body-md" style="margin:16px 0">The worst replayed day is day 411, a loss of 481,411, and all five of the worst days fall inside the crisis window that starts at day 400. The function found them without being told: replay lets the history you have choose the scenarios. Its limit is the same: it can only show you what already happened in the window you give it.</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">3. A crisis you describe</h2>
+<p class="body-md" style="margin:16px 0">A hypothetical scenario is a vector of shocks, one per factor, in the same units as the moves above. Here is a flight-to-quality crash: equities fall 25%, yields fall 100bp as money runs to government bonds, credit spreads widen 250bp, and the currency falls 8%.</p>
+<pre class="code-block" style="margin:20px 0">crash_shocks = [-0.25, -0.0100, 0.0250, -0.08]
+scenario_params = {"exposures": exposures.tolist(), "shocks": crash_shocks}
+crash = client.market_risk.hypothetical_multi_factor_scenario(**scenario_params)
+
+print(f"Total P&amp;L: {crash['pnl']:,.0f}")
+for name, shock, pnl in zip(factors, crash_shocks, crash["factor_pnl"]):
+    print(f"{name:&lt;14}{shock:&gt;8.2%}   {pnl:&gt;12,.0f}")</pre>
+<pre class="code-block" style="margin:-8px 0 20px;border-left:3px solid var(--green)">Total P&amp;L: -1,745,000
+Equity index   -25.00%     -1,500,000
+10y yield       -1.00%        540,000
+Credit spread    2.50%       -625,000
+FX              -8.00%       -160,000</pre>
+<p class="body-md" style="margin:16px 0">The scenario costs 1,745,000 in total. Equities lose 1,500,000 and the credit book 625,000; the fall in yields makes 540,000 on the bond holdings, which is the hedge doing its job. Now change one number. The version a committee will ask for is the one in which the hedge fails: yields rising while equities fall.</p>
+<pre class="code-block" style="margin:20px 0">stagflation_shocks = [-0.25, 0.0100, 0.0250, -0.08]   # the same crash, but yields rise 100bp
+stagflation = client.market_risk.hypothetical_multi_factor_scenario(
+    exposures=exposures.tolist(), shocks=stagflation_shocks
+)
+print(f"Flight to quality:  {crash['pnl']:&gt;12,.0f}")
+print(f"Yields rise:        {stagflation['pnl']:&gt;12,.0f}")
+print(f"Difference:         {stagflation['pnl'] - crash['pnl']:&gt;12,.0f}")</pre>
+<pre class="code-block" style="margin:-8px 0 20px;border-left:3px solid var(--green)">Flight to quality:    -1,745,000
+Yields rise:          -2,825,000
+Difference:           -1,080,000</pre>
+<p class="body-md" style="margin:16px 0">The only change is the sign of the yield move, and the loss goes from 1,745,000 to 2,825,000. A stress test that assumes the hedge works is not a stress test.</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">4. Reverse: what would it take to lose 3,000,000?</h2>
+<p class="body-md" style="margin:16px 0">A reverse stress test turns the question around. You state a loss, and pyvar returns the <em>most plausible</em> combination of factor moves that causes it, where "plausible" is measured with the factor covariance (here, for a 10-day horizon). It also returns how far from today that scenario is, in standard deviations, so you can ask the same question for several losses and see how remote each one is.</p>
+<pre class="code-block" style="margin:20px 0">ten_day_cov = (np.cov(moves, rowvar=False) * 10).tolist()
+
+reverse_by_target = {}
+for target in (1_000_000, 2_000_000, 3_000_000):
+    reverse_by_target[target] = client.market_risk.reverse_stress_testing(
+        exposures=exposures.tolist(), factor_cov=ten_day_cov, target_loss=target
+    )
+
+print("Target loss   distance (standard deviations)")
+for target, r in reverse_by_target.items():
+    print(f"{target:&gt;11,}   {r['magnitude']:&gt;6.1f}")
+
+reverse = reverse_by_target[3_000_000]
+shock = np.array(reverse["shock"])
+print()
+print("The most plausible way to lose 3,000,000:")
+for name, move in zip(factors, shock):
+    print(f"  {name:&lt;14}{move:&gt;8.2%}")
+print(f"Check, exposures x shock: {float(exposures @ shock):,.0f}")</pre>
+<pre class="code-block" style="margin:-8px 0 20px;border-left:3px solid var(--green)">Target loss   distance (standard deviations)
+  1,000,000      3.8
+  2,000,000      7.7
+  3,000,000     11.5
+
+The most plausible way to lose 3,000,000:
+  Equity index   -39.43%
+  10y yield        0.53%
+  Credit spread    0.95%
+  FX              -5.38%
+Check, exposures x shock: -3,000,000</pre>
+<p class="body-md" style="margin:16px 0">A loss of 1,000,000 over 10 days is 3.8 standard deviations from today under this covariance; 3,000,000 is 11.5, three times as far, because the exposures are linear. The scenario that costs 3,000,000 is -39.4% on equities, 53bp on the yield, 95bp on credit spreads and -5.4% on the currency. The distance is the square root of shock' times the inverse covariance times shock; the last line of the output is the check you can do yourself, exposures times shock reproduces the target.</p>
+<p class="body-md" style="margin:16px 0">The table is the useful result. Decide how many standard deviations your committee treats as the edge of plausible, and read the loss off it. A loss that sits far beyond that edge is not a worry on this covariance; a loss inside it is one.</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">The same call from REST, a notebook and Claude Code</h2>
+<p class="body-md" style="margin:16px 0">Every call above is one POST. Here is the hypothetical scenario from section 3 through the three other surfaces.</p>
+<h4 style="font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--green);margin:28px 0 10px">Over REST (curl)</h4>
+<pre class="code-block" style="margin:20px 0">curl -s -X POST https://www.pyvar.com/api/v1/market-risk/hypothetical_multi_factor_scenario \
+  -H "Authorization: Bearer $PYVAR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d @- &lt;&lt;'JSON'
+{
+  "exposures": [6000000, -54000000, -25000000, 2000000],
+  "shocks": [-0.25, -0.01, 0.025, -0.08]
+}
+JSON</pre>
+<pre class="code-block" style="margin:20px 0">{
+  "pnl": -1745000.0,
+  "factor_pnl": [-1500000.0, 540000.0, -625000.0, -160000.0]
+}</pre>
+<h4 style="font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--green);margin:28px 0 10px">In a Jupyter notebook (pyvar-jupyter)</h4>
+<p class="body-md" style="margin:16px 0">Set <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">PYVAR_API_KEY</code> before you start the kernel, then load the extension in one cell and call the function in the next:</p>
+<pre class="code-block" style="margin:20px 0">%load_ext pyvar_jupyter</pre>
+<pre class="code-block" style="margin:20px 0">%%pyvar market_risk.hypothetical_multi_factor_scenario
+{
+  "exposures": [6000000, -54000000, -25000000, 2000000],
+  "shocks": [-0.25, -0.01, 0.025, -0.08]
+}</pre>
+<p class="body-md" style="margin:16px 0">The result is the same object.</p>
+<h4 style="font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--green);margin:28px 0 10px">In Claude Code (the pyvar-mcp server or the plugin)</h4>
+<blockquote class="body-md" style="margin:16px 0;padding:12px 18px;border-left:3px solid var(--green);background:var(--bg2);color:var(--text2)">Using pyvar, what is the P&amp;L of my book under a 25% equity fall, a 100bp fall in yields, 250bp wider credit spreads and an 8% fall in the currency? My exposures per unit move are 6m, -54m, -25m and 2m.</blockquote>
+<p class="body-md" style="margin:16px 0">Claude calls the <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">hypothetical_multi_factor_scenario</code> tool with the same arguments (<code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">exposures</code>, <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">shocks</code>) and reads back the same result:</p>
+<pre class="code-block" style="margin:20px 0">{
+  "pnl": -1745000.0,
+  "factor_pnl": [-1500000.0, 540000.0, -625000.0, -160000.0]
+}</pre>
+<p class="body-md" style="margin:16px 0">All four surfaces were run for this page and returned identical numbers; the build fails if any one differs.</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">What to check before you rely on it</h2>
+<ul class="body-md" style="margin:16px 0 16px 22px;line-height:1.7"><li style="margin:6px 0"><strong>Exposures are linear.</strong> These functions multiply exposures by moves. A book with options needs the exposures re-estimated at each scenario (or full revaluation): for that, price the scenario with the derivatives functions.</li><li style="margin:6px 0"><strong>Sign and unit conventions.</strong> Yields and spreads are in decimal (0.01 is 100bp) and the exposure is per 1.00 of that decimal. A wrong unit is the commonest stress-test error; check one factor by hand, as the first table does.</li><li style="margin:6px 0"><strong>Replay is a sample, not a forecast.</strong> It is only as severe as the worst period in your history.</li><li style="margin:6px 0"><strong>Not advice.</strong> The numbers come from synthetic data.</li></ul>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">Where to go next</h2>
+<ul class="body-md" style="margin:16px 0 16px 22px;line-height:1.7"><li style="margin:6px 0">The VaR report for a book like this one: <a href="tutorial-market-risk-daily-var-report.html" style="color:var(--green)">Your daily VaR report</a>.</li><li style="margin:6px 0">The 71 market-risk functions, including the FRTB stress functions, are on the <a href="domain-market-risk.html" style="color:var(--green)">market risk page</a>.</li><li style="margin:6px 0">Run the same functions from your own tools: the <a href="guide-rest-api.html" style="color:var(--green)">REST guide</a>, the <a href="guide-pyvar-client.html" style="color:var(--green)">client guide</a>, the <a href="guide-pyvar-jupyter.html" style="color:var(--green)">Jupyter guide</a> and the <a href="guide-claude-plugins.html" style="color:var(--green)">Claude plugins guide</a>.</li></ul>
+    </div>
+  </div>
+</section>
+
+<section class="section-dark" style="padding:56px 0;text-align:center">
+  <div class="container">
+    <div class="label reveal" style="justify-content:center">Keep going</div>
+    <h2 class="h2 reveal" style="margin-bottom:28px">More <em>tutorials</em></h2>
+    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap" class="reveal">
+      <a href="tutorial-market-risk-daily-var-report.html" class="btn-ghost">Your daily VaR report →</a>
+      <a href="tutorials.html" class="btn-ghost">All tutorials →</a>
+      <a href="guides.html" class="btn-ghost">Guides →</a>
+      <a href="https://github.com/fibtecltd/pyvar/blob/master/docs/tutorials/src/market-risk-stress-testing.md" target="_blank" rel="noopener" class="btn-green">Source on GitHub ↗</a>
+    </div>
+  </div>
+</section>
+
+</main>
+<!-- site-links:start (generated by scripts/sync_portal_seo.py; edit the script, not this block) -->
+<nav class="site-links" aria-label="All pages">
+  <div class="container">
+    <div class="site-links-col"><span class="site-links-title">Start</span><a href="/">Home</a><a href="plugins.html">Claude Code plugins</a><a href="local.html">pyvar Local (offline)</a><a href="guides.html">All guides</a></div>
+    <div class="site-links-col"><span class="site-links-title">Domains</span><a href="domain-market-risk.html">Market Risk</a><a href="domain-credit-risk.html">Credit Risk</a><a href="domain-liquidity-risk.html">Liquidity Risk</a><a href="domain-operational-risk.html">Operational Risk</a><a href="domain-portfolio-analytics.html">Portfolio Analytics</a><a href="domain-regulatory.html">Regulatory &amp; Compliance</a><a href="domain-derivatives.html">Derivatives &amp; Pricing</a><a href="domain-alm.html">ALM &amp; Balance Sheet</a></div>
+    <div class="site-links-col"><span class="site-links-title">Guides</span><a href="guide-rest-api.html">REST API</a><a href="guide-pyvar-client.html">Python SDK</a><a href="guide-pyvar-jupyter.html">Jupyter</a><a href="guide-claude-plugins.html">Claude plugins guide</a><a href="guide-technical-deepdive.html">Compute engine</a></div>
+    <div class="site-links-col"><span class="site-links-title">Tutorials</span><a href="tutorials.html">All tutorials</a><a href="tutorial-market-risk-daily-var-report.html">Your daily VaR report</a><a href="tutorial-market-risk-stress-testing.html">Stress testing a book</a><a href="tutorial-credit-risk-ifrs9-ecl.html">IFRS 9 expected credit loss</a><a href="tutorial-credit-risk-sa-vs-irb-capital.html">Standardised or IRB capital</a><a href="tutorial-liquidity-lcr-nsfr-monitor.html">Monitor LCR and NSFR</a><a href="tutorial-liquidity-survival-horizon.html">Survival horizon under stress</a><a href="tutorial-operational-kri-and-sma.html">KRIs and SMA capital</a><a href="tutorial-operational-loss-data-to-opvar.html">Loss data to operational VaR</a><a href="tutorial-portfolio-build-a-portfolio.html">Build a portfolio</a><a href="tutorial-portfolio-judge-the-result.html">Judge the result</a><a href="tutorial-regulatory-capital-ratios-and-buffers.html">Capital ratios and buffers</a><a href="tutorial-regulatory-icaap-capital-assessment.html">An ICAAP capital assessment</a><a href="tutorial-derivatives-curve-bond-and-swap.html">A curve, a bond and a swap</a><a href="tutorial-derivatives-option-pricing-and-greeks.html">Option prices and Greeks</a><a href="tutorial-alm-deposits-and-ftp.html">Deposits and transfer prices</a><a href="tutorial-alm-irrbb-six-shocks.html">IRRBB: the six shocks</a></div>
+    <div class="site-links-col"><span class="site-links-title">Legal</span><a href="privacy.html">Privacy policy</a><a href="terms.html">Terms of service</a></div>
+  </div>
+</nav>
+<!-- site-links:end -->
+<script>document.write(buildFooter())</script>
+<script>
+initReveal(); initNav();
+</script>
+</body>
+</html>

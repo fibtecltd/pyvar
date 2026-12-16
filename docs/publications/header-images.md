@@ -1,6 +1,6 @@
 # Header images for the Medium articles
 
-Every article should open with a header image directly under its title and subtitle. Twelve have one (an image file in the repository); the other five have an idea below, written so a designer, or `scripts/generate_article_headers.py`, can build it. Every number in an idea comes from the article it is for.
+Every article should open with a header image directly under its title and subtitle. Fourteen have one (an image file in the repository); the other five have an idea below, written so a designer, or `scripts/generate_article_headers.py`, can build it. Every number in an idea comes from the article it is for.
 
 ## Status
 
@@ -23,6 +23,8 @@ Every article should open with a header image directly under its title and subti
 | `pyvar-full-docker-medium-article.md` | Idea 4 |
 | `pyvar-post-launch-lessons-medium-article.md` | Idea 5 |
 | `pyvar-assistant-medium-article.md` | Included: `assets/headers/header-pyvar-assistant.png` (a hand-edited illustration, idea 6 below) |
+| `pyvar-stress-test-results-medium-article.md` | Included: `assets/stress-test/hero-1400x788.jpg` (a supplied illustration, edited: lightning added, the display's integral and the bottom key row corrected; also `hero-1400x933.jpg` for the full frame and `social-1200x630.jpg` for the social card) |
+| `pyvar-tutorials-medium-article.md` | Included: `assets/tutorials/hero-1400x788.jpg` (a supplied illustration, edited: the banner now names the series, the display's integral and its "Compute" typo corrected, the bottom key row's repeated `+` and `=` replaced by `Ans` and `EXP` as in the stress-test hero) |
 
 The eight images in `assets/headers/` come from `python scripts/generate_article_headers.py`. Seven are fact tiles in the house style (slate and clay on white, the same grid as the plugins-end-to-end header), and each number is read from the code when the image is drawn. The eighth, the overview article's, is a picture (a dot-matrix bell curve, source in `assets/headers/source/`); the overview's fact tiles are its second image, `assets/overview/at-a-glance.png`. Medium takes PNG or JPG, not SVG.
 
@@ -63,7 +65,9 @@ The eight images in `assets/headers/` come from `python scripts/generate_article
 **Why it fits:** the article is a checkable account of the seven pull requests after launch and what one of them taught the team about deployment.
 **Alt text:** A timeline of seven pull requests, numbers 326 to 332, ending at a flag for version 0.2.0, with one tile marked as the feature that never deployed.
 
-### 6. The assistant that never answers live (done, 2026-11-13)
+### 6. The assistant: stored answers and the typed box (done, 2026-11-13; article updated 2026-11-28)
+
+**Update, 2026-11-28.** The article, first published as "An AI assistant that never answers live", is now "An AI assistant that answers from files, and asks a model only behind a gate" and covers the typed box. The header is unchanged: its eight facts describe the stored answers, and each of them holds.
 
 **What was done.** Filippo supplied a 3D illustration of an assistant character. Instead of regenerating it, only the parts that were wrong for this article were edited in place; the character, the pyvar logo, the layout, the colours, the speech bubble and the bell curve are the original, and so are the name plaque and the icons. The original is kept in `assets/headers/source/assistant-header-original.webp`; the result is `assets/headers/header-pyvar-assistant.png` (1536 x 1024).
 

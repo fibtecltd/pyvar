@@ -113,6 +113,7 @@ def test_the_api_starts_in_prod_with_a_real_secret(monkeypatch):
     monkeypatch.setattr(main_module.cfg, "jwt_secret", GOOD)
     with (
         patch("engine.montecarlo.run_monte_carlo_var") as warmup,
+        patch.object(main_module, "warm_submit_path", AsyncMock(return_value={})),
         patch.object(main_module, "close_job_done_bus", AsyncMock()),
     ):
         run_lifespan()

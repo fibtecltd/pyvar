@@ -7,7 +7,7 @@ Reasoning:
   silently in every one of them.)
 - tests/test_tier_limits_behaviour.py pins that the four existing tiers behave exactly as before the refactor.
 - The fifth row, "trial", belongs to the no-sign-up trial lane (docs/plan-trial-lane-throttle.md): 10,000
-  simulations, 5 calls a day per ticket, no assistant questions.
+  simulations, 10 calls a day per ticket, no assistant questions.
 - The sixth, "education", is a finite grant (docs/plan-education-tier.md); its limits, the field only it uses
   (a burst cap) and its rules are tested in tests/test_education_tier.py.
 """
@@ -102,6 +102,6 @@ def test_only_the_tier_table_reads_the_per_tier_settings() -> None:
 
 def test_the_trial_row_is_the_lanes_limits_and_nothing_else() -> None:
     trial = policy_for("trial")
-    assert (trial.max_simulations, trial.daily_requests, trial.assistant_daily) == (10_000, 5, 0)
+    assert (trial.max_simulations, trial.daily_requests, trial.assistant_daily) == (10_000, 10, 0)
     assert trial.monthly_requests is None and trial.monthly_simulations is None
     assert trial.assistant_group == "free"

@@ -6,7 +6,7 @@ description: >
   and CRR2 buffers. Use when the user wants a capital ratio, buffer or regulatory test
   computed rather than only explained. Needs a free pyvar API key; the skill explains how to
   get one.
-version: "1.3.1"
+version: "1.3.2"
 author: "Fibtec Limited — pyvar.com"
 tags: [regulatory, Basel-III, Basel-IV, FRTB, MiFID-II, EMIR, SFTR, ICAAP, SREP, CET1, Solvency-II, CRR2]
 ---
@@ -48,7 +48,7 @@ shell history, other tools' settings), and don't ask them to paste it into the c
    with the inputs you used (and units: rates and returns are decimals, so 0.02 means 2%).
 
 Errors: `401` bad or expired key; `422` a parameter is wrong (the `detail` field names it: fix it
-and retry, never resend the same body); `429` the daily quota is used up (free tier: 10 calls per
+and retry, never resend the same body); `429` the daily quota is used up (free tier: 20 calls per
 day across all pyvar functions; the `Retry-After` header is in seconds): tell the user instead of
 retrying in a loop.
 

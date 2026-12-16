@@ -8,9 +8,11 @@ built keys that static analysis cannot enumerate.
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, ClassVar
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from schemas.limits import MAX_COMPOUND_YEARS, MAX_SIMULATED_YEARS, CountLimits
 
 
 class FrequencyDistributionFittingRequest(BaseModel):
@@ -58,8 +60,11 @@ class SeverityDistributionFittingResponse(BaseModel):
     sigma: Any = Field(default=None)
 
 
-class CompoundLossDistributionRequest(BaseModel):
+class CompoundLossDistributionRequest(CountLimits):
     """Request parameters for compound_loss_distribution()."""
+
+    heavy: ClassVar[bool] = True
+    count_limits: ClassVar[dict[str, int]] = {"n_years": MAX_COMPOUND_YEARS}
 
     model_config = ConfigDict(allow_inf_nan=False)
 
@@ -81,8 +86,11 @@ class CompoundLossDistributionResponse(BaseModel):
     std_annual_loss: Any = Field(default=None)
 
 
-class MonteCarloOpriskCapitalRequest(BaseModel):
+class MonteCarloOpriskCapitalRequest(CountLimits):
     """Request parameters for monte_carlo_oprisk_capital()."""
+
+    heavy: ClassVar[bool] = True
+    count_limits: ClassVar[dict[str, int]] = {"n_years": MAX_SIMULATED_YEARS}
 
     model_config = ConfigDict(allow_inf_nan=False)
 
@@ -145,8 +153,11 @@ class OperationalVarOpvarResponse(BaseModel):
     opvar: Any = Field(default=None)
 
 
-class LossDistributionApproachLdaRequest(BaseModel):
+class LossDistributionApproachLdaRequest(CountLimits):
     """Request parameters for loss_distribution_approach_lda()."""
+
+    heavy: ClassVar[bool] = True
+    count_limits: ClassVar[dict[str, int]] = {"n_years": MAX_SIMULATED_YEARS}
 
     model_config = ConfigDict(allow_inf_nan=False)
 
@@ -183,8 +194,11 @@ class LossDistributionApproachLdaResponse(BaseModel):
     severity: Any = Field(default=None)
 
 
-class AdvancedMeasurementApproachAmaRequest(BaseModel):
+class AdvancedMeasurementApproachAmaRequest(CountLimits):
     """Request parameters for advanced_measurement_approach_ama()."""
+
+    heavy: ClassVar[bool] = True
+    count_limits: ClassVar[dict[str, int]] = {"n_years": MAX_SIMULATED_YEARS}
 
     model_config = ConfigDict(allow_inf_nan=False)
 
@@ -716,8 +730,11 @@ class ScenarioExpertElicitationModelResponse(BaseModel):
     dispersion: Any = Field(default=None)
 
 
-class ScenarioAnalysisOpriskRequest(BaseModel):
+class ScenarioAnalysisOpriskRequest(CountLimits):
     """Request parameters for scenario_analysis_oprisk()."""
+
+    heavy: ClassVar[bool] = True
+    count_limits: ClassVar[dict[str, int]] = {"n_years": MAX_SIMULATED_YEARS}
 
     model_config = ConfigDict(allow_inf_nan=False)
 

@@ -5,15 +5,27 @@ Reasoning:
 - Everything here is a FastAPI dependency, so a test replaces the model client, the store or the catalogue with
   `app.dependency_overrides` and the production path is otherwise the one that runs.
 - Order matters and is fixed in routes.py: `require_available` (the switches, then the spend cap),
-  `get_model_client` (a missing key) and `limit_concurrency` run BEFORE the per-caller quota, so a question
-  refused because the service is off, over budget, not set up or busy does not use up the visitor's quota.
+  `require_allowed` (the allowlist, while it is on), `get_model_client` (a missing key) and `limit_concurrency`
+  run BEFORE the per-caller quota, so a question refused because the service is off, over budget, closed to this
+  caller, not set up or busy does not use up the visitor's quota and calls no model.
 - Refusals are 503 with a JSON `detail` of {code, message, hint}. The hint is static text that is true whether or
   not the model is reachable: the menu buttons need no model, and the catalogue is on the home page. Codes:
   `assistant_disabled` (flags or kill switch), `assistant_budget` (the day's spend cap; Retry-After is the time
   to 00:00 UTC), `assistant_unavailable` (the spend store or the model key cannot be reached), `assistant_busy`
-  (this API task is already answering `assistant_max_concurrent` questions).
-- The model client is built on first use and kept: the SDK client is thread-safe, and building it reads the
-  key, which a deployment without one must not fail at start-up. A missing key or SDK is `assistant_unavailable`.
+  (this API task is already answering `assistant_max_concurrent` questions), `assistant_closed` (the allowlist is
+  on and this caller is anonymous or not in it).
+- The allowlist (`assistant_allowlist_enabled`, off by default) is for the first weeks in prod: only signed-in
+  accounts in the Redis set `pyvar:assistant:allow` may ask. Reading the set FAILS CLOSED like the spend and the
+  kill switch (503 `assistant_unavailable`, logged as `assistant_store_unavailable`, which the CDK alarm counts).
+  It is managed with scripts/assistant_allow.py (api/assistant/allowlist.py). Because `require_allowed` resolves
+  the caller, a bad bearer credential is a 401 here, before the key and the slot, instead of at the quota.
+- The model client is built on first use and kept: the SDK client is thread-safe, and building it needs the
+  key, which a deployment without one must not fail at start-up. The key comes from api/assistant/key.py (settings,
+  else Secrets Manager with a one-minute cache), and the client is rebuilt when that value changes, so a rotation
+  needs no deploy. A missing key or SDK is `assistant_unavailable`.
+- Above BUDGET_HIGH_RATIO of the day's spend cap every request that reaches the spend check writes one
+  `assistant_budget_high` line (ratio only, no visitor text); the CDK alarm on it (pyvar-<env>-assistant-budget-high)
+  is the early word before the cap refuses.
 - The catalogue is read once per process (portal/functions.json does not change while the app runs).
 """
 
@@ -27,6 +39,7 @@ import structlog
 from fastapi import Depends, HTTPException, status
 
 from api.assistant import metrics
+from api.assistant.key import resolve_key
 from api.assistant.store import (
     AssistantStore,
     StoreUnavailable,
@@ -35,6 +48,9 @@ from api.assistant.store import (
 )
 from api.assistant.watchdog import AuditRunner, Watchdog, WatchdogConfig
 from api.assistant_bank import BANK_DIR
+from api.middleware.auth import TokenPayload, get_optional_user
+from api.middleware.rate_limit import assistant_tier
+from api.tiers import policy_for
 from assistant import bank, tools
 from assistant.client import AnthropicClient, ModelCallError, ModelClient
 from assistant.watchdog import Rules
@@ -44,9 +60,18 @@ cfg = get_settings()
 logger = structlog.get_logger()
 
 HINT = "The buttons on each function page still work, and every function is listed on the home page (/)."
+CLOSED = "Typed questions are open to a small group of accounts at the moment."
+# The same refusal for an audience the owner keeps out with a quota of 0 while the allowlist is off (docs/assistant-runbook.md
+# section 2, stage 3): a visitor must not be told to "try again in an hour" for a door that is not open yet.
+CLOSED_AUDIENCE = "Typed questions are open to signed-in free and Pro accounts at the moment."
 MODEL_TIERS = ("haiku", "sonnet", "opus", "fable")
 
+# The share of the day's spend cap above which `assistant_budget_high` is logged (the CDK alarm counts it).
+BUDGET_HIGH_RATIO = 0.8
+
 _client: ModelClient | None = None
+# The key `_client` was built with: a changed key rebuilds the client.
+_client_key: str | None = None
 _catalogue: list[dict[str, Any]] | None = None
 _inflight = 0
 _runner: AuditRunner | None = None
@@ -91,18 +116,24 @@ def get_catalogue() -> list[dict[str, Any]]:
 
 
 def get_model_client() -> ModelClient:
-    """The Anthropic client, built on first use.
+    """The Anthropic client, built on first use and rebuilt when the key changes.
 
     Raises:
         HTTPException: 503 `assistant_unavailable` if the key or the SDK is missing.
     """
-    global _client
-    if _client is None:
+    global _client, _client_key
+    key = resolve_key()
+    if key is None:
+        _client, _client_key = None, None
+        logger.error("assistant_client_unavailable", error="MissingApiKey")
+        refuse("assistant_unavailable", "The assistant is not set up on this server.")
+    if _client is None or key != _client_key:
         try:
-            _client = AnthropicClient()
+            _client = AnthropicClient(api_key=key)
         except (ModelCallError, RuntimeError) as exc:
             logger.error("assistant_client_unavailable", error=type(exc).__name__)
             refuse("assistant_unavailable", "The assistant is not set up on this server.")
+        _client_key = key
     return _client
 
 
@@ -113,19 +144,58 @@ async def require_available(store: AssistantStore = Depends(get_store)) -> None:
     now = dt.datetime.now(dt.timezone.utc)
     try:
         gate = await store.gate(now)
-    except StoreUnavailable:
-        logger.warning("assistant_store_unavailable")
+    except StoreUnavailable as exc:
+        logger.warning("assistant_store_unavailable", error=str(exc))
         refuse("assistant_unavailable", "The assistant cannot check its spending limit right now.")
     if gate.killed:
         refuse("assistant_disabled", "The assistant has been switched off.")
     budget = cfg.assistant_daily_budget_usd
-    metrics.BUDGET_USED_RATIO.set(gate.spent_usd / budget if budget > 0 else 1.0)
+    ratio = gate.spent_usd / budget if budget > 0 else 1.0
+    metrics.BUDGET_USED_RATIO.set(ratio)
+    if ratio >= BUDGET_HIGH_RATIO:
+        logger.warning("assistant_budget_high", ratio=round(ratio, 2))
     if gate.spent_usd >= budget:
         refuse(
             "assistant_budget",
             "The assistant has reached its limit for today and will be back after midnight UTC.",
             retry_after=seconds_until_utc_midnight(now),
         )
+
+
+def quota_of(user: TokenPayload | None) -> int:
+    """The caller's configured quota: anonymous visitors an hourly count per address, an account a daily count by tier."""
+    if user is None:
+        return cfg.assistant_quota_anon_per_hour
+    return policy_for(user.tier).assistant_daily
+
+
+async def require_allowed(
+    user: TokenPayload | None = Depends(get_optional_user),
+    store: AssistantStore = Depends(get_store),
+) -> None:
+    """Who may ask. While `assistant_allowlist_enabled` is on: 503 `assistant_closed` unless the caller is a signed-in
+    account in the operator's set, and 503 `assistant_unavailable` if the set cannot be read. Then, always: 503
+    `assistant_closed` for a caller whose quota is 0, the way the owner keeps an audience out while the allowlist is off
+    (anonymous visitors and enterprise at stage 3); it asks nothing of Redis and costs no quota or model call. A quota
+    of 1 or more is `enforce_assistant_rate_limit`'s business, later in the chain.
+    """
+    tier = assistant_tier(user)
+    if cfg.assistant_allowlist_enabled:
+        if user is None:
+            refuse("assistant_closed", CLOSED, tier=tier)
+        try:
+            allowed = await store.is_allowed(user.user_id)
+        except StoreUnavailable as exc:
+            logger.warning("assistant_store_unavailable", error=str(exc))
+            refuse(
+                "assistant_unavailable",
+                "The assistant cannot check who may ask right now.",
+                tier=tier,
+            )
+        if not allowed:
+            refuse("assistant_closed", CLOSED, tier=tier)
+    if quota_of(user) <= 0:
+        refuse("assistant_closed", CLOSED_AUDIENCE, tier=tier)
 
 
 async def limit_concurrency() -> AsyncIterator[None]:

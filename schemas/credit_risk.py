@@ -8,9 +8,11 @@ built keys that static analysis cannot enumerate.
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, ClassVar
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from schemas.limits import MAX_GRID, MAX_PATHS, CountLimits
 
 
 class ProbabilityOfDefaultPdEstimationRequest(BaseModel):
@@ -578,8 +580,11 @@ class StandardisedApproachCcrSaCcrResponse(BaseModel):
     replacement_cost: Any = Field(default=None)
 
 
-class PotentialFutureExposurePfeRequest(BaseModel):
+class PotentialFutureExposurePfeRequest(CountLimits):
     """Request parameters for potential_future_exposure_pfe()."""
+
+    heavy: ClassVar[bool] = True
+    count_limits: ClassVar[dict[str, int]] = {"n_paths": MAX_PATHS}
 
     model_config = ConfigDict(allow_inf_nan=False)
 
@@ -1368,8 +1373,10 @@ class PointInTimePdEstimationResponse(BaseModel):
     ttc_pd: Any = Field(default=None)
 
 
-class RatingsMigrationMatrixRequest(BaseModel):
+class RatingsMigrationMatrixRequest(CountLimits):
     """Request parameters for ratings_migration_matrix()."""
+
+    count_limits: ClassVar[dict[str, int]] = {"n_states": MAX_GRID}
 
     model_config = ConfigDict(allow_inf_nan=False)
 

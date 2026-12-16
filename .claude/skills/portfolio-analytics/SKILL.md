@@ -6,7 +6,7 @@ description: >
   Fama-French factor models, PCA and regime detection, ESG tilts. Use when the user wants a
   portfolio optimised, attributed or measured with real numbers, not just the method
   explained. Needs a free pyvar API key; the skill explains how to get one.
-version: "1.2.1"
+version: "1.2.2"
 author: "Fibtec Limited — pyvar.com"
 tags: [portfolio, optimisation, markowitz, black-litterman, risk-parity, sharpe, attribution, brinson, factor-model, FF5, PCA, HMM, ESG]
 ---
@@ -48,7 +48,7 @@ shell history, other tools' settings), and don't ask them to paste it into the c
    with the inputs you used (and units: rates and returns are decimals, so 0.02 means 2%).
 
 Errors: `401` bad or expired key; `422` a parameter is wrong (the `detail` field names it: fix it
-and retry, never resend the same body); `429` the daily quota is used up (free tier: 10 calls per
+and retry, never resend the same body); `429` the daily quota is used up (free tier: 20 calls per
 day across all pyvar functions; the `Retry-After` header is in seconds): tell the user instead of
 retrying in a loop.
 

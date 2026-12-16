@@ -1,0 +1,27 @@
+@startuml
+skinparam componentStyle rectangle
+skinparam defaultFontSize 12
+title API process (main.py) and the stores it uses
+
+component "api/middleware\nauth, rate_limit, usage" as MW
+component "api/routes/var.py" as VAR
+component "8 domain routers" as DOM
+component "api/routes/auth.py\nbilling.py, internal.py" as ACC
+component "api/routes/trial.py" as TRIAL
+component "api/assistant/routes.py" as AST
+component "engine/" as ENG
+database "Redis" as REDIS
+database "PostgreSQL" as PG
+
+MW --> VAR
+MW --> DOM
+MW --> ACC
+DOM --> ENG : inline call
+TRIAL --> DOM : endpoint coroutine
+AST ..> MW : tier, quota
+MW --> REDIS : limits, key cache
+VAR --> REDIS : cache_check, poll
+ACC --> PG : users, api_keys,\nbilling_events
+MW --> PG : api_usage
+VAR --> PG : var_jobs insert
+@enduml

@@ -166,11 +166,17 @@ ENV PYTHONUNBUFFERED=1
 # no objects for that memory; the cap only limits how many arenas the allocator keeps.
 ENV MALLOC_ARENA_MAX=2
 
-# Start uvicorn
+# Start uvicorn.
+# --timeout-keep-alive 65: the load balancer reuses its connections to a task and closes one only after 60 s idle
+# (the ALB default, api_stack.py sets none), so the task must keep an idle connection LONGER than that. uvicorn's
+# default of 5 s closes it first, and a request the ALB sends on a connection the task has just closed is answered
+# with an ELB-generated 502 that no task ever saw (2 such 502s in the stress runs st-20261208b and st-20261209b, each in
+# the idle session that sends one request every 5 s; tests/test_alb_keep_alive.py pins the two numbers together).
 CMD ["uvicorn", "main:app", \
      "--host", "0.0.0.0", \
      "--port", "8000", \
      "--workers", "2", \
      "--loop", "uvloop", \
      "--http", "httptools", \
+     "--timeout-keep-alive", "65", \
      "--no-access-log"]

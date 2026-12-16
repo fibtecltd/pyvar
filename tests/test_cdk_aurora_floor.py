@@ -67,6 +67,17 @@ def test_the_cpu_alarm_exists_in_prod_only_and_needs_fifteen_minutes_in_a_row() 
     assert "Duration.minutes(5)" in block
 
 
+def test_the_cpu_alarm_follows_the_writer_role_not_an_instance() -> None:
+    """Run st-20261210a's failover moved the writer to the other instance; an alarm on one instance's identifier
+    then watched the reader. The cluster's own metric with Role=WRITER follows the role."""
+    source = _source("data_stack.py")
+    block = source[source.index("AuroraWriterCpuAlarm") :]
+    block = block[: block.index("threshold=85")]
+    assert '"DBClusterIdentifier": self.aurora.cluster_identifier' in block
+    assert '"Role": "WRITER"' in block
+    assert "DBInstanceIdentifier" not in block
+
+
 def test_the_alerts_topic_name_matches_the_topic_alerts_stack_creates() -> None:
     expected = 'f"pyvar-{cfg.env_name}-alerts"'
     assert expected in _source("alerts_stack.py")

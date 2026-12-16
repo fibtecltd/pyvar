@@ -52,6 +52,7 @@ from aws_cdk import aws_ses as ses
 from aws_cdk import aws_sns as sns
 from aws_cdk import aws_sqs as sqs
 from constructs import Construct
+from stacks.certificate_alarm import add_certificate_expiry_alarm
 from stacks.data_stack import DataStack
 from stacks.network_stack import SecurityGroups
 
@@ -72,6 +73,91 @@ TRIAL_ISSUANCE_REFUSALS_PER_HOUR = 50  # more than this in an hour raises the al
 TRIAL_POW_FAILURE_PERCENT = 20  # more than this share of ticket attempts failing the proof of work
 TRIAL_POW_FAILURE_MIN_ATTEMPTS = (
     20  # ...but only once there are at least this many attempts in the hour
+)
+
+# Log lines the typed assistant writes (JSON key `event`) -> the suffix of the metric that counts them. Keep in step
+# with api/assistant/*.py: tests/test_cdk_assistant_infra.py compares the two.
+ASSISTANT_LOG_EVENTS = {
+    "assistant_client_unavailable": "client-unavailable",
+    "assistant_store_unavailable": "store-unavailable",
+    "assistant_ask_failed": "ask-failed",
+    "assistant_writer_degraded": "writer-degraded",
+    "assistant_watchdog_error": "watchdog-error",
+    "assistant_spend_not_recorded": "spend-not-recorded",
+    "assistant_budget_high": "budget-high",
+    "assistant_pinned": "pinned",
+}
+# (construct id, alarm name suffix, event counted, threshold: this many or more, period in minutes, description)
+ASSISTANT_ALARMS = (
+    (
+        "AssistantClientUnavailableAlarm",
+        "client-unavailable",
+        "assistant_client_unavailable",
+        1,
+        5,
+        "The typed assistant could not build its model client (no Anthropic key, or the SDK is missing): "
+        "every question is answered 503.",
+    ),
+    (
+        "AssistantStoreUnavailableAlarm",
+        "store-unavailable",
+        "assistant_store_unavailable",
+        1,
+        5,
+        "The typed assistant could not read its spend and kill-switch keys in Redis, so it refuses every "
+        "question (it fails closed).",
+    ),
+    (
+        "AssistantAskFailedAlarm",
+        "ask-failed",
+        "assistant_ask_failed",
+        3,
+        5,
+        "Three or more typed questions ended in an unexpected error in five minutes.",
+    ),
+    (
+        "AssistantWriterDegradedAlarm",
+        "writer-degraded",
+        "assistant_writer_degraded",
+        1,
+        5,
+        "The watchdog degraded a writer model: its audited answers were flagged too often, and its "
+        "questions now get the fixed text.",
+    ),
+    (
+        "AssistantWatchdogErrorsAlarm",
+        "watchdog-errors",
+        "assistant_watchdog_error",
+        5,
+        5,
+        "The watchdog logged five or more errors in five minutes. It fails open, so answers are unchanged, "
+        "but nothing is being audited or pinned.",
+    ),
+    (
+        "AssistantSpendNotRecordedAlarm",
+        "spend-not-recorded",
+        "assistant_spend_not_recorded",
+        3,
+        5,
+        "Three or more answers were served whose cost could not be recorded: the daily spend cap is "
+        "under-counting.",
+    ),
+    (
+        "AssistantBudgetHighAlarm",
+        "budget-high",
+        "assistant_budget_high",
+        1,
+        5,
+        "The typed assistant's spend today is at or above 80% of its daily cap.",
+    ),
+    (
+        "AssistantPinnedAlarm",
+        "pinned",
+        "assistant_pinned",
+        1,
+        60,
+        "The watchdog pinned a function to its fixed text (information, not an outage).",
+    ),
 )
 
 # infra/172: mirrors pipeline_stack.py's stack_name= pinning. Without an
@@ -272,6 +358,19 @@ class ApiStack(Stack):
         )
         sentry_secret.grant_read(task_role)
 
+        # The typed assistant's Anthropic key (api/assistant/key.py) — externally managed (the owner creates it once
+        # per environment; ideally a dedicated workspace key with a spend limit set on Anthropic's side, as
+        # fibtec-docugen does), same from_secret_name_v2 + task-role treatment as the Sentry and Stripe secrets, and
+        # for the same reason: NOT injected via ECS `secrets={}`, because a missing or unreadable secret would then
+        # stop every API task launching, compute routes included, for a feature that is off. The app reads it at
+        # call time (cached 60 s, as fibtec-etlgen does), so a missing secret means "the assistant is not set up"
+        # (503) and nothing else, and `put-secret-value` is the whole rotation. The grant exists in every
+        # environment; the secret itself need not.
+        anthropic_secret = cdk.aws_secretsmanager.Secret.from_secret_name_v2(
+            self, "AnthropicSecret", f"pyvar/{cfg.env_name}/anthropic-api-key"
+        )
+        anthropic_secret.grant_read(task_role)
+
         # Stripe (item 5, Phase A billing — api/routes/billing.py) —
         # externally managed (not CDK-generated), same from_secret_name_v2
         # pattern as sentry_secret above, and now (infra/341) the SAME
@@ -372,9 +471,49 @@ class ApiStack(Stack):
                 # task definition is unchanged and the app's default (off) applies there.
                 **({"ASSISTANT_ENABLED": "true"} if cfg.assistant_enabled else {}),
                 # Education tier: the app's education_tier_enabled (config.py). Set only where
-                # cfg.education_tier_enabled is True (dev for now), so every other task definition is
+                # cfg.education_tier_enabled is True (dev and prod), so every other task definition is
                 # unchanged and the app's default (off) applies there.
                 **({"EDUCATION_TIER_ENABLED": "true"} if cfg.education_tier_enabled else {}),
+                # Typed assistant and its watchdog: the app's assistant_typed_enabled and
+                # assistant_watchdog_enabled (config.py). Set only where the CDK flag is True (nowhere yet), so
+                # every task definition is unchanged and the app's default (off) applies.
+                **({"ASSISTANT_TYPED_ENABLED": "true"} if cfg.assistant_typed_enabled else {}),
+                **(
+                    {"ASSISTANT_WATCHDOG_ENABLED": "true"} if cfg.assistant_watchdog_enabled else {}
+                ),
+                # Its allowlist: the app's assistant_allowlist_enabled (config.py), the same way.
+                **(
+                    {"ASSISTANT_ALLOWLIST_ENABLED": "true"}
+                    if cfg.assistant_allowlist_enabled
+                    else {}
+                ),
+                # Its quotas: the app's assistant_quota_anon_per_hour and assistant_quota_enterprise_daily (config.py).
+                # Set only where the CDK value is not None (0 included: a quota of 0 keeps that audience out), so every
+                # other task definition is unchanged and the app's defaults apply there.
+                **(
+                    {"ASSISTANT_QUOTA_ANON_PER_HOUR": str(cfg.assistant_quota_anon_per_hour)}
+                    if cfg.assistant_quota_anon_per_hour is not None
+                    else {}
+                ),
+                **(
+                    {"ASSISTANT_QUOTA_ENTERPRISE_DAILY": str(cfg.assistant_quota_enterprise_daily)}
+                    if cfg.assistant_quota_enterprise_daily is not None
+                    else {}
+                ),
+                # Stripe Tax on the Pro Checkout: the app's stripe_automatic_tax_enabled (config.py). Set
+                # only where cfg.stripe_automatic_tax_enabled is True, so every other task definition is
+                # unchanged and the app's default (off) applies there.
+                **(
+                    {"STRIPE_AUTOMATIC_TAX_ENABLED": "true"}
+                    if cfg.stripe_automatic_tax_enabled
+                    else {}
+                ),
+                # Who may start a Pro checkout: the app's stripe_checkout_restricted (config.py). Set only
+                # where cfg.stripe_checkout_restricted is True (prod, while Stripe is in test mode there), so
+                # every other task definition is unchanged and the app's default (open) applies there.
+                **(
+                    {"STRIPE_CHECKOUT_RESTRICTED": "true"} if cfg.stripe_checkout_restricted else {}
+                ),
             },
             secrets={
                 # Secrets Manager values injected at task start (not in image).
@@ -396,7 +535,9 @@ class ApiStack(Stack):
                 interval=Duration.seconds(30),
                 timeout=Duration.seconds(5),
                 retries=3,
-                start_period=Duration.seconds(30),  # allow Numba JIT warmup
+                # A task needed 116 to 135 s to answer /health in prod (run st-20261210a, forced redeploy: one of the
+                # two new tasks failed its health checks and was replaced, 740 s); 30 s was far under that.
+                start_period=Duration.seconds(150),
             ),
             stop_timeout=Duration.seconds(30),  # graceful shutdown window
         )
@@ -456,7 +597,9 @@ class ApiStack(Stack):
             protocol=elbv2.ApplicationProtocol.HTTPS,
             certificate=alb_certificate,
             target_protocol=elbv2.ApplicationProtocol.HTTP,
-            health_check_grace_period=Duration.seconds(60),
+            # Startup takes up to about 135 s (see the container health check above): the load balancer's checks must
+            # not count against a task before it can answer.
+            health_check_grace_period=Duration.seconds(180),
             min_healthy_percent=100,  # W4: zero-downtime rolling deploys
             deployment_controller=ecs.DeploymentController(
                 type=ecs.DeploymentControllerType.ECS,
@@ -808,6 +951,63 @@ class ApiStack(Stack):
                 period=five_minutes,
             ),
             0,
+        )
+
+        # Typed-assistant alarms. The typed route (api/assistant/) is off in every environment, so none of these log
+        # lines is written yet and the alarms stay quiet (missing data is not breaching); they exist so that the
+        # first question is already watched. Same mechanism and reasons as the trial alarms above: a metric filter
+        # counts the JSON key `event` in this stack's own log group, and each alarm pages the shared alerts topic by
+        # its ARN. ASSISTANT_ALARMS lists them. Not covered here: the watchdog's Prometheus metrics (nothing in AWS
+        # scrapes them) and Anthropic's own rate-limit headroom (TenGrade's alerts_stack.py alarms on it; pyvar's
+        # client does not export it).
+        def assistant_metric(event: str, period: Duration) -> cloudwatch.IMetric:
+            """A metric counting the typed assistant's log lines named `event`, in the API's log group."""
+            metric_name = f"assistant-{ASSISTANT_LOG_EVENTS[event]}-{cfg.env_name}"
+            logs.MetricFilter(
+                self,
+                "AssistantFilter" + "".join(part.title() for part in event.split("_")),
+                log_group=self.api_log_group,
+                filter_pattern=logs.FilterPattern.string_value("$.event", "=", event),
+                metric_namespace="pyvar",
+                metric_name=metric_name,
+                metric_value="1",
+                default_value=0,
+            )
+            return cloudwatch.Metric(
+                namespace="pyvar", metric_name=metric_name, statistic="Sum", period=period
+            )
+
+        for (
+            alarm_id,
+            alarm_suffix,
+            event,
+            threshold,
+            period_minutes,
+            description,
+        ) in ASSISTANT_ALARMS:
+            cloudwatch.Alarm(
+                self,
+                alarm_id,
+                alarm_name=f"pyvar-{cfg.env_name}-assistant-{alarm_suffix}",
+                alarm_description=description
+                + " See CLAUDE.md 3.7 and docs/assistant-plan-implementation.md.",
+                metric=assistant_metric(event, Duration.minutes(period_minutes)),
+                threshold=threshold,
+                comparison_operator=cloudwatch.ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
+                evaluation_periods=1,
+                treat_missing_data=cloudwatch.TreatMissingData.NOT_BREACHING,
+            ).add_alarm_action(cw_actions.SnsAction(alerts_topic))
+
+        # The ALB certificate renews itself while the DNS validation CNAMEs stay in Aruba's zone; this alarm says
+        # when it has not (docs/runbook-acm-certificates.md). Here and not in alerts_stack.py for the reason given
+        # above: this stack reaches an environment by a merge.
+        add_certificate_expiry_alarm(
+            self,
+            "AlbCertificateExpiryAlarm",
+            certificate=alb_certificate,
+            alarm_name=f"pyvar-{cfg.env_name}-alb-certificate-expiry",
+            topic=alerts_topic,
+            which="the ALB (eu-west-1)",
         )
 
         cdk.CfnOutput(self, "AlbDnsName", value=self.alb_dns_name)

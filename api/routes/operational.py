@@ -14,6 +14,8 @@ from typing import Any
 import numpy as np
 from fastapi import APIRouter, Depends, HTTPException, status
 
+import schemas.operational as _schemas
+from api.heavy import wrap_heavy_engines
 from api.middleware.auth import TokenPayload, get_current_user
 from api.responses import OrjsonResponse
 from engine.oprisk_capital import (
@@ -1170,3 +1172,7 @@ async def audit_finding_risk_scorer(
     if not isinstance(result, dict):
         result = {"result": result}
     return OrjsonResponse(content=result)
+
+
+# D9: the heavy engine calls of this module run one at a time across the task's workers (api/heavy.py)
+wrap_heavy_engines(globals(), _schemas)

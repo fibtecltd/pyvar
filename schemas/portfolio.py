@@ -8,9 +8,21 @@ built keys that static analysis cannot enumerate.
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, ClassVar
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from schemas.limits import (
+    MAX_ASSETS,
+    MAX_EM_ITERATIONS,
+    MAX_GRID,
+    MAX_OBSERVATIONS,
+    MAX_PORTFOLIO_HORIZON,
+    MAX_RESAMPLES,
+    PORTFOLIO_CELLS,
+    RESAMPLE_CELLS,
+    CountLimits,
+)
 
 
 class MeanVarianceOptimisationRequest(BaseModel):
@@ -109,8 +121,10 @@ class RiskParityPortfolioResponse(BaseModel):
     result: Any = Field(default=None)
 
 
-class EqualWeightPortfolioRequest(BaseModel):
+class EqualWeightPortfolioRequest(CountLimits):
     """Request parameters for equal_weight_portfolio()."""
+
+    count_limits: ClassVar[dict[str, int]] = {"n_assets": MAX_ASSETS}
 
     model_config = ConfigDict(allow_inf_nan=False)
 
@@ -166,8 +180,17 @@ class BlackLittermanModelResponse(BaseModel):
     weights: Any = Field(default=None)
 
 
-class ResampledEfficientFrontierRequest(BaseModel):
+class ResampledEfficientFrontierRequest(CountLimits):
     """Request parameters for resampled_efficient_frontier()."""
+
+    heavy: ClassVar[bool] = True
+    count_limits: ClassVar[dict[str, int]] = {
+        "n_resamples": MAX_RESAMPLES,
+        "n_obs": MAX_OBSERVATIONS,
+    }
+    cell_limits: ClassVar[tuple[tuple[str, str, int], ...]] = (
+        ("n_resamples", "n_obs", RESAMPLE_CELLS),
+    )
 
     model_config = ConfigDict(allow_inf_nan=False)
 
@@ -861,8 +884,10 @@ class FamaFrench5FactorModelResponse(BaseModel):
     result: Any = Field(default=None)
 
 
-class PrincipalComponentAnalysisRequest(BaseModel):
+class PrincipalComponentAnalysisRequest(CountLimits):
     """Request parameters for principal_component_analysis()."""
+
+    count_limits: ClassVar[dict[str, int]] = {"n_components": MAX_GRID}
 
     model_config = ConfigDict(allow_inf_nan=False)
 
@@ -886,8 +911,10 @@ class PrincipalComponentAnalysisResponse(BaseModel):
     n_components: Any = Field(default=None)
 
 
-class CorrelationClusteringRequest(BaseModel):
+class CorrelationClusteringRequest(CountLimits):
     """Request parameters for correlation_clustering()."""
+
+    count_limits: ClassVar[dict[str, int]] = {"n_clusters": MAX_GRID}
 
     model_config = ConfigDict(allow_inf_nan=False)
 
@@ -907,8 +934,10 @@ class CorrelationClusteringResponse(BaseModel):
     n_clusters: Any = Field(default=None)
 
 
-class RegimeDetectionHmmRequest(BaseModel):
+class RegimeDetectionHmmRequest(CountLimits):
     """Request parameters for regime_detection_hmm()."""
+
+    count_limits: ClassVar[dict[str, int]] = {"n_iter": MAX_EM_ITERATIONS}
 
     model_config = ConfigDict(allow_inf_nan=False)
 
@@ -1208,8 +1237,14 @@ class LiquidityAdjustedPortfolioVarResponse(BaseModel):
     market_var_pct: Any = Field(default=None)
 
 
-class MonteCarloPortfolioSimulationRequest(BaseModel):
+class MonteCarloPortfolioSimulationRequest(CountLimits):
     """Request parameters for monte_carlo_portfolio_simulation()."""
+
+    heavy: ClassVar[bool] = True
+    count_limits: ClassVar[dict[str, int]] = {"horizon": MAX_PORTFOLIO_HORIZON}
+    cell_limits: ClassVar[tuple[tuple[str, str, int], ...]] = (
+        ("n_simulations", "horizon", PORTFOLIO_CELLS),
+    )
 
     model_config = ConfigDict(allow_inf_nan=False)
 

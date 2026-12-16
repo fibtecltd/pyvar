@@ -60,6 +60,7 @@ pyvar/
 │   ├── typed_prompts.py       ← the typed system prompt (t2-2026-11-12, pinned) and request builder
 │   ├── typed_graders.py       ← graders.grade_typed with the two first-run false positives fixed (graders.py itself is hash-pinned)
 │   ├── agent.py               ← the typed tool loop on ModelClient: <=4 tool turns, dollar and time caps, visitor text escaped as data
+│   ├── capability_guard.py    ← the capability-claim guard: for "Does X support Y?" it fails an answer that asserts a part of Y the record never states (results 9.39); called from guardrails._verdict only
 │   ├── guardrails.py          ← answer_question: scrub -> agent -> typed grade -> one retry -> static fallback from the bank; never raises for a model problem
 │   └── bank.py                ← `python -m assistant.bank build|check`: writes and checks portal/assistant/bank/
 │
@@ -79,7 +80,7 @@ pyvar/
 │
 ├── api/                       ← FastAPI routes and middleware
 │   ├── assistant_bank.py      ← cached manifest read for /public/config + BankStaticFiles (Cache-Control) for /assistant/bank/
-│   ├── assistant/             ← typed-question gateway, POST /api/v1/assistant/ask (flag off): routes.py, deps.py (switches, spend cap, slots, model client), store.py (Redis spend + kill switch), metrics.py
+│   ├── assistant/             ← typed-question gateway, POST /api/v1/assistant/ask (flag off): routes.py, deps.py (switches, allowlist, spend cap, slots, model client), store.py (Redis spend, kill switch, allowlist read), allowlist.py (the operator's side of the allowlist), key.py (the Anthropic key at call time), metrics.py
 │   ├── routes/var.py          ← POST /var/compute  GET /var/result/{id}  WS /var/stream/{id}  POST /var/stream-token/{id}
 │   ├── routes/auth.py         ← register / sign-in link / verify / Google / API key routes
 │   ├── middleware/auth.py     ← bearer validation: session JWT or pyvar_ API key
@@ -103,7 +104,8 @@ pyvar/
 │   └── s3.py                  ← PyArrow + boto3 Parquet writer to S3/MinIO
 │
 ├── observability/             ← Monitoring and logging
-│   └── setup.py               ← Prometheus + Sentry + structlog init
+│   ├── setup.py               ← Prometheus + Sentry + structlog init
+│   └── sentry_filters.py      ← Sentry before_send: drops the typed route's expected 503 refusals, then scrubs addresses
 │
 ├── migrations/                ← Alembic database migrations
 │   ├── env.py
@@ -111,6 +113,7 @@ pyvar/
 │   └── versions/              ← migration scripts (never edit manually)
 │
 ├── portal/assistant.js        ← widget in the Try-it panel (textContent only; loaded by pyvar.js only when /public/config says enabled)
+├── portal/assistant-typed.js  ← the typed-question box (textContent only; the one portal file that sends what a visitor types; loaded only when /public/config says assistant_typed_enabled)
 ├── portal/assistant/bank/     ← the answer bank: <bank_version>/<function>.json + manifest.json (written by the CLI only; absent until the first committed build)
 │
 ├── ui/                        ← Streamlit parameter dashboard
@@ -212,6 +215,14 @@ AWS:        CELERY_BROKER_URL = sqs://
 - ECS tasks use FARGATE_SPOT + FARGATE mixed — do not remove the on-demand
   base capacity (api_min_tasks on FARGATE). This guarantees HA.
 - IMDSv2 is required on all EC2 instances. Do not disable.
+- A worker runs the commit its stage deployed, not the default branch: after the boot script's `git clone`,
+  compute_stack.py checks out cfg.api_image_tag, the short commit the pipeline built (stacks/worker_code.py,
+  both boot paths; tests/test_cdk_worker_pin.py). Outside the pipeline the tag is "latest", nothing is
+  checked out and the clone stays on the default branch (a hand deploy from app.py, which does not pass the
+  tag, therefore REMOVES the pin from that stage's launch template until the next pipeline run). The tag
+  sits in the launch template's user data, so a release that rebuilds the image changes the template and
+  the ASG's rolling update replaces the workers in that stage; a checkout that fails stops the boot
+  (`set -euo pipefail`), so the instance never starts Celery on other code. Do not add a `|| true`.
 - CloudFront WAF WebACL MUST remain in us-east-1. The EdgeStack is
   deliberately deployed to us-east-1 — do not change this.
 ```
@@ -267,9 +278,24 @@ AWS:        CELERY_BROKER_URL = sqs://
   never send adaptive_pricing[enabled]=false. A converted payment's Checkout Session keeps its currency and amounts in GBP and
   the local figures are in presentment_details (Stripe's documentation; not yet seen on our account). Never run
   `stripe trigger` against the shared account (it fires every service's endpoint); resend one event to our endpoint instead.
+- Stripe Tax on the Pro Checkout is behind `stripe_automatic_tax_enabled` (STRIPE_AUTOMATIC_TAX_ENABLED, set by api_stack.py
+  only where the CDK flag is true; off in every environment until the full head-office address is in Stripe Tax for that
+  Stripe mode). When on, the session also sends automatic_tax, tax_id_collection and customer_update (name and address auto)
+  (billing._tax_checkout_params); never send them when it is off, never send invoice_creation (Stripe refuses it in
+  subscription mode and makes the invoice itself, seen 2026-11-24), and never send tax_behavior: the Price is
+  tax-inclusive (owner's D1). Sales are worldwide: no country or tax-rate check. Turn-on steps: docs/plan-pro-tier-stripe.md
+  section 10.
+- While Stripe is in test mode on prod the Pro checkout is restricted: `stripe_checkout_restricted` (STRIPE_CHECKOUT_RESTRICTED,
+  set by api_stack.py only where the CDK flag is true: prod) lets only accounts in the Redis set
+  pyvar:billing:checkout:allow (users.external_id, managed with scripts/billing_checkout_allow.py, which needs no Redis
+  access) start a checkout; the others get the
+  "not configured" 503. It fails closed (api/billing_gate.py). The webhook has no live/test check and the test card is public,
+  so never load test-mode Stripe secrets on a public deployment where this flag is off. Remove the prod line only when Stripe
+  goes live there. Runbook: docs/plan-pro-tier-stripe.md section 11.
 - The admin routes under /internal/admin/ accept only an admin token: `aud` "pyvar-admin",
   10 minutes, signed by the operator scripts (scripts/education_grant.py, scripts/account_erase.py,
-  scripts/account_export.py, scripts/audit_cleanup.py). They must
+  scripts/account_export.py, scripts/audit_cleanup.py, scripts/billing_checkout_allow.py,
+  scripts/assistant_allow.py). They must
   REQUIRE `aud` to be present and
   equal (python-jose lets a token with no `aud` through a decoder that names one), so a
   session JWT, an API key, an "internal" JWT and a stream token are all refused. Every
@@ -312,7 +338,13 @@ AWS:        CELERY_BROKER_URL = sqs://
 - The key is `anthropic_api_key` (SecretStr, config.py). Never log it; never log answer text.
 - /assistant/bank/ is a static mount (api/assistant_bank.py), registered before the portal catch-all
   and NOT a reserved API prefix. The widget shows only if assistant_enabled AND the manifest is
-  complete. portal/assistant.js must keep to textContent: no innerHTML, eval or inline handlers.
+  complete. portal/assistant.js must keep to textContent: no innerHTML, eval or inline handlers. It sends nothing.
+- portal/assistant-typed.js (the typed box) is a separate file so that assistant.js stays a pure reader. It
+  keeps to the same textContent rule, has exactly one fetch (POST /api/v1/assistant/ask, credentials omitted,
+  only when Ask is pressed), touches no storage, cookie or location, and keeps the earlier turns (at most
+  three) in the panel's memory only. pyvar.js adds it only when /public/config says assistant_typed_enabled
+  (the typed flag AND the menus on with a complete bank). Its note under the box repeats what the privacy
+  policy section 5 says: change one and change the other (tests/test_assistant_typed_widget.py).
 ```
 
 ### 3.7 Portal assistant typed-question gateway
@@ -323,13 +355,52 @@ AWS:        CELERY_BROKER_URL = sqs://
   environment until the privacy and terms pages name the model provider (plan 4.6) and the second
   measurement run has been approved and read (docs/assistant-phase0-results.md).
 - Dependency order is fixed (routes.py): require_available (switches, kill switch, daily spend cap)
-  -> limit_concurrency -> enforce_assistant_rate_limit -> handler. A question refused at any step
-  must cost the visitor no quota and cost no model call. Keep that order.
+  -> require_allowed (the allowlist, while it is on) -> get_model_client -> limit_concurrency
+  -> enforce_assistant_rate_limit -> handler. A question refused at any step
+  must cost the visitor no quota and cost no model call. Keep that order
+  (tests/test_assistant_allowlist.py reads it from the route).
+- The allowlist (`assistant_allowlist_enabled`, off by default; the CDK flag sets ASSISTANT_ALLOWLIST_ENABLED only
+  where it is true) is for the first weeks of the typed route in prod: only signed-in accounts in the Redis set
+  `pyvar:assistant:allow` may ask; an anonymous visitor or an unlisted account gets 503 `assistant_closed`, before
+  the key, the slot and the quota. Reading the set FAILS CLOSED (503 `assistant_unavailable`, log line
+  `assistant_store_unavailable`, which the CDK alarm counts). It holds account ids (users.external_id), never
+  addresses, and is managed with scripts/assistant_allow.py (wrapper scripts/ops/assistant-allow.sh) through
+  /internal/admin/assistant/allow, admin token only. It was on in prod from 2026-11-28 (stage 2 of the rollout) and is off there from
+  stage 3 (#475, the owner's go of 2026-12-02, effective when merged): signed-in free and Pro accounts may ask and anonymous visitors and
+  enterprise are closed out by `assistant_quota_anon_per_hour=0` and `assistant_quota_enterprise_daily=0` in pyvar-cdk/config.py
+  (tests/test_cdk_assistant_infra.py pins the flags and the two quotas); dev and staging leave it off. To keep an audience out WITHOUT the allowlist, set its quota
+  to 0 (`assistant_quota_anon_per_hour`, `assistant_quota_<tier>_daily`): a 0 quota is the 503 `assistant_closed` refusal from
+  `require_allowed` (not a 429 that says to try again), takes no quota, calls no model and leaves every other caller alone. Runbook: docs/assistant-runbook.md.
+- The kill switch and today's spend counter are written by scripts/assistant_ctl.py, run in an ECS one-off of the
+  API task (ECS Exec is off; the image carries scripts/), exactly as scripts/trial_ctl.py is. It touches only the
+  kill key, today's spend key and (read-only) the allowlist key. `kill on` stops the route and never asks;
+  `kill off`, `spend set` and `spend clear` are dry runs without --yes and need --yes-prod in a prod task.
+- Every Redis command the typed route and its watchdog issue names ONE key (api/assistant/single_key.py: `get_each`,
+  `delete_each`). The cache is ElastiCache Serverless in cluster mode, which refuses a command over keys in different
+  hash slots with CROSSSLOT, and these keys share no hash tag. The first live dev run (2026-11-27) answered 503
+  `assistant_unavailable` on every request because the gate read the kill switch and the day's spend with one MGET
+  (Sentry PYVAR-17: `ClusterCrossSlotError`).
+  The test doubles refuse such a command (tests/redis_slots.py) and tests/test_assistant_single_key.py scans
+  api/assistant/ and the trial lane for MGET, a multi-key DEL and the like. A new multi-key command fails there; do not
+  add one. The 503's log line `assistant_store_unavailable` carries the exception class in `error` (never its message).
+- The route's expected 503 refusals (`assistant_disabled`, `assistant_budget`, `assistant_closed`, `assistant_busy`) are
+  raised HTTPExceptions, which Sentry's FastAPI integration would report as errors with a new-issue e-mail each; they are
+  dropped in observability/sentry_filters.py (the refusal counter still counts them). `assistant_unavailable` still reports:
+  it means the store, the key or the model path really failed. A new refusal code must be classified there
+  (tests/test_assistant_sentry_filter.py reads the codes from deps.py and routes.py).
 - Cost controls: the day's spend (Redis, micro-dollars, UTC day) and the kill switch key
   `pyvar:assistant:kill` are read before every question and FAIL CLOSED (503 assistant_unavailable).
   This is the opposite of the rate limiter, on purpose: it protects a paid external API. Recording
   the spend after an answer fails open and is counted. The quota applies to every tier, enterprise
   included.
+- The key is read at call time by api/assistant/key.py (settings first; inside an ECS task the secret
+  `pyvar/<env>/anthropic-api-key`, cached 60 s; the client is rebuilt when the value changes, so a rotation
+  needs no deploy). Never inject it through ECS `secrets={}`: a missing or unreadable secret would stop
+  every API task launching, compute routes included, for a feature that is off. A failed read is None,
+  never a stale or empty key; the log lines carry the secret's short name, the exception class and the
+  AWS error code, never the value, exc_info or the message (tests/test_assistant_key.py).
+- Above 80% of the day's spend cap `require_available` writes one `assistant_budget_high` line (the
+  ratio only); the CDK alarm pyvar-<env>-assistant-budget-high counts it. Keep the line free of text.
 - Never log, store or put in a metric a visitor's question, an earlier turn, an answer or a tool
   result. Logs and metrics carry ids, tiers, outcomes, dollars and seconds only. Never return a model
   id in a response (model_tier is the family only).
@@ -352,6 +423,20 @@ AWS:        CELERY_BROKER_URL = sqs://
   checks types and bounds only. typed_graders.empty_required_values is a harness diagnostic, not a gate. Measured
   on a 77-case slice only (results 9.32 and 9.33), never on the full 260; the slice showed no empty example
   and no regression except more second tries.
+- The capability-claim guard (assistant/capability_guard.py, results 9.39) is called in ONE place, guardrails._verdict,
+  after grade_typed. For a question shaped "Does X support Y?" (or "Can I pass a p to it?", where "it" is the page's
+  function) it takes Y from the question, drops what the record already mentions, and fails an answer that asserts the
+  rest: the failure is `no_support_claim` (the harness check's own name), its flag tells the model what to do, and the
+  usual one retry and the static answer follow. The reference is the records the model fetched plus the entries of the
+  page function and of the functions the question names, so a model that looked nothing up is not excused; with no
+  record at all it stands down. No flag switches it off (it only makes a check stricter): the stops are the kill
+  switch and reverting the change. Never import it from another module (tests/test_capability_guard.py pins that), never
+  log a term or an answer (tests/test_assistant_capability_wiring.py), and keep the claim detector's known gap in
+  mind: a claim worded as an instruction ("You should set ...") is not caught. Measured offline, free:
+  scripts/assistant_eval/measure_capability_guard.py. A wrongly failed second draft ends as the static text, so
+  a change to what the guard reads is checked on the recorded drafts of the paid slice too (results 9.40 and 9.41,
+  tests/assistant_retry_slice_drafts.json): a sentence about another catalogue function is not a claim about
+  this one, "nothing specific about X" is a negation, and a contrast governs its clause, not its sentence.
 - The measurement harness (scripts/assistant_eval/run_typed.py) calls answer_question itself, so any
   change under assistant/ changes what the next paid run measures. Do not re-implement the answer
   path in the harness; do not start a paid run from a session without being asked (caps are per
@@ -450,6 +535,15 @@ RULE 3: Never use real AWS services in tests.
 
 RULE 4: Coverage target is 80% minimum before any release.
   Run: pytest --cov=. --cov-report=term-missing
+
+RULE 5: No test imports aws-cdk-lib (or constructs). The pipeline runs the whole suite in one pytest process
+  (`--cov=.`) in the Synth CodeBuild project, SMALL (3 GB) until 2026-12-01 and MEDIUM (7 GB) now
+  (pipeline_stack.py, tests/test_cdk_pipeline_compute.py). The suite peaks at about 2.3 GB; loading aws-cdk-lib (a
+  Node process through jsii) added about 450 MB and killed the Synth build of #472's merge on SMALL (exit 137,
+  2026-11-30). CDK tests READ the stack source (ast, regular expressions); CI's "CDK synth check" and the pipeline's
+  `cdk synth` do the real synthesis. tests/test_no_cdk_import_in_tests.py pins it. Re-measure the suite's peak
+  (process-tree memory under the pipeline's pytest command) before changing the Synth compute size back or
+  adding anything that needs much more memory.
 ```
 
 ## 5a. Mandatory coding rules — enforced by pre-commit hooks

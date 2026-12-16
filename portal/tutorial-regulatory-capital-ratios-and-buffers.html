@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<link rel="icon" type="image/svg+xml" href="favicon.svg"/>
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"/>
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png"/>
+<link rel="apple-touch-icon" href="apple-touch-icon.png"/>
+<link rel="canonical" href="https://www.pyvar.com/tutorial-regulatory-capital-ratios-and-buffers.html"/>
+<title>Capital ratios, buffers and the output floor: where does the bank really stand? — pyvar.com · Fibtec</title>
+<meta name="description" content="Compute the Basel III capital and leverage ratios, build the combined buffer requirement, and see how the Basel IV output floor can move a bank from comfortable to restricted."/>
+<meta property="og:type" content="article"/>
+<meta property="og:site_name" content="pyvar.com"/>
+<meta property="og:title" content="Capital ratios, buffers and the output floor: where does the bank really stand? — pyvar.com"/>
+<meta property="og:description" content="Compute the Basel III capital and leverage ratios, build the combined buffer requirement, and see how the Basel IV output floor can move a bank from comfortable to restricted."/>
+<meta property="og:url" content="https://www.pyvar.com/tutorial-regulatory-capital-ratios-and-buffers.html"/>
+<meta property="og:image" content="https://www.pyvar.com/og-image.png"/>
+<meta property="og:image:type" content="image/png"/>
+<meta property="og:image:width" content="2400"/>
+<meta property="og:image:height" content="1260"/>
+<meta property="og:image:alt" content="pyvar.com: a dot-matrix VaR bell curve with the pyvar.com wordmark"/>
+<meta name="twitter:card" content="summary"/>
+<meta name="twitter:title" content="Capital ratios, buffers and the output floor: where does the bank really stand? — pyvar.com"/>
+<meta name="twitter:description" content="Compute the Basel III capital and leverage ratios, build the combined buffer requirement, and see how the Basel IV output floor can move a bank from comfortable to restricted."/>
+<meta name="twitter:image" content="https://www.pyvar.com/apple-touch-icon.png"/>
+<link rel="stylesheet" href="pyvar.css"/>
+</head>
+<body>
+<script src="pyvar.js"></script>
+<script>document.write(buildNav('guides'))</script>
+<main>
+
+<section class="page-hero">
+  <div class="hero-scanlines"></div>
+  <div class="hero-grid-lines"></div>
+  <div class="container" style="position:relative;z-index:1">
+    <div class="reveal" style="font-family:var(--mono);font-size:11px;color:var(--dim)"><a href="/" style="color:var(--dim);text-decoration:none">Fibtec</a> · <a href="/" style="color:var(--dim);text-decoration:none">pyvar.com</a> · <a href="guides.html" style="color:var(--dim);text-decoration:none">Guides</a> · <a href="tutorials.html" style="color:var(--dim);text-decoration:none">Tutorials</a></div>
+    <div style="margin-top:16px;max-width:820px">
+      <div style="font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--green);margin-bottom:16px"><a href="domain-regulatory.html" style="color:inherit;text-decoration:none">Regulatory</a> · tutorial</div>
+      <h1 class="h1 reveal d1" style="font-size:clamp(28px,4vw,44px)">Capital ratios, buffers and the output floor: where does the bank really stand?</h1>
+      <p class="body-lg reveal d2" style="margin:24px 0 0">Compute the Basel III capital and leverage ratios, build the combined buffer requirement, and see how the Basel IV output floor can move a bank from comfortable to restricted.</p>
+      <div class="reveal d2" style="margin-top:20px;font-family:var(--mono);font-size:11px;color:var(--dim)">Level: intermediate · 20 minutes · 9 API calls (a free key allows 20 a day)</div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="reveal" style="max-width:760px;margin:0 auto">
+<p class="body-md" style="margin:16px 0">A bank's capital position is a set of ratios compared with a stack of requirements: minimum ratios, then buffers on top of them. A bank that is above the minimum but inside its buffers is not in breach, but it is restricted in what it may pay out. And the denominator, risk-weighted assets (RWA), is no longer only what the bank's own models say: the Basel IV <strong>output floor</strong> puts a lower bound under it.</p>
+<p class="body-md" style="margin:16px 0"><strong>You will build</strong> the full position for one bank: the four Basel III ratios, the buffer stack, and the effect of the output floor, with seven pyvar functions. The Python code makes 9 API calls; a free key allows 20 a day.</p>
+<p class="body-md" style="margin:16px 0"><strong>You need</strong> a free pyvar API key (<a href="guide-rest-api.html" style="color:var(--green)">how to get one</a>), Python 3.11 or later, and:</p>
+<pre class="code-block" style="margin:20px 0">pip install pyvar-client
+export PYVAR_API_KEY=pyvar_...</pre>
+<p class="body-md" style="margin:16px 0">The bank is invented. The outputs on this page were produced by running exactly these blocks.</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">1. The bank</h2>
+<p class="body-md" style="margin:16px 0">All amounts are in millions. RWA is shown twice: as the bank's internal models compute it, and as the standardised approach would, because the floor compares them.</p>
+<pre class="code-block" style="margin:20px 0">from pyvar_client import Client
+
+M = 1_000_000
+cet1_capital = 5_200 * M
+tier1_capital = 6_000 * M          # CET1 plus additional Tier 1
+total_capital = 7_500 * M          # Tier 1 plus Tier 2
+leverage_exposure = 150_000 * M
+internal_rwa = 50_000 * M
+standardised_rwa = 78_000 * M
+
+print(f"CET1 {cet1_capital / M:,.0f}   Tier 1 {tier1_capital / M:,.0f}   total capital {total_capital / M:,.0f}")
+print(f"RWA, internal models {internal_rwa / M:,.0f}   RWA, standardised {standardised_rwa / M:,.0f}")
+print(f"Leverage exposure measure {leverage_exposure / M:,.0f}")</pre>
+<pre class="code-block" style="margin:-8px 0 20px;border-left:3px solid var(--green)">CET1 5,200   Tier 1 6,000   total capital 7,500
+RWA, internal models 50,000   RWA, standardised 78,000
+Leverage exposure measure 150,000</pre>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">2. The output floor</h2>
+<p class="body-md" style="margin:16px 0">The floor says the bank's RWA cannot fall below 72.5% of what the standardised approach would give. If the internal models are more favourable than that, the floor binds and RWA is lifted.</p>
+<pre class="code-block" style="margin:20px 0">client = Client()  # reads PYVAR_API_KEY
+reg = client.regulatory
+
+floor = reg.basel_iv_output_floor(internal_model_rwa=internal_rwa, standardised_rwa=standardised_rwa)
+rwa = floor["floored_rwa"]
+print(f"Internal-model RWA:      {internal_rwa / M:&gt;10,.0f}")
+print(f"Floor (72.5% of {standardised_rwa / M:,.0f}):  {floor['floor_rwa'] / M:&gt;10,.0f}")
+print(f"RWA after the floor:     {rwa / M:&gt;10,.0f}   binding: {floor['binding']}, uplift {floor['rwa_uplift'] / M:,.0f}")</pre>
+<pre class="code-block" style="margin:-8px 0 20px;border-left:3px solid var(--green)">Internal-model RWA:          50,000
+Floor (72.5% of 78,000):      56,550
+RWA after the floor:         56,550   binding: True, uplift 6,550</pre>
+<p class="body-md" style="margin:16px 0">The floor is 56,550, higher than the 50,000 the bank's models give, so it binds and RWA rises by 6,550, or 13%. Every capital ratio below uses the floored figure.</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">3. The four ratios</h2>
+<pre class="code-block" style="margin:20px 0">cet1_before = reg.basel_iii_cet1_ratio(cet1_capital=cet1_capital, risk_weighted_assets=internal_rwa)
+cet1 = reg.basel_iii_cet1_ratio(cet1_capital=cet1_capital, risk_weighted_assets=rwa)
+tier1 = reg.basel_iii_tier1_ratio(tier1_capital=tier1_capital, risk_weighted_assets=rwa)
+total = reg.basel_iii_total_capital_ratio(total_capital=total_capital, risk_weighted_assets=rwa)
+leverage = reg.basel_iii_leverage_ratio(tier1_capital=tier1_capital, total_exposure=leverage_exposure)
+
+print(f"{'':&lt;22}{'ratio':&gt;8}{'minimum':&gt;9}{'surplus':&gt;9}")
+print(f"{'CET1 before the floor':&lt;22}{cet1_before['cet1_ratio']:&gt;8.2%}{cet1_before['minimum']:&gt;9.1%}{cet1_before['surplus']:&gt;9.2%}")
+for label, r, key in (("CET1", cet1, "cet1_ratio"), ("Tier 1", tier1, "tier1_ratio"),
+                      ("Total capital", total, "total_capital_ratio"), ("Leverage", leverage, "leverage_ratio")):
+    print(f"{label:&lt;22}{r[key]:&gt;8.2%}{r['minimum']:&gt;9.1%}{r['surplus']:&gt;9.2%}")</pre>
+<pre class="code-block" style="margin:-8px 0 20px;border-left:3px solid var(--green)">                         ratio  minimum  surplus
+CET1 before the floor   10.40%     4.5%    5.90%
+CET1                     9.20%     4.5%    4.70%
+Tier 1                  10.61%     6.0%    4.61%
+Total capital           13.26%     8.0%    5.26%
+Leverage                 4.00%     3.0%    1.00%</pre>
+<p class="body-md" style="margin:16px 0">Every ratio is above its minimum, even after the floor. The floor takes the CET1 ratio from 10.40% to 9.20%. The leverage ratio does not move, at 4.00%: it is Tier 1 over an exposure measure that has nothing to do with risk weights.</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">4. The buffer stack</h2>
+<p class="body-md" style="margin:16px 0">On top of the 4.5% CET1 minimum a bank must hold a capital conservation buffer (2.5%), a countercyclical buffer (the bank's exposure-weighted average of the rates set by each country where it lends) and, if it is systemically important, a systemic buffer. Together they are the <strong>combined buffer requirement</strong>.</p>
+<pre class="code-block" style="margin:20px 0">ccyb = reg.countercyclical_capital_buffer(
+    exposure_amounts=[30_000 * M, 12_000 * M, 8_000 * M],    # home country and two others
+    country_ccyb_rates=[0.02, 0.01, 0.0],
+    risk_weighted_assets=rwa,
+)
+cbr = reg.combined_buffer_requirement(
+    capital_conservation_buffer_ratio=0.025,
+    countercyclical_buffer_ratio=ccyb["ccyb_rate"],
+    systemic_buffer_ratio=0.01,
+    risk_weighted_assets=rwa,
+)
+ccob = reg.capital_conservation_buffer(cet1_ratio=cet1["cet1_ratio"], risk_weighted_assets=rwa)
+
+required_cet1 = cet1["minimum"] + cbr["combined_buffer_ratio"]
+print(f"Countercyclical buffer:    {ccyb['ccyb_rate']:.2%}")
+print(f"Combined buffer:           {cbr['combined_buffer_ratio']:.2%}  ({cbr['combined_buffer_capital'] / M:,.0f})")
+print(f"CET1 required with buffers: {cet1['minimum']:.2%} + {cbr['combined_buffer_ratio']:.2%} = {required_cet1:.2%}")
+print(f"CET1 held after the floor:  {cet1['cet1_ratio']:.2%}   shortfall to the requirement: {required_cet1 - cet1['cet1_ratio']:+.2%}")
+print(f"Conservation buffer test alone: required {ccob['required_cet1_ratio']:.1%}, met {ccob['buffer_met']}, distributions restricted {ccob['mda_restricted']}")</pre>
+<pre class="code-block" style="margin:-8px 0 20px;border-left:3px solid var(--green)">Countercyclical buffer:    1.44%
+Combined buffer:           4.94%  (2,794)
+CET1 required with buffers: 4.50% + 4.94% = 9.44%
+CET1 held after the floor:  9.20%   shortfall to the requirement: +0.24%
+Conservation buffer test alone: required 7.0%, met True, distributions restricted False</pre>
+<p class="body-md" style="margin:16px 0">The combined buffer comes to 4.94%: 2.5% conservation, 1.44% countercyclical (the exposure-weighted average of 2%, 1% and 0%) and 1.0% systemic. Added to the 4.5% minimum, the bank needs a CET1 ratio of 9.44% to avoid restrictions.</p>
+<p class="body-md" style="margin:16px 0">Now compare. Before the floor the bank had 10.40%, comfortably above it. After the floor it has 9.20%, which is 0.24 percentage points inside the buffer. The conservation-buffer function on its own says all is well, because 2.5% above the 4.5% minimum is only 7.0%, and the bank holds more than that. It is the <em>combined</em> requirement that the floor pushes the bank below, and that is the one that triggers limits on dividends and bonuses. A check against the conservation buffer alone would have missed it.</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">5. What it would take to get back</h2>
+<pre class="code-block" style="margin:20px 0">extra_cet1 = required_cet1 * rwa - cet1_capital        # the CET1 that would lift the ratio to the requirement
+print(f"Extra CET1 needed to meet the combined requirement: {extra_cet1 / M:,.0f}")
+print(f"Or RWA reduction at constant capital:               {(rwa - cet1_capital / required_cet1) / M:,.0f}")</pre>
+<pre class="code-block" style="margin:-8px 0 20px;border-left:3px solid var(--green)">Extra CET1 needed to meet the combined requirement: 138
+Or RWA reduction at constant capital:               1,465</pre>
+<p class="body-md" style="margin:16px 0">The bank is 138 of CET1 short of the requirement, or it could shed 1,465 of RWA. This is arithmetic on the numbers above, not a recommendation: how a bank restores a buffer is a management and supervisory matter.</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">The same call from REST, a notebook and Claude Code</h2>
+<p class="body-md" style="margin:16px 0">Here is the combined buffer requirement from section 4 through the three other surfaces.</p>
+<pre class="code-block" style="margin:20px 0">cbr_params = {
+    "capital_conservation_buffer_ratio": 0.025, "countercyclical_buffer_ratio": ccyb["ccyb_rate"],
+    "systemic_buffer_ratio": 0.01, "risk_weighted_assets": rwa,
+}</pre>
+<h4 style="font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--green);margin:28px 0 10px">Over REST (curl)</h4>
+<pre class="code-block" style="margin:20px 0">curl -s -X POST https://www.pyvar.com/api/v1/regulatory/combined_buffer_requirement \
+  -H "Authorization: Bearer $PYVAR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d @- &lt;&lt;'JSON'
+{
+  "capital_conservation_buffer_ratio": 0.025,
+  "countercyclical_buffer_ratio": 0.0144,
+  "systemic_buffer_ratio": 0.01,
+  "risk_weighted_assets": 56550000000.0
+}
+JSON</pre>
+<pre class="code-block" style="margin:20px 0">{
+  "combined_buffer_ratio": 0.0494,
+  "combined_buffer_capital": 2793570000.0
+}</pre>
+<h4 style="font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--green);margin:28px 0 10px">In a Jupyter notebook (pyvar-jupyter)</h4>
+<p class="body-md" style="margin:16px 0">Set <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">PYVAR_API_KEY</code> before you start the kernel, then load the extension in one cell and call the function in the next:</p>
+<pre class="code-block" style="margin:20px 0">%load_ext pyvar_jupyter</pre>
+<pre class="code-block" style="margin:20px 0">%%pyvar regulatory.combined_buffer_requirement
+{
+  "capital_conservation_buffer_ratio": 0.025,
+  "countercyclical_buffer_ratio": 0.0144,
+  "systemic_buffer_ratio": 0.01,
+  "risk_weighted_assets": 56550000000.0
+}</pre>
+<p class="body-md" style="margin:16px 0">The result is the same object.</p>
+<h4 style="font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--green);margin:28px 0 10px">In Claude Code (the pyvar-mcp server or the plugin)</h4>
+<blockquote class="body-md" style="margin:16px 0;padding:12px 18px;border-left:3px solid var(--green);background:var(--bg2);color:var(--text2)">Using pyvar, what is the combined buffer requirement for a 2.5% conservation buffer, a 1.44% countercyclical buffer and a 1% systemic buffer on 56.55 billion of RWA?</blockquote>
+<p class="body-md" style="margin:16px 0">Claude calls the <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">combined_buffer_requirement</code> tool with the same arguments (<code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">capital_conservation_buffer_ratio</code>, <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">countercyclical_buffer_ratio</code>, <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">systemic_buffer_ratio</code>, <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">risk_weighted_assets</code>) and reads back the same result:</p>
+<pre class="code-block" style="margin:20px 0">{
+  "combined_buffer_ratio": 0.0494,
+  "combined_buffer_capital": 2793570000.0
+}</pre>
+<p class="body-md" style="margin:16px 0">All four surfaces were run for this page and returned identical numbers; the build fails if any one differs.</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">What to check before you rely on it</h2>
+<ul class="body-md" style="margin:16px 0 16px 22px;line-height:1.7"><li style="margin:6px 0"><strong>Requirements are jurisdiction-specific.</strong> The minimums and buffers here are the Basel III framework. National rules add to them (a Pillar 2 requirement, institution-specific buffers) and set their own phase-in for the output floor. Take the numbers that apply to your bank.</li><li style="margin:6px 0"><strong>Composition matters.</strong> CET1, additional Tier 1 and Tier 2 must each be eligible and within limits; these functions take the amounts you supply. CET1 that has to fill a gap in additional Tier 1 or Tier 2 cannot also count towards the buffers. This bank holds 1.41% of RWA in additional Tier 1 against the 1.5% that the 6% Tier 1 minimum leaves for it, so its real CET1 requirement is a little higher than the 9.44% shown.</li><li style="margin:6px 0"><strong>The floor is simplified.</strong> The function applies the floor factor to the standardised total. Transitional arrangements and the exact scope of the floor are for your rulebook.</li><li style="margin:6px 0"><strong>Buffer usage and MDA.</strong> Being inside the combined buffer restricts distributions by a formula, not all at once; the maximum distributable amount depends on where in the buffer the bank sits.</li><li style="margin:6px 0"><strong>Not advice.</strong> The bank is invented.</li></ul>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">Where to go next</h2>
+<ul class="body-md" style="margin:16px 0 16px 22px;line-height:1.7"><li style="margin:6px 0">From the buffers to the full capital the bank should hold: <a href="tutorial-regulatory-icaap-capital-assessment.html" style="color:var(--green)">An ICAAP capital assessment</a>.</li><li style="margin:6px 0">The 30 regulatory functions are on the <a href="domain-regulatory.html" style="color:var(--green)">regulatory page</a>.</li><li style="margin:6px 0">Run the same functions from your own tools: the <a href="guide-rest-api.html" style="color:var(--green)">REST guide</a>, the <a href="guide-pyvar-client.html" style="color:var(--green)">client guide</a>, the <a href="guide-pyvar-jupyter.html" style="color:var(--green)">Jupyter guide</a> and the <a href="guide-claude-plugins.html" style="color:var(--green)">Claude plugins guide</a>.</li></ul>
+    </div>
+  </div>
+</section>
+
+<section class="section-dark" style="padding:56px 0;text-align:center">
+  <div class="container">
+    <div class="label reveal" style="justify-content:center">Keep going</div>
+    <h2 class="h2 reveal" style="margin-bottom:28px">More <em>tutorials</em></h2>
+    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap" class="reveal">
+      <a href="tutorial-regulatory-icaap-capital-assessment.html" class="btn-ghost">An ICAAP capital assessment →</a>
+      <a href="tutorials.html" class="btn-ghost">All tutorials →</a>
+      <a href="guides.html" class="btn-ghost">Guides →</a>
+      <a href="https://github.com/fibtecltd/pyvar/blob/master/docs/tutorials/src/regulatory-capital-ratios-and-buffers.md" target="_blank" rel="noopener" class="btn-green">Source on GitHub ↗</a>
+    </div>
+  </div>
+</section>
+
+</main>
+<!-- site-links:start (generated by scripts/sync_portal_seo.py; edit the script, not this block) -->
+<nav class="site-links" aria-label="All pages">
+  <div class="container">
+    <div class="site-links-col"><span class="site-links-title">Start</span><a href="/">Home</a><a href="plugins.html">Claude Code plugins</a><a href="local.html">pyvar Local (offline)</a><a href="guides.html">All guides</a></div>
+    <div class="site-links-col"><span class="site-links-title">Domains</span><a href="domain-market-risk.html">Market Risk</a><a href="domain-credit-risk.html">Credit Risk</a><a href="domain-liquidity-risk.html">Liquidity Risk</a><a href="domain-operational-risk.html">Operational Risk</a><a href="domain-portfolio-analytics.html">Portfolio Analytics</a><a href="domain-regulatory.html">Regulatory &amp; Compliance</a><a href="domain-derivatives.html">Derivatives &amp; Pricing</a><a href="domain-alm.html">ALM &amp; Balance Sheet</a></div>
+    <div class="site-links-col"><span class="site-links-title">Guides</span><a href="guide-rest-api.html">REST API</a><a href="guide-pyvar-client.html">Python SDK</a><a href="guide-pyvar-jupyter.html">Jupyter</a><a href="guide-claude-plugins.html">Claude plugins guide</a><a href="guide-technical-deepdive.html">Compute engine</a></div>
+    <div class="site-links-col"><span class="site-links-title">Tutorials</span><a href="tutorials.html">All tutorials</a><a href="tutorial-market-risk-daily-var-report.html">Your daily VaR report</a><a href="tutorial-market-risk-stress-testing.html">Stress testing a book</a><a href="tutorial-credit-risk-ifrs9-ecl.html">IFRS 9 expected credit loss</a><a href="tutorial-credit-risk-sa-vs-irb-capital.html">Standardised or IRB capital</a><a href="tutorial-liquidity-lcr-nsfr-monitor.html">Monitor LCR and NSFR</a><a href="tutorial-liquidity-survival-horizon.html">Survival horizon under stress</a><a href="tutorial-operational-kri-and-sma.html">KRIs and SMA capital</a><a href="tutorial-operational-loss-data-to-opvar.html">Loss data to operational VaR</a><a href="tutorial-portfolio-build-a-portfolio.html">Build a portfolio</a><a href="tutorial-portfolio-judge-the-result.html">Judge the result</a><a href="tutorial-regulatory-capital-ratios-and-buffers.html">Capital ratios and buffers</a><a href="tutorial-regulatory-icaap-capital-assessment.html">An ICAAP capital assessment</a><a href="tutorial-derivatives-curve-bond-and-swap.html">A curve, a bond and a swap</a><a href="tutorial-derivatives-option-pricing-and-greeks.html">Option prices and Greeks</a><a href="tutorial-alm-deposits-and-ftp.html">Deposits and transfer prices</a><a href="tutorial-alm-irrbb-six-shocks.html">IRRBB: the six shocks</a></div>
+    <div class="site-links-col"><span class="site-links-title">Legal</span><a href="privacy.html">Privacy policy</a><a href="terms.html">Terms of service</a></div>
+  </div>
+</nav>
+<!-- site-links:end -->
+<script>document.write(buildFooter())</script>
+<script>
+initReveal(); initNav();
+</script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+TASK: read-only check of the bar for moving the typed assistant from stage 2 (allowlist) to stage 3 (all signed-in free and Pro accounts) in prod; docs/assistant-runbook.md section 2, "Move to the next step only when, over the step: no pin is unresolved, the day's spend peaked below 50% of the cap, no scrub incident was found, and every alarm that fired is explained". Account 347228921290, eu-west-1. Nothing is changed. You decide nothing: you report numbers and the owner decides.
+
+RULES
+1. READ-ONLY AWS calls only: logs start-query/get-query-results (Logs Insights), cloudwatch describe-alarms/describe-alarm-history/get-metric-statistics, ecs/cloudformation describe. No run-task, no put, no delete, no set-alarm-state.
+2. Counts, dates, names of functions and dollars only. Never print a question, an answer, a tool result, an e-mail address, an account id or an IP. If a query returns such a field, drop it before you print.
+3. If a call is denied, report the exact error and continue. Say plainly what you could not see.
+
+PERIOD: from 2026-11-28 00:00 UTC (stage 2 went live) to now. State the dates.
+
+STEPS
+1. The prod API container's log group: aws logs describe-log-groups, the group whose name starts with pyvar-prod-api and holds the API task's logs. Name it.
+2. Volume, per UTC day: count of log events with event = "typed_answer" (Logs Insights: filter event = "typed_answer" | stats count(*), sum(cost_usd), max(latency_s) by bin(1d)). Add the split by source (live or static) and outcome, and the number with scrubbed > 0.
+3. Spend: the cap is assistant_daily_budget_usd (read the prod task definition's environment for ASSISTANT_DAILY_BUDGET_USD; the app default is 5.0). Per day, sum(cost_usd) of typed_answer is the answers' share; the audit judge's share is not in that line, so say the figure is a lower bound. Count events with event = "assistant_budget_high" (the 80% line). Report the highest day's lower bound as a percentage of the cap.
+4. Pins and degrades: counts of event = "assistant_pinned", "assistant_unpinned", "assistant_writer_degraded", "assistant_writer_recovered" per day, with the function names from assistant_pinned and assistant_unpinned (function names only). An unresolved pin is a function pinned and not unpinned since.
+5. Failures: counts of typed_answer events per failures value (the list's names, e.g. no_support_claim), and of event = "typed_answer_model_error", "assistant_ask_failed", "assistant_store_unavailable", "assistant_client_unavailable", "assistant_watchdog_error".
+6. Alarms: aws cloudwatch describe-alarms --alarm-name-prefix pyvar-prod-assistant (eight alarms; list each name and StateValue now) and describe-alarm-history --history-item-type StateUpdate for each over the period: every OK-to-ALARM transition with its time. Also the same for pyvar-prod-alb-certificate-expiry and pyvar-prod-cloudfront-certificate-expiry.
+7. Deploy dates in the period: aws cloudformation describe-stacks for pyvar-prod-api, StackStatus and LastUpdatedTime, and the prod task definition's image tag, so the owner can tell which code each day ran.
+
+REPORT (under 40 lines): the period; per-day table (answers, live, static, scrubbed above 0, answers' cost lower bound); highest day as % of the cap; pins and degrades and which are unresolved; failure counts; every alarm transition (time, name) or "none"; stack update times; what you could not see. For each of the four bars say MET, NOT MET or CANNOT TELL, with the number behind it. "Scrub incident": any typed_answer with scrubbed > 0 that is not a planted test string of the owner's smoke test (2026-11-28) is to be listed with its day and count, not explained. Make no recommendation to move or not to move. ONE final line: "Stage 3 bar: MET" | "NOT MET: <which>" | "CANNOT TELL: <which>".

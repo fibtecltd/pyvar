@@ -213,10 +213,17 @@ class AlertsStack(Stack):
         # avoiding the cross-stack dependency cycle described in the docstring.
         # Nothing to create in this stack for it.
 
-        # ── SNS topic policy: allow Budgets (and account) to publish ────────────
-        # CloudWatch alarm actions publish under the account's own identity, which
-        # the account-owner statement below preserves (defining any explicit topic
-        # policy replaces SNS's implicit owner-access default, so we restate it).
+        # ── SNS topic policy: allow CloudWatch alarms and Budgets to publish ────
+        # Defining any explicit topic policy REPLACES SNS's implicit default, which
+        # let the account's services publish. The account-owner statement below
+        # restates it for IAM principals only: CloudWatch alarm actions do NOT
+        # publish as an IAM principal of the account, they publish as the service
+        # principal cloudwatch.amazonaws.com, so they need their own statement. An
+        # earlier revision assumed the account-owner statement covered them; run
+        # st-20261212 (session 8) read "CloudWatch Alarms is not authorized to
+        # perform: SNS:Publish" on this topic, so every alarm that publishes here
+        # (20 of the 23 in eu-west-1: API 5xx and latency, queue age, worker errors,
+        # Aurora CPU, the assistant and trial alarms) had paged nobody.
         # AWS Budgets publishes as the budgets.amazonaws.com service principal and
         # requires an explicit grant — without it CfnBudget creation fails.
         topic_policy = sns.TopicPolicy(
@@ -231,6 +238,19 @@ class AlertsStack(Stack):
                 principals=[iam.AccountRootPrincipal()],
                 actions=["sns:Publish"],
                 resources=[self.topic.topic_arn],
+            ),
+            iam.PolicyStatement(
+                sid="AllowCloudWatchAlarmsPublish",
+                effect=iam.Effect.ALLOW,
+                principals=[iam.ServicePrincipal("cloudwatch.amazonaws.com")],
+                actions=["sns:Publish"],
+                resources=[self.topic.topic_arn],
+                conditions={
+                    "StringEquals": {"aws:SourceAccount": self.account},
+                    "ArnLike": {
+                        "aws:SourceArn": f"arn:aws:cloudwatch:{self.region}:{self.account}:alarm:*"
+                    },
+                },
             ),
             iam.PolicyStatement(
                 sid="AllowBudgetsPublish",

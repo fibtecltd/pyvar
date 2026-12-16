@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> pending: submit_var inserts the var_jobs row
+    pending --> success: compute_var_task finishes
+    pending --> failure: retries exhausted
+    pending --> failure: dispatch failed
+    pending --> failure: reconciler, pending too long
+    failure --> success: late worker UPDATE overwrites
+    success --> [*]
+    failure --> [*]

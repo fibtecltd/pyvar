@@ -75,7 +75,7 @@ from fastapi import (
     status,
 )
 from jose import JWTError
-from sqlalchemy import update
+from sqlalchemy import text, update
 from starlette.concurrency import run_in_threadpool
 
 from api.middleware import rate_limit as rate_limit_module
@@ -136,6 +136,16 @@ _SCALE_KICKSTART_METRIC_NAME = f"job-submitted-{cfg.app_env}"
 _cw_client = None  # lazily created; creation needs a region (set via env)
 
 
+def _cloudwatch_client() -> Any:
+    """The process's CloudWatch client, built on first use (or at start-up by warm_submit_path)."""
+    global _cw_client
+    if _cw_client is None:
+        import boto3
+
+        _cw_client = boto3.client("cloudwatch")
+    return _cw_client
+
+
 def _emit_scale_kickstart_metric() -> None:
     """Publish a single-count CloudWatch metric marking a job submission.
 
@@ -153,13 +163,8 @@ def _emit_scale_kickstart_metric() -> None:
     """
     if not cfg.ecs_container_metadata_uri_v4:
         return
-    global _cw_client
     try:
-        if _cw_client is None:
-            import boto3
-
-            _cw_client = boto3.client("cloudwatch")
-        _cw_client.put_metric_data(
+        _cloudwatch_client().put_metric_data(
             Namespace=_SCALE_KICKSTART_METRIC_NAMESPACE,
             MetricData=[
                 {
@@ -171,6 +176,82 @@ def _emit_scale_kickstart_metric() -> None:
         )
     except Exception:  # noqa: BLE001 — metric emission must never break dispatch
         logger.warning("Failed to emit scale-from-zero kickstart metric")
+
+
+# ── Start-up warm-up of the submit path ───────────────────────────────────────
+# Run st-20261209a (2026-12-09, the first run on tasks started by a fresh deploy) measured the first VaR submit of
+# an API process at 1.0 to 1.1 s through the edge, against 92 to 165 ms for the next ones, and the ALB's own
+# target time showed the same second: the time is spent in the process. The API code between the two images
+# differed in billing.py only, and run st-20261209 on days-old tasks had measured 105 to 157 ms; its fresh shadow
+# processes had measured 1.3 s and 3.8 s for their first submit. So every first submit of a fresh process pays for
+# what it builds in its own request: the audit insert opens the database connection (the engine connects on first
+# query), apply_async creates kombu's SQS channel (a boto3 client, then a ListQueues of the whole account, which
+# kombu does when it makes a channel) and declares the queue (a GetQueueAttributes, once per connection), and the
+# kickstart metric builds a CloudWatch client. All of it runs
+# synchronously inside the async handler, so for that second the process answers nothing else either.
+# warm_submit_path does the same work once, at start-up, before the task takes traffic. It sends no job and no
+# metric (a metric would kick the worker ASG) and a failure only leaves that part cold, as before.
+
+
+def warm_submit_broker() -> bool:
+    """Open the pooled producer's SQS channel (the boto3 client and its ListQueues) and declare the job queue.
+
+    The declaration is remembered per connection, so the next apply_async takes the same producer from Celery's
+    pool, finds its channel built and its queue declared, and only sends. Never raises.
+    """
+    try:
+        with celery_app.producer_or_acquire() as producer:
+            producer.maybe_declare(celery_app.amqp.queues[celery_app.conf.task_default_queue])
+        return True
+    except (
+        Exception
+    ):  # noqa: BLE001 - a part that stays cold is no reason to stop the task starting
+        logger.warning("submit_warmup_failed", extra={"part": "broker"})
+        return False
+
+
+def warm_submit_cloudwatch() -> bool:
+    """Build the CloudWatch client of the kickstart metric (no call is made). Only in a real ECS task."""
+    if not cfg.ecs_container_metadata_uri_v4:
+        return False
+    try:
+        _cloudwatch_client()
+        return True
+    except Exception:  # noqa: BLE001
+        logger.warning("submit_warmup_failed", extra={"part": "cloudwatch"})
+        return False
+
+
+async def warm_submit_database() -> bool:
+    """Open one pooled connection to the database, the one the first audit insert would otherwise open."""
+    try:
+        async with get_sessionmaker()() as session:
+            await session.execute(text("SELECT 1"))
+        return True
+    except Exception:  # noqa: BLE001
+        logger.warning("submit_warmup_failed", extra={"part": "database"})
+        return False
+
+
+async def warm_submit_path(budget_seconds: float = 8.0) -> dict[str, bool]:
+    """Warm the three parts at once, for at most `budget_seconds`; returns which of them are warm.
+
+    Called from main.py's lifespan, hosted environments only. The broker part runs in a thread (kombu and boto3 are
+    synchronous); when the budget runs out the thread is left to finish and the task starts anyway.
+    """
+    parts = {
+        "broker": asyncio.to_thread(warm_submit_broker),
+        "cloudwatch": asyncio.to_thread(warm_submit_cloudwatch),
+        "database": warm_submit_database(),
+    }
+    tasks = {name: asyncio.ensure_future(coro) for name, coro in parts.items()}
+    _, pending = await asyncio.wait(tasks.values(), timeout=budget_seconds)
+    if pending:
+        logger.warning("submit_warmup_out_of_time")
+    return {
+        name: bool(task.done() and not task.cancelled() and task.result())
+        for name, task in tasks.items()
+    }
 
 
 # ── POST /var/compute ─────────────────────────────────────────────────────────

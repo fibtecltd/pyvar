@@ -37,12 +37,22 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "advanced_measurement_approach_ama",
         "input_schema": {
             "properties": {
-                "annual_event_counts": {"type": "object"},
+                "annual_event_counts": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "confidence_level": {"default": 0.999, "type": "number"},
                 "expected_loss_covered": {"default": True, "type": "boolean"},
-                "loss_amounts": {"type": "object"},
+                "loss_amounts": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "n_years": {"default": 100000, "type": "integer"},
-                "seed": {"default": 42, "type": "object"},
+                "seed": {"default": 42, "type": "integer"},
             },
             "required": ["annual_event_counts", "loss_amounts"],
             "type": "object",
@@ -120,7 +130,7 @@ FUNCTIONS: list[dict[str, Any]] = [
                 "bcp_maturity": {"type": "number"},
                 "max_tolerable_downtime": {"type": "number"},
                 "rpo_hours": {"type": "number"},
-                "rpo_target_hours": {"type": "object"},
+                "rpo_target_hours": {"type": "number"},
                 "rto_hours": {"type": "number"},
             },
             "required": ["rto_hours", "rpo_hours", "max_tolerable_downtime", "bcp_maturity"],
@@ -142,7 +152,12 @@ FUNCTIONS: list[dict[str, Any]] = [
         "input_schema": {
             "properties": {
                 "baseline": {"default": 3.0, "type": "number"},
-                "factor_scores": {"type": "object"},
+                "factor_scores": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "sensitivity": {"default": 0.05, "type": "number"},
             },
             "required": ["factor_scores"],
@@ -165,7 +180,7 @@ FUNCTIONS: list[dict[str, Any]] = [
             "properties": {
                 "frequency_lambda": {"type": "number"},
                 "n_years": {"default": 50000, "type": "integer"},
-                "seed": {"default": 42, "type": "object"},
+                "seed": {"default": 42, "type": "integer"},
                 "severity_mu": {"type": "number"},
                 "severity_sigma": {"type": "number"},
             },
@@ -245,7 +260,12 @@ FUNCTIONS: list[dict[str, Any]] = [
         "input_schema": {
             "properties": {
                 "correlation": {"default": 0.0, "type": "number"},
-                "standalone_capitals": {"type": "object"},
+                "standalone_capitals": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": ["standalone_capitals"],
             "type": "object",
@@ -266,7 +286,10 @@ FUNCTIONS: list[dict[str, Any]] = [
         "domain": "operational",
         "function_name": "escalation_threshold_calculation",
         "input_schema": {
-            "properties": {"loss_amount": {"type": "number"}, "thresholds": {"type": "object"}},
+            "properties": {
+                "loss_amount": {"type": "number"},
+                "thresholds": {"additionalProperties": True, "type": "object"},
+            },
             "required": ["loss_amount", "thresholds"],
             "type": "object",
         },
@@ -283,8 +306,18 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "external_loss_data_integration",
         "input_schema": {
             "properties": {
-                "external_losses": {"type": "object"},
-                "internal_losses": {"type": "object"},
+                "external_losses": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "internal_losses": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "scaling_factor": {"type": "number"},
             },
             "required": ["internal_losses", "external_losses", "scaling_factor"],
@@ -302,7 +335,14 @@ FUNCTIONS: list[dict[str, Any]] = [
         "domain": "operational",
         "function_name": "frequency_distribution_fitting",
         "input_schema": {
-            "properties": {"annual_event_counts": {"type": "object"}},
+            "properties": {
+                "annual_event_counts": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                }
+            },
             "required": ["annual_event_counts"],
             "type": "object",
         },
@@ -343,7 +383,12 @@ FUNCTIONS: list[dict[str, Any]] = [
         "input_schema": {
             "properties": {
                 "baseline": {"default": 0.8, "type": "number"},
-                "control_scores": {"type": "object"},
+                "control_scores": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "sensitivity": {"default": 0.25, "type": "number"},
             },
             "required": ["control_scores"],
@@ -385,7 +430,12 @@ FUNCTIONS: list[dict[str, Any]] = [
         "domain": "operational",
         "function_name": "key_risk_indicator_kri_library",
         "input_schema": {
-            "properties": {"kri_definitions": {"type": "array"}},
+            "properties": {
+                "kri_definitions": {
+                    "items": {"additionalProperties": True, "type": "object"},
+                    "type": "array",
+                }
+            },
             "required": ["kri_definitions"],
             "type": "object",
         },
@@ -434,7 +484,12 @@ FUNCTIONS: list[dict[str, Any]] = [
         "input_schema": {
             "properties": {
                 "higher_is_worse": {"default": True, "type": "boolean"},
-                "observations": {"type": "object"},
+                "observations": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": ["observations"],
             "type": "object",
@@ -451,7 +506,10 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "loss_data_collection_framework",
         "input_schema": {
             "properties": {
-                "loss_events": {"type": "array"},
+                "loss_events": {
+                    "items": {"additionalProperties": True, "type": "object"},
+                    "type": "array",
+                },
                 "reporting_threshold": {"type": "number"},
             },
             "required": ["loss_events", "reporting_threshold"],
@@ -474,11 +532,21 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "loss_distribution_approach_lda",
         "input_schema": {
             "properties": {
-                "annual_event_counts": {"type": "object"},
+                "annual_event_counts": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "confidence_level": {"default": 0.999, "type": "number"},
-                "loss_amounts": {"type": "object"},
+                "loss_amounts": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "n_years": {"default": 100000, "type": "integer"},
-                "seed": {"default": 42, "type": "object"},
+                "seed": {"default": 42, "type": "integer"},
             },
             "required": ["annual_event_counts", "loss_amounts"],
             "type": "object",
@@ -544,7 +612,7 @@ FUNCTIONS: list[dict[str, Any]] = [
                 "confidence_level": {"default": 0.999, "type": "number"},
                 "frequency_lambda": {"type": "number"},
                 "n_years": {"default": 100000, "type": "integer"},
-                "seed": {"default": 42, "type": "object"},
+                "seed": {"default": 42, "type": "integer"},
                 "severity_mu": {"type": "number"},
                 "severity_sigma": {"type": "number"},
             },
@@ -568,7 +636,12 @@ FUNCTIONS: list[dict[str, Any]] = [
         "domain": "operational",
         "function_name": "near_miss_capture_framework",
         "input_schema": {
-            "properties": {"events": {"type": "array"}},
+            "properties": {
+                "events": {
+                    "items": {"additionalProperties": True, "type": "object"},
+                    "type": "array",
+                }
+            },
             "required": ["events"],
             "type": "object",
         },
@@ -584,7 +657,12 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "operational_var_opvar",
         "input_schema": {
             "properties": {
-                "annual_losses": {"type": "object"},
+                "annual_losses": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "confidence_level": {"default": 0.999, "type": "number"},
             },
             "required": ["annual_losses"],
@@ -604,7 +682,12 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "oprisk_capital_allocation",
         "input_schema": {
             "properties": {
-                "business_line_risks": {"type": "object"},
+                "business_line_risks": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "total_capital": {"type": "number"},
             },
             "required": ["total_capital", "business_line_risks"],
@@ -643,7 +726,20 @@ FUNCTIONS: list[dict[str, Any]] = [
         "domain": "operational",
         "function_name": "oprisk_heat_map_generator",
         "input_schema": {
-            "properties": {"impacts": {"type": "object"}, "likelihoods": {"type": "object"}},
+            "properties": {
+                "impacts": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "likelihoods": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+            },
             "required": ["likelihoods", "impacts"],
             "type": "object",
         },
@@ -736,7 +832,12 @@ FUNCTIONS: list[dict[str, Any]] = [
         "domain": "operational",
         "function_name": "rcsa_risk_identification",
         "input_schema": {
-            "properties": {"risk_register": {"type": "array"}},
+            "properties": {
+                "risk_register": {
+                    "items": {"additionalProperties": True, "type": "object"},
+                    "type": "array",
+                }
+            },
             "required": ["risk_register"],
             "type": "object",
         },
@@ -753,7 +854,20 @@ FUNCTIONS: list[dict[str, Any]] = [
         "domain": "operational",
         "function_name": "regulatory_compliance_score",
         "input_schema": {
-            "properties": {"requirements_met": {"type": "object"}, "weights": {"type": "object"}},
+            "properties": {
+                "requirements_met": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "weights": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+            },
             "required": ["requirements_met"],
             "type": "object",
         },
@@ -794,7 +908,7 @@ FUNCTIONS: list[dict[str, Any]] = [
         "domain": "operational",
         "function_name": "root_cause_analysis_template",
         "input_schema": {
-            "properties": {"causal_factors": {"type": "object"}},
+            "properties": {"causal_factors": {"additionalProperties": True, "type": "object"}},
             "required": ["causal_factors"],
             "type": "object",
         },
@@ -815,7 +929,7 @@ FUNCTIONS: list[dict[str, Any]] = [
                 "confidence_level": {"default": 0.999, "type": "number"},
                 "frequency_lambda": {"type": "number"},
                 "n_years": {"default": 50000, "type": "integer"},
-                "seed": {"default": 42, "type": "object"},
+                "seed": {"default": 42, "type": "integer"},
                 "severity_mu": {"type": "number"},
                 "severity_sigma": {"type": "number"},
             },
@@ -835,8 +949,18 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "scenario_expert_elicitation_model",
         "input_schema": {
             "properties": {
-                "expert_estimates": {"type": "object"},
-                "expert_weights": {"type": "object"},
+                "expert_estimates": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "expert_weights": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": ["expert_estimates"],
             "type": "object",
@@ -856,8 +980,8 @@ FUNCTIONS: list[dict[str, Any]] = [
         "input_schema": {
             "properties": {
                 "expected_events_per_year": {"type": "number"},
-                "observation_years": {"type": "object"},
-                "occurrences": {"type": "object"},
+                "observation_years": {"type": "number"},
+                "occurrences": {"type": "integer"},
             },
             "required": ["expected_events_per_year"],
             "type": "object",
@@ -917,7 +1041,12 @@ FUNCTIONS: list[dict[str, Any]] = [
         "input_schema": {
             "properties": {
                 "distribution": {"default": "lognormal", "type": "string"},
-                "loss_amounts": {"type": "object"},
+                "loss_amounts": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": ["loss_amounts"],
             "type": "object",
@@ -936,7 +1065,12 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "tail_risk_scenario_oprisk",
         "input_schema": {
             "properties": {
-                "annual_losses": {"type": "object"},
+                "annual_losses": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "severity_multiplier": {"default": 1.0, "type": "number"},
                 "tail_confidence": {"default": 0.999, "type": "number"},
             },

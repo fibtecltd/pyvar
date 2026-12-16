@@ -183,12 +183,12 @@ def test_a_new_process_with_the_same_data_directory_does_not_ask_again(
     assert [path for _, path, _ in lane_on.requests[before:]] == [f"/api/v1/trial/run/{FUNCTION}"]
 
 
-def test_the_sixth_call_of_a_day_is_refused_with_the_servers_words_and_not_retried(
+def test_the_eleventh_call_of_a_day_is_refused_with_the_servers_words_and_not_retried(
     lane_on: SimpleNamespace, tmp_path: Path
 ) -> None:
     slept: list[float] = []
     session = _session(tmp_path, sleep=slept.append)
-    for _ in range(5):
+    for _ in range(10):
         session.call(FUNCTION, EXAMPLES[FUNCTION])
     sent = len(lane_on.requests)
     with pytest.raises(TrialError) as caught:
@@ -282,6 +282,6 @@ def test_every_whitelisted_function_answers_through_the_client_like_the_authenti
     store = TicketStore(tmp_path / "data", BASE)
     store.save(
         Ticket(token, minted.expires_at, BASE)
-    )  # a ticket per function: five calls a day each
+    )  # a ticket per function: ten calls a day each
     result = TrialSession(BASE, store).call(function, EXAMPLES[function])
     assert result == _authenticated(lane_on.http, function, EXAMPLES[function])

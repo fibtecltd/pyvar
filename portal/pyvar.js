@@ -44,6 +44,7 @@ function buildNav(active = 'home') {
       <button type="button" class="nav-search-btn" id="navSearchBtn" aria-haspopup="dialog">Search <kbd>/</kbd></button>
       <span class="nav-version" data-version>v0.1.2</span>
       <a href="https://fibtec.co.uk" target="_blank" class="nav-gh" title="Built by Fibtec Limited">by fibtec.co.uk</a>
+      <a href="dashboard.html" class="nav-signin">Sign in</a>
       <a href="/#get-api-key" class="nav-cta">Get API key</a>
     </div>
   </nav>`;
@@ -194,10 +195,11 @@ async function initTerminalDemo() {
     const nSim = data.request.n_simulations;
     const confidencePct = Math.round(data.request.confidence_level * 100);
 
-    if (nSimEl) nSimEl.textContent = nSim.toLocaleString('en-GB');
-    varEl.textContent = data.result.var_abs.toFixed(1);
+    // The panel shows Python: the number as a literal (1_000, not 1,000) and each value as print() shows it.
+    if (nSimEl) nSimEl.textContent = String(nSim).replace(/\B(?=(\d{3})+(?!\d))/g, '_');
+    varEl.textContent = String(data.result.var_abs);
     if (varNoteEl) varNoteEl.textContent = `# ${fmtGBP(data.result.var_abs)} (${confidencePct}% VaR)`;
-    cvarEl.textContent = data.result.cvar_abs.toFixed(1);
+    cvarEl.textContent = String(data.result.cvar_abs);
     if (cvarNoteEl) cvarNoteEl.textContent = `# ${fmtGBP(data.result.cvar_abs)} (CVaR/ES)`;
     if (runtimeEl) runtimeEl.textContent = data.runtime_ms;
     if (runtimeNoteEl) {
@@ -370,6 +372,27 @@ async function _billingApi(session, method, path) {
   return { ok: res.ok, status: res.status, data };
 }
 
+// <account-line>
+// Which account this session belongs to: GET /auth/me (issue #454), shown as "Signed in as <address>". The address is
+// put on the page as TEXT (the `_h` builder appends a string as a text node, never as HTML) and nowhere else: not in the
+// token, not in localStorage, not on another page. If the call fails, or the account has no address (an erased one),
+// nothing is shown and the rest of the dashboard works as before.
+async function _signedInAs(session) {
+  try {
+    const res = await fetch(`${API_BASE}/api/v1/auth/me`, {
+      headers: { 'Authorization': `Bearer ${session}` },
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data && typeof data.email === 'string' && data.email !== '' ? data.email : null;
+  } catch (e) { return null; }
+}
+
+function _accountLine(address) {
+  return _h('div', { class: 'dash-body dash-account' }, `Signed in as ${address}`);
+}
+// </account-line>
+
 // The plan block: Upgrade for a free or education account, Manage billing for a Pro one (Stripe's hosted portal:
 // card, invoices, cancel at the end of the paid period). Nothing for enterprise or internal accounts.
 function _planBlock(session, tier) {
@@ -482,7 +505,7 @@ function _fmtDate(iso) {
 
 async function renderKeyManager(card, session, tier, freshKey, notice) {
   card.className = 'dash-card wide';
-  const listed = await _keysApi(session, 'GET', '');
+  const [listed, address] = await Promise.all([_keysApi(session, 'GET', ''), _signedInAs(session)]);
   if (listed.status === 401) { _signInAgain(card, 'Your session has ended.'); return; }
   if (!listed.ok) {
     card.replaceChildren(
@@ -508,6 +531,7 @@ async function renderKeyManager(card, session, tier, freshKey, notice) {
   const rerender = (fresh) => renderKeyManager(card, session, tier, fresh);
   const parts = [
     _h('div', { class: 'dash-title' }, 'Your API keys'),
+    ...(address ? [_accountLine(address)] : []),
     _h('div', { class: 'dash-body' }, `${tier.charAt(0).toUpperCase() + tier.slice(1)} tier. A key lasts a year and works until you revoke it. `
       + 'Treat it like a password: set it as PYVAR_API_KEY, never commit it.'),
   ];
@@ -547,9 +571,10 @@ async function renderKeyManager(card, session, tier, freshKey, notice) {
       _h('td', {}, _fmtDate(k.last_used_at)), _h('td', {}, status), _h('td', {}, action));
   });
   if (rows.length) {
-    parts.push(_h('table', { class: 'key-table' },
+    // The wrapper is what scrolls sideways on a phone (dashboard.html: .key-table-wrap); the card itself never grows.
+    parts.push(_h('div', { class: 'key-table-wrap' }, _h('table', { class: 'key-table' },
       _h('thead', {}, _h('tr', {}, ...['Name', 'Key', 'Created', 'Expires', 'Last used', 'Status', ''].map((c) => _h('th', {}, c)))),
-      _h('tbody', {}, ...rows)));
+      _h('tbody', {}, ...rows))));
   }
 
   const nameInput = _h('input', { class: 'get-key-input', maxlength: '64', placeholder: 'name, e.g. laptop or CI', 'aria-label': 'Key name' });
@@ -988,6 +1013,7 @@ function openTryItPanel(fn, triggerEl) {
       <div class="tryit-desc"><p class="tryit-summary">${_catalogueInline(fn.summary)}</p>${_catalogueBlocksHtml(fn.description)}</div>
       ${_formulaBlockHtml(fn)}
       <div id="assistantSlot" class="assistant-slot" data-fn="${fn.name}"></div>
+      <div id="assistantTypedSlot" class="assistant-slot" data-fn="${fn.name}"></div>
       <div class="tryit-jwt-row">
         <input type="text" id="tryitJwt" class="tryit-jwt-input" placeholder="Paste your API key (JWT)…" value="${storedToken}"/>
         <a href="/#get-api-key" class="tryit-jwt-link">Get a free key →</a>
@@ -1000,7 +1026,8 @@ function openTryItPanel(fn, triggerEl) {
     </div>
   `;
   panel.classList.add('open');
-  // portal/assistant.js (loaded only when the assistant is enabled) fills #assistantSlot on this event.
+  // portal/assistant.js (loaded only when the assistant is enabled) fills #assistantSlot on this event, and
+  // portal/assistant-typed.js (loaded only when the typed route is on) fills #assistantTypedSlot.
   document.dispatchEvent(new CustomEvent('pyvar:tryit-open', { detail: { name: fn.name } }));
   document.getElementById('tryitClose').addEventListener('click', closeTryItPanel);
   document.getElementById('tryitForm').addEventListener('submit', e => _submitTryIt(e, fn));
@@ -1073,7 +1100,9 @@ function initNav() {
 // ── Portal assistant (portal/assistant.js, assistant/bank.py) ───────────────────────────────────────────
 // GET /public/config says whether the assistant is on and which answer-bank version to read
 // (api/routes/public_data.py). Only then is assistant.js added; otherwise nothing loads and the Try-it
-// panel is unchanged. Any failure here is silent, like the Google button above.
+// panel is unchanged. assistant-typed.js (the "Ask about this function" box, which sends what the visitor types)
+// is added only when the same answer also says assistant_typed_enabled. Any failure here is silent, like the
+// Google button above.
 async function initAssistant() {
   try {
     const res = await fetch(`${API_BASE}/public/config`);
@@ -1086,6 +1115,12 @@ async function initAssistant() {
     script.async = true;
     script.dataset.bankVersion = version;
     document.head.appendChild(script);
+    if (publicConfig.assistant_typed_enabled === true) {
+      const typed = document.createElement('script');
+      typed.src = `${API_BASE}/assistant-typed.js`;
+      typed.async = true;
+      document.head.appendChild(typed);
+    }
   } catch (e) {
     // Offline / pre-deploy: the page works without the assistant.
   }

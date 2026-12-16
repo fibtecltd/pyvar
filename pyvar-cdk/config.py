@@ -47,13 +47,62 @@ class PyvarConfig:
     # this is True, so staging's task definition is unchanged.
     assistant_enabled: bool = False
 
+    # Typed-question gateway, POST /api/v1/assistant/ask (docs/assistant-plan-implementation.md; CLAUDE.md 3.7): a
+    # visitor types a question and a model answers it. The app reads it as ASSISTANT_TYPED_ENABLED (config.py
+    # assistant_typed_enabled) and answers only when assistant_enabled is ALSO true. On in dev (the live run, passed
+    # 2026-11-28) and, since the owner's go of 2026-11-28, in prod to the allowlist only (below); off in staging.
+    # /public/config reports it to the portal, which then adds the typed box
+    # (portal/assistant-typed.js). Do not turn it on in another environment until the privacy and terms pages
+    # name the model provider (tests/test_assistant_privacy_terms.py fails if a CDK environment sets this to True
+    # without them), the secret pyvar/<env>/anthropic-api-key exists, the watchdog below is on, and the owner has
+    # decided the launch settings. api_stack.py sets the environment variable only when this is True.
+    assistant_typed_enabled: bool = False
+
+    # The typed assistant's watchdog (CLAUDE.md 3.8): background audits, pins and the degrade flag. It must be ON
+    # wherever assistant_typed_enabled is on outside a test (tests/test_cdk_assistant_infra.py pins that). The app
+    # reads it as ASSISTANT_WATCHDOG_ENABLED (config.py assistant_watchdog_enabled). On in dev and prod with the typed
+    # route, off in staging; api_stack.py sets the environment variable only when this is True.
+    assistant_watchdog_enabled: bool = False
+
+    # The typed assistant's allowlist (docs/assistant-runbook.md): while true, only signed-in accounts an operator has
+    # put in the Redis set pyvar:assistant:allow (scripts/assistant_allow.py) may ask a typed question; everyone else,
+    # anonymous visitors included, is refused before any quota or model call. The app reads it as
+    # ASSISTANT_ALLOWLIST_ENABLED (config.py assistant_allowlist_enabled). On in prod together with the typed flag for
+    # the first weeks (docs/assistant-runbook.md section 2, stage 2); the owner removes that line, in a PR of its own,
+    # to open the route to every signed-in account (stage 3). Off in dev and staging. api_stack.py sets the
+    # environment variable only when this is True.
+    assistant_allowlist_enabled: bool = False
+
+    # The typed assistant's quotas where the owner overrides the app's defaults (config.py assistant_quota_anon_per_hour,
+    # assistant_quota_enterprise_daily: 10 an hour per IP and 500 a day). None leaves the app's default; a number, 0
+    # included, is passed as ASSISTANT_QUOTA_ANON_PER_HOUR / ASSISTANT_QUOTA_ENTERPRISE_DAILY. A quota of 0 answers 429
+    # and calls no model (tests/test_assistant_allowlist.py): it keeps an audience out while the allowlist is off
+    # (docs/assistant-runbook.md section 2, stage 3: signed-in free and Pro accounts only, anonymous visitors and
+    # enterprise at stage 4). The enterprise quota also covers the service tier "internal" (api/tiers.py).
+    assistant_quota_anon_per_hour: int | None = None
+    assistant_quota_enterprise_daily: int | None = None
+
     # Education tier (docs/plan-education-tier.md, A2): a free, finite grant to a teacher or student, given by
     # hand with scripts/education_grant.py. The app reads it as EDUCATION_TIER_ENABLED (config.py
     # education_tier_enabled); while it is off every account has its free limits and the grant and extend
     # routes answer 503 (revoke, list and suspend-all always work). api_stack.py sets the environment variable
-    # only when this is True. On in "dev"; "prod" stays off until the portal's privacy and terms text has had
-    # a lawyer's read (the plan's section 5), then a one-line change turns it on.
+    # only when this is True. On in "dev" and, since 2026-11-25 (the owner's go), in "prod"; staging stays off.
     education_tier_enabled: bool = False
+
+    # Stripe Tax on the Pro Checkout (docs/plan-pro-tier-stripe.md section 10). The app reads it as
+    # STRIPE_AUTOMATIC_TAX_ENABLED (config.py stripe_automatic_tax_enabled); api_stack.py sets the variable only
+    # when this is True. Off by default and wherever the owner has not put the full head-office address into
+    # Stripe Tax for that environment's Stripe mode; on in "dev" (test mode) since 2026-11-24. Turning it on
+    # elsewhere is one line in that environment's override, and tests/test_cdk_stripe_tax_flag.py is changed
+    # in the same commit.
+    stripe_automatic_tax_enabled: bool = False
+
+    # Who may start a Pro checkout (docs/plan-pro-tier-stripe.md section 11, api/billing_gate.py). The app reads it as
+    # STRIPE_CHECKOUT_RESTRICTED (config.py stripe_checkout_restricted); api_stack.py sets the variable only when this
+    # is True. True in "prod" while Stripe is in test mode there: the webhook has no live/test check, so without the
+    # gate anyone could pay the public test card and become Pro. When Stripe goes live on prod, remove the prod line
+    # and change tests/test_cdk_stripe_checkout_gate.py in the same commit.
+    stripe_checkout_restricted: bool = False
 
     # SES EmailIdentity domain. Defaults to the bare domain (dev already
     # verified this one — see ses_stack.py). SES allows only one identity
@@ -248,9 +297,20 @@ class PyvarConfig:
                 # Portal assistant menus on in dev (see assistant_enabled above) and, since
                 # 2026-11-13, in prod.
                 assistant_enabled=True,
+                # The typed assistant, in dev only (the owner's launch decision of 2026-11-26, docs/assistant-runbook.md
+                # section 2): the live run in dev comes before anything in prod. It needs the secret
+                # pyvar/dev/anthropic-api-key (without it every question is 503 `assistant_unavailable` and the
+                # client-unavailable alarm fires) and the watchdog, which must be on wherever typed is. To turn
+                # both off again, remove these two lines and deploy.
+                assistant_typed_enabled=True,
+                assistant_watchdog_enabled=True,
                 # Education tier on in dev, to try a grant end to end (scripts/education_grant.py
-                # grant --env dev). Prod is off: see education_tier_enabled above.
+                # grant --env dev). Prod is on too: see the "prod" override.
                 education_tier_enabled=True,
+                # Stripe Tax, tax IDs and the saved address on the Pro Checkout (docs/plan-pro-tier-stripe.md
+                # section 10), in Stripe's test mode. Prod and staging stay off: prod needs live Stripe Tax
+                # set-up first. To switch it off again, remove this line.
+                stripe_automatic_tax_enabled=True,
                 # Option B: set worker_use_spot=False for guaranteed on-demand capacity
                 # Option C: override worker_instance_type e.g. "t3.xlarge" for different quota pool
                 # Domain cutover Stage C: pyvar.com/www.pyvar.com move to prod
@@ -282,33 +342,55 @@ class PyvarConfig:
             ),
             "prod": dict(
                 vpc_nat_gateways=2,  # 2 NAT GWs for full AZ independence
+                # Stripe is in TEST mode on prod until Fibtec goes live: only accounts an operator allows may start
+                # a checkout (api/billing_gate.py). Remove this line when Stripe goes live on prod.
+                stripe_checkout_restricted=True,
                 api_min_tasks=2,
                 api_max_tasks=20,
                 # Portal assistant menus (release 1: menus only). Decided by Filippo on
                 # 2026-11-13 (docs/assistant-phase0-results.md 9.35). No model is called and
                 # nothing is sent when a visitor clicks; the typed route stays off by its own
-                # flag (assistant_typed_enabled, false everywhere). To turn it off again, set
+                # flag (assistant_typed_enabled, below). To turn it off again, set
                 # this to False and deploy: the task definition then loses ASSISTANT_ENABLED.
                 assistant_enabled=True,
-                # education_tier_enabled is deliberately NOT set here: the default (False) holds until
-                # the privacy and terms text has had a lawyer's read. To open it, add
-                # `education_tier_enabled=True,` here and deploy; to close it again, remove the line (the
-                # task definition then loses EDUCATION_TIER_ENABLED) and run `scripts/education_grant.py
-                # suspend-all --env prod --yes-prod --yes-all` to end the grants already given.
-                # worker_min_capacity intentionally omitted -- base class
-                # default of 0 (scale-to-zero) applies. PR #227/#228 had
-                # temporarily set this to 1 as a launch-window mitigation for
-                # the Day -3 smoke test's 401.5s cold-start finding (SQS's
-                # ApproximateNumberOfMessagesVisible alarm sitting in
-                # INSUFFICIENT_DATA on an idle queue). Task #38's root-cause
-                # fix (compute_stack.py's ScaleFromZero policy now watches a
-                # custom pyvar/job-submitted-{env} metric published by
-                # api/routes/var.py at submission time, bypassing SQS's own
-                # CloudWatch pipeline entirely) was verified live against
-                # prod on 2026-08-15: scaled the ASG to 0, submitted a real
-                # job, instance InService at t+63s, job succeeded at t+145s
-                # end-to-end (vs. 401.5s before) -- reverted here now that the
-                # mitigation is no longer needed.
+                # The typed assistant in prod, to an allowlist of named accounts for about two weeks (the owner's launch
+                # decisions of 2026-11-26, E1 and E7, and his go of 2026-11-28 after the dev run passed; docs/assistant-
+                # runbook.md section 2, stage 2). The three flags go together: the route (it needs the secret
+                # pyvar/prod/anthropic-api-key, else every question is 503 `assistant_unavailable` and the
+                # client-unavailable alarm fires), the watchdog (it must be on wherever typed is) and the allowlist (so
+                # that nobody is let in until an operator adds an account with scripts/ops/assistant-allow.sh; the allowlist is gone since
+                # stage 3, see below). To
+                # close the route at once without a deploy: scripts/assistant_ctl.py kill on, or the allowlist's
+                # `clear`. To turn it off by deploy, remove these three lines.
+                assistant_typed_enabled=True,
+                assistant_watchdog_enabled=True,
+                # Stage 3 (docs/assistant-runbook.md section 2; the owner's go of 2026-12-02 to put it in #475): the
+                # allowlist line of stage 2 is gone, so every signed-in free and Pro account may ask (each within its
+                # daily quota); anonymous visitors and enterprise stay out with a quota of 0 until stage 4 (enterprise
+                # answers are not audited yet). To close the route at once without a deploy: scripts/assistant_ctl.py
+                # kill on. To go back to an allowlist, restore `assistant_allowlist_enabled=True` and drop the two quotas.
+                assistant_quota_anon_per_hour=0,
+                assistant_quota_enterprise_daily=0,
+                # Education tier on in prod (the owner's go, 2026-11-25): grants are made by hand with
+                # scripts/education_grant.py (docs/plan-education-tier.md). To close it again, remove this
+                # line and deploy (the task definition then loses EDUCATION_TIER_ENABLED), then run
+                # `scripts/education_grant.py suspend-all --env prod --yes-prod --yes-all` to end the grants
+                # already given.
+                education_tier_enabled=True,
+                # One worker always on (the owner's decision, 2026-12-06), so that a job
+                # after an idle spell does not wait for a Spot instance to start. History:
+                # PR #227/#228 set this to 1 as a launch-window mitigation for the Day -3
+                # smoke test's 401.5s cold start, and it was reverted on 2026-08-15 once
+                # compute_stack.py's ScaleFromZero policy (a custom pyvar/job-submitted-{env}
+                # metric published by api/routes/var.py) brought a job from submission to
+                # success in 145s with the ASG at 0. 145s is still what the first user after
+                # an idle spell waits (measured p50 171s on 2026-12-05, docs/stress/README.md),
+                # which is the reason for the floor now, not an SQS metrics gap. Cost: one
+                # c5.xlarge (Spot, capped at worker_spot_max_price) all day, about US$65 to 75
+                # a month. Rollback: remove this line and deploy; the ScaleFromZero policy is
+                # still in place and takes over from 0 as before. Pinned by
+                # tests/test_cdk_worker_floor.py.
+                worker_min_capacity=1,
                 worker_max_capacity=20,
                 # 2026-11-16: 1.0 -> 0.5. Over 14 days both prod instances averaged 1.01 and 1.02 ACU, so the
                 # floor is what is billed (about $51 a month per instance at 0.5). Dev has run at 0.5

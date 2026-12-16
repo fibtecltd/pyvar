@@ -9,7 +9,13 @@ Reasoning:
   * a kill switch, the key `pyvar:assistant:kill`. Any value turns the route off at once on every task, with
     no deploy: `redis-cli SET pyvar:assistant:kill 1`; `DEL` turns it back on. (The deploy-time flag
     `assistant_typed_enabled` is the other half of the switch; this one is for an incident.)
-- Both are read in ONE round trip (MGET) before every question.
+- Both are read before every question, by one GET each issued together, NOT by one MGET: the cache is ElastiCache
+  Serverless (cluster mode), where a command over keys in different hash slots is refused with CROSSSLOT, and these
+  two keys are in slots 11155 and 729 (the first live dev run answered 503 on every request because of it; see
+  api/assistant/single_key.py). Every command in this module names ONE key.
+- A third key, the set `pyvar:assistant:allow` of account ids, is read only while `assistant_allowlist_enabled` is on
+  (api/assistant/deps.py::require_allowed, managed with scripts/assistant_allow.py). It fails closed like the other
+  two: if it cannot be read, nobody is let in.
 - Unlike the rate limiter, reading this FAILS CLOSED. The limiter fails open because it is an anti-abuse
   measure and a cache blip must not lock everyone out of the compute API. This is the cost control for a
   paid external API: if the spend cannot be read, the route cannot know whether the cap has been reached, so
@@ -32,11 +38,13 @@ from typing import Any
 import structlog
 
 from api.assistant.metrics import SPEND_NOT_RECORDED
+from api.assistant.single_key import get_each
 from storage.redis_client import redis_url
 
 logger = structlog.get_logger()
 
 KILL_KEY = "pyvar:assistant:kill"
+ALLOW_KEY = "pyvar:assistant:allow"
 SPEND_PREFIX = "pyvar:assistant:spend:"
 MICRO = 1_000_000
 SPEND_TTL_SECONDS = 3 * 86_400
@@ -74,10 +82,10 @@ def seconds_until_utc_midnight(now: dt.datetime) -> int:
 def _build_client() -> Any:
     """The async Redis client, tuned like api/routes/caching.py's (see the module docstring)."""
     import redis.asyncio as aioredis
+    from redis.asyncio.retry import Retry
     from redis.backoff import ExponentialBackoff
     from redis.exceptions import ConnectionError as RedisConnectionError
     from redis.exceptions import TimeoutError as RedisTimeoutError
-    from redis.retry import Retry
 
     return aioredis.from_url(
         redis_url(),
@@ -105,18 +113,29 @@ class AssistantStore:
         return self._redis()
 
     async def gate(self, now: dt.datetime | None = None) -> Gate:
-        """The kill switch and today's spend, in one round trip.
+        """The kill switch and today's spend: one GET per key, issued together (see api/assistant/single_key.py).
 
         Raises:
             StoreUnavailable: the keys could not be read (fail closed, see the module docstring).
         """
         now = now or dt.datetime.now(dt.timezone.utc)
         try:
-            killed, spent = await self._redis().mget([KILL_KEY, spend_key(now)])
+            killed, spent = await get_each(self._redis(), [KILL_KEY, spend_key(now)])
             return Gate(killed is not None, int(spent or 0) / MICRO)
         except (
             Exception
         ) as exc:  # noqa: BLE001 — any storage or parsing failure means "cannot tell"
+            raise StoreUnavailable(type(exc).__name__) from exc
+
+    async def is_allowed(self, user_id: str) -> bool:
+        """True when `user_id` (users.external_id, the `sub` of the session token) is in the allowlist set.
+
+        Raises:
+            StoreUnavailable: the set could not be read (fail closed, see the module docstring).
+        """
+        try:
+            return bool(await self._redis().sismember(ALLOW_KEY, user_id))
+        except Exception as exc:  # noqa: BLE001 - any storage failure means "cannot tell"
             raise StoreUnavailable(type(exc).__name__) from exc
 
     async def add_spend(self, usd: float, now: dt.datetime | None = None) -> None:

@@ -1,0 +1,22 @@
+@startuml
+skinparam componentStyle rectangle
+skinparam defaultFontSize 12
+title VaR job path: API process, worker and stores
+
+component "api/routes/var.py" as VAR
+component "storage/reconcile.py" as REC
+queue "Celery broker\n(SQS FIFO or Redis)" as BROKER
+component "tasks/var_task.py\ncompute_var_task" as TASK
+component "engine/montecarlo.py" as MC
+database "Redis" as REDIS
+database "PostgreSQL" as PG
+cloud "S3" as S3
+
+VAR --> BROKER : apply_async
+BROKER --> TASK
+TASK --> MC
+TASK --> S3 : large results
+TASK --> REDIS : result, pub/sub
+TASK --> PG : var_jobs update
+REC --> PG : close stale pending
+@enduml

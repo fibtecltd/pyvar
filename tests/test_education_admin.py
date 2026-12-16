@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import re
 import time
+from collections.abc import Iterator, Mapping
 from datetime import datetime, timedelta, timezone
 from typing import Any
 from unittest.mock import patch
@@ -53,6 +54,8 @@ TIDY = "/api/v1/internal/admin/education/tidy"
 ERASE = "/api/v1/internal/admin/accounts/erase"
 EXPORT = "/api/v1/internal/admin/accounts/export"
 CLEANUP = "/api/v1/internal/admin/audit/cleanup"
+CHECKOUT_ALLOW = "/api/v1/internal/admin/billing/checkout-allow"
+ASSISTANT_ALLOW = "/api/v1/internal/admin/assistant/allow"
 
 
 def admin_token(**overrides: Any) -> str:
@@ -72,7 +75,29 @@ def bearer(token: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"}
 
 
-ADMIN = bearer(admin_token())
+class _FreshAdminHeaders(Mapping[str, str]):
+    """Request headers with an admin token minted at the moment they are read.
+
+    This used to be `bearer(admin_token())` built once when the file is imported. An admin token lives 600 s, and
+    pytest imports every test file before it runs any, so on a slow run (Python 3.12 in CI takes about 17 minutes)
+    the tests that came after the 10-minute mark were refused with a 401. Four other test files import ADMIN
+    too (account export, admin tidy and erase, audit clean-up, the billing allow list); all of them now get a
+    token that is valid when the request is made.
+    """
+
+    def __getitem__(self, key: str) -> str:
+        if key != "Authorization":
+            raise KeyError(key)
+        return bearer(admin_token())["Authorization"]
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(("Authorization",))
+
+    def __len__(self) -> int:
+        return 1
+
+
+ADMIN = _FreshAdminHeaders()
 
 
 @pytest_asyncio.fixture
@@ -222,6 +247,8 @@ async def test_every_other_credential_is_refused_on_every_admin_route(
         ("POST", ERASE, {"email": "a@uni.ac.uk"}),
         ("POST", EXPORT, {"email": "a@uni.ac.uk", "section": "account"}),
         ("POST", CLEANUP, {}),
+        ("POST", CHECKOUT_ALLOW, {"action": "list"}),
+        ("POST", ASSISTANT_ALLOW, {"action": "list"}),
     ):
         response = await client.request(method, path, json=payload, headers=bearer(token))
         assert response.status_code == 401, (kind, path, response.text)
@@ -247,6 +274,7 @@ def test_the_decoder_names_the_operator_and_nothing_else() -> None:
     "path,method",
     [
         ("/api/v1/auth/api-keys", "GET"),  # require_session
+        ("/api/v1/auth/me", "GET"),  # require_session; the one that returns the account's address
         ("/api/v1/market-risk/kupiec_pof_test", "POST"),  # a compute route
         ("/api/v1/internal/token-report", "GET"),  # the internal tier's own routes
         ("/api/v1/var/stream-token/abc", "POST"),
@@ -691,14 +719,20 @@ async def test_suspend_all_drops_every_cached_key(client, db, redis, enabled) ->
 
 
 def test_the_three_session_mints_read_the_tier_through_effective_tier() -> None:
-    """The places that sign a session token read the tier through effective_tier (CLAUDE.md 3.5)."""
+    """The places that sign a session token read the tier through effective_tier (CLAUDE.md 3.5).
+
+    Each of the three mints is checked by name, and the count is those three plus GET /auth/me: it signs nothing, it only
+    shows the tier, but it must apply the same rule or a lapsed education grant would still read "education" on the
+    dashboard. A new call site has to be added here on purpose."""
     import inspect
     import re
 
     from api.routes import auth, billing
 
+    for mint in (auth.verify, auth.google_sign_in, billing.checkout_complete, auth.whoami):
+        assert "effective_tier(" in inspect.getsource(mint), mint.__name__
     sources = [inspect.getsource(auth), inspect.getsource(billing)]
-    assert sum(src.count("effective_tier(") for src in sources) == 3
+    assert sum(src.count("effective_tier(") for src in sources) == 4
     for src in sources:
         assert not re.search(r"^\s+tier = (user|row)\.tier\s*$", src, re.M)
 

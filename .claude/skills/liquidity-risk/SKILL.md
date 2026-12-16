@@ -6,7 +6,7 @@ description: >
   funding concentration and liquidity VaR. Use when the user wants liquidity ratios or stress
   results computed rather than only explained. Needs a free pyvar API key; the skill explains
   how to get one.
-version: "1.2.1"
+version: "1.2.2"
 author: "Fibtec Limited — pyvar.com"
 tags: [liquidity-risk, LCR, NSFR, HQLA, cash-flow, ILAAP, survival-horizon, funding-risk, intraday, stress-test]
 ---
@@ -48,7 +48,7 @@ shell history, other tools' settings), and don't ask them to paste it into the c
    with the inputs you used (and units: rates and returns are decimals, so 0.02 means 2%).
 
 Errors: `401` bad or expired key; `422` a parameter is wrong (the `detail` field names it: fix it
-and retry, never resend the same body); `429` the daily quota is used up (free tier: 10 calls per
+and retry, never resend the same body); `429` the daily quota is used up (free tier: 20 calls per
 day across all pyvar functions; the `Retry-After` header is in seconds): tell the user instead of
 retrying in a loop.
 

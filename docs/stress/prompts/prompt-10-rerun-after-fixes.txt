@@ -1,0 +1,18 @@
+TASK: pyvar stress test, session 10 of 11: re-run the sessions that failed after the owner's fixes, compare before and after, and say whether each failed target is now met. On prod. Money: stop at US$8.
+READ FIRST docs/stress/protocol.txt from origin/master and follow it (rules, results PR, approvals, GEN, SHADOW, common stop, final line). INPUTS: RUN_ID = the NEW id of this re-run (it gets its own results pull request and its own 100 queued jobs), APPROVED=<codes>; OLD_RUN_ID = the first run, whose files are in $HOME/stress/<OLD_RUN_ID>; FIXES=<one line per fix: what changed and the master commit that carries it>; FIX_COMMIT=<short commit deployed to prod>; RERUN=<list from 2, 3, 4, 5, 6, 7a, 7b>.
+AUTHORISED
+- Read-only: ecs describe-task-definition and ecr describe-images for the image tag of pyvar-prod-api; cloudwatch; logs; alarms.
+- Copy from the old $WORK into the new one the files the sessions in RERUN need (env.json, prestate-prod.json, preflight.ok, smoke.ok, capacity.json, baseline-prod.json, accuracy-prod.json, drills-service.json); the files they write get the suffix -r2, so the first results stay.
+- Then exactly the commands, one-offs and approval codes that each session in RERUN authorises, read from docs/stress/prompts/ on origin/master (never a copy), in the order 4, 5, 2, 3, 6, 7a, 7b, at the same levels, with this RUN_ID. A session not in RERUN is not run. A code that is not in APPROVED means NOT RUN for that session, as in the protocol.
+NOT AUTHORISED: anything a session in RERUN does not authorise; a deploy or config change; a session whose old result is FAIL in a way the fixes do not address (say so instead); session 0b (it is not re-run here).
+STOP RULES: common, and each session's own stop rules. If the prod image tag is not FIX_COMMIT: STOP before any load and say so.
+PROCEDURE
+1 Compare the image tag of pyvar-prod-api with FIX_COMMIT. Run one-off (b) of session 0 again (the validation suite) on that image: any failure ends the run.
+2 For each session in RERUN, in that order, run it as written, with the file names suffixed -r2.
+3 For every check that was FAIL, ACCEPT-OR-FIX or NOT SEEN the first time (OLD_RUN_ID's results file and files in its $WORK), print: check, before (number), after (number), target, verdict PASS or FAIL or STILL-NOT-SEEN.
+4 For every check that was PASS and is now worse by more than 20%: print it as a REGRESSION with both numbers.
+5 Accuracy: any difference beyond tolerance, any lost or duplicated job, any quota off by one is a FAIL for the programme: state it first in the report.
+6 Spend: estimated dollars per session against its own cap; the total of this session.
+7 Restore: every switch, ASG state and trial or assistant state equals prestate-prod.json; generator, shadow and one-off tasks stopped; queue and DLQ 0; Launch not suspended.
+Write $WORK/rerun.json.
+REPORT: first the inputs of the verdict (accuracy FAIL yes or no; any /health failure; any unrecovered drill; any alarm path not reaching a person; any NOT RUN for want of a code); then the before and after table; regressions; what is still open; dollars; jobs sent (shadow ones count toward the 100 per RUN_ID) and rows left in prod. No ids or addresses. Append it to docs/stress/results/<RUN_ID>.md as the protocol says. ONE final line: "Stress session 10 re-run: DONE" | "STOPPED: <reason>" | "INCOMPLETE: <reason>".

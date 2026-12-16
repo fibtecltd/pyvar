@@ -907,10 +907,40 @@ def _run_child(path: str, body: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def sample_payloads(payloads: dict[str, dict[str, Any]], count: int) -> dict[str, dict[str, Any]]:
+    """`count` routes spread evenly over the sorted route list (so over every domain); all of them when 0 or too few.
+
+    The first-call pass starts one process per route: at 0.5 vCPU, 3 at a time, the 385 routes had not finished after
+    107 minutes (run st-20261209b), so a stress run takes a sample.
+    """
+    routes = sorted(payloads)
+    if count <= 0 or count >= len(routes):
+        return dict(payloads)
+    return {
+        routes[int(i * len(routes) / count)]: payloads[routes[int(i * len(routes) / count)]]
+        for i in range(count)
+    }
+
+
 def measure_cold(payloads: dict[str, dict[str, Any]], workers: int) -> dict[str, dict[str, Any]]:
-    """First-call measurement of every route, each in its own subprocess, `workers` at a time."""
+    """First-call measurement of every route, each in its own subprocess, `workers` at a time.
+
+    One progress line per finished route goes to stderr, so a run that is stopped early still shows how far it got.
+    """
+    total = len(payloads)
     with ThreadPoolExecutor(max_workers=workers) as pool:
         futures = {path: pool.submit(_run_child, path, body) for path, body in payloads.items()}
+        done = 0
+        for path, future in futures.items():
+            result = future.result()
+            done += 1
+            cold = result.get("cold_ms")
+            shown = f"{cold:.0f} ms" if isinstance(cold, (int, float)) else "no result"
+            print(
+                f"first call {done}/{total}: {path.rsplit('/', 1)[-1]} {shown}",
+                file=sys.stderr,
+                flush=True,
+            )
         return {path: future.result() for path, future in futures.items()}
 
 
@@ -1041,6 +1071,12 @@ def main() -> int:
     parser.add_argument(
         "--workers", type=int, default=3, help="parallel fresh-process first-call runs (default 3)"
     )
+    parser.add_argument(
+        "--sample",
+        type=int,
+        default=0,
+        help="run the first-call pass on this many routes spread over the domains (default 0: all)",
+    )
     parser.add_argument("--json", type=Path, help="also write the rows to this file")
     parser.add_argument(
         "--harvest", action="store_true", help="rewrite the recorded payloads from the API tests"
@@ -1063,7 +1099,9 @@ def main() -> int:
         return 2
     print(f"{len(payloads)} functions; warm pass ({args.calls} calls each) ...", file=sys.stderr)
     warm = asyncio.run(measure_warm(payloads, args.calls))
-    ok_payloads = {p: payloads[p] for p, w in warm.items() if w["status"] == 200}
+    ok_payloads = sample_payloads(
+        {p: payloads[p] for p, w in warm.items() if w["status"] == 200}, args.sample
+    )
     print(
         f"first-call pass in {len(ok_payloads)} fresh processes ({args.workers} at a time) ...",
         file=sys.stderr,

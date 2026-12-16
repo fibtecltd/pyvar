@@ -1,0 +1,16 @@
+TASK: pyvar stress test, session 8 of 11: does a real alarm reach a person? Three alarms of prod are set to ALARM by hand, one per topic. This makes alarms notify people: it needs ALARM-TEST; without it: NOT RUN. Money: stop at US$1.
+READ FIRST docs/stress/protocol.txt from origin/master and follow it (rules, results PR, approvals, GEN, common stop, final line). INPUTS: RUN_ID, APPROVED=<codes>; ANNOUNCED=<yes|no> (the alarm mailbox readers were told the window; no: NOT RUN). You cannot read mail: you record UTC times for the owner. Needs $WORK/env.json and $WORK/preflight.ok (the confirmed subscriptions of session 0). No load is generated.
+AUTHORISED (ALARM-TEST, ANNOUNCED=yes)
+- ALARM PATH on exactly three alarms, one at a time, 6 minutes apart: (1) pyvar-prod-api-5xx (topic pyvar-prod-alerts); (2) pyvar-prod-dlq-depth (topic pyvar-prod-ops-alerts); (3) in us-east-1 pyvar-prod-trial-waf-blocks (topic pyvar-prod-edge-alerts). For each: aws cloudwatch set-alarm-state --alarm-name <it> --state-value ALARM --state-reason "stress alarm path <RUN_ID>"; after 2 minutes the same with --state-value OK. Record the UTC time of each call.
+- Evidence, read-only: cloudwatch describe-alarm-history and describe-alarms, AWS/SNS NumberOfNotificationsDelivered and NumberOfNotificationsFailed of each topic (us-east-1 for the edge topic), sns list-subscriptions-by-topic (read only the Status, never an endpoint), logs.
+NOT AUTHORISED: any other alarm or topic action; sns publish; a message in any queue (no real DLQ message in prod: the metric path is NOT SEEN); an aggregate or any WAF test; load of any kind; deletions; subscribing or confirming anything.
+STOP RULES: common, except that this session's own three alarms are expected for the minutes between their ALARM and OK; any other pyvar-prod-* alarm in ALARM; a call that is denied (name it, do not work around it); an alarm that does not return to OK within 10 minutes of the OK call (report it; the owner clears it).
+CHECKS (PASS / FAIL / NOT SEEN; [GATE] = a FAIL stops the run)
+1 [GATE] Per topic: UTC time set to ALARM, the time the history shows ALARM, SNS NumberOfNotificationsDelivered up by at least 1 and NumberOfNotificationsFailed 0 (read each over the 10 minutes after the call).
+2 [GATE] Confirmed subscriptions per topic equal session 0's counts (at least 1 each).
+3 Both certificate alarms exist and are OK: pyvar-prod-alb-certificate-expiry (eu-west-1) and pyvar-prod-cloudfront-certificate-expiry (us-east-1).
+4 All pyvar-prod-* alarms OK within 20 minutes after the last OK call; list any that changed state, with times.
+5 A table of UTC times (set ALARM, shown ALARM, set OK) with an empty column "mail arrived" for the owner to fill in: the owner confirms the minutes from ALARM to a human reading it (target 10).
+6 The real metric path (a message in the DLQ) and the cache-store, assistant and trial alarms' own triggers: NOT SEEN.
+Write $WORK/alarms.json.
+REPORT: the checks table and the time table; the state of the three alarms at the end; jobs sent: 0. No ids or addresses. Append it to docs/stress/results/<RUN_ID>.md as the protocol says. ONE final line: "Stress session 8 alarms and prod window: DONE" | "STOPPED: <reason>" | "INCOMPLETE: <reason>".

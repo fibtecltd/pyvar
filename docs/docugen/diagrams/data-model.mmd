@@ -1,0 +1,47 @@
+erDiagram
+    users ||--o{ api_keys : "api_keys.user_id FK"
+    users ||..o{ var_jobs : "user_id holds external_id, no FK"
+    users ||..o{ billing_events : "user_id holds external_id, no FK"
+    users {
+        uuid id PK
+        string external_id
+        string tier
+        datetime tier_expires_at
+        string email
+        boolean email_verified
+        string stripe_customer_id
+    }
+    api_keys {
+        uuid id PK
+        uuid user_id FK
+        string prefix
+        string key_hash
+        datetime expires_at
+        datetime revoked_at
+    }
+    var_jobs {
+        uuid id PK
+        string task_id
+        string user_id
+        string status
+        int n_simulations
+        float var_pct
+        float cvar_pct
+        string result_s3_key
+    }
+    billing_events {
+        uuid id PK
+        string user_id
+        string event_type
+        string old_tier
+        string new_tier
+        string stripe_event_id
+    }
+    api_usage {
+        bigint id PK
+        string domain
+        string function_name
+        string tier
+        int status
+        string client
+    }

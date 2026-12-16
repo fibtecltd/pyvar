@@ -90,12 +90,14 @@ from __future__ import annotations
 
 import logging
 import time
+from collections.abc import Callable
+from typing import Any
 
 import limits
 from fastapi import Depends, HTTPException, Request, status
 from redis.backoff import ExponentialBackoff
 from redis.exceptions import ConnectionError as RedisConnectionError
-from redis.exceptions import TimeoutError as RedisTimeoutError
+from redis.exceptions import RedisError
 from redis.retry import Retry
 from slowapi import Limiter
 from slowapi.util import get_remote_address
@@ -109,6 +111,88 @@ from storage.redis_client import redis_url
 cfg = get_settings()
 logger = logging.getLogger(__name__)
 
+
+class GuardedStrategy:
+    """A limits strategy that stops asking a cache that is not answering.
+
+    Run st-20261210a, drill D4: with a cache that hung instead of refusing, each limiter call (they are sync, inside
+    async handlers) blocked the worker's event loop until the kernel gave up, 45 s: /health took 45.2 s and cheap
+    calls timed out. The sockets now time out (`rate_limit_redis_timeout_seconds`); this wrapper adds the second half:
+    after one failure the next calls, for `open_seconds`, raise at once without touching the network, then one call
+    asks again. Callers already treat any exception as "fail open", so a dead cache costs a worker one timeout per
+    period instead of one per call, and a request that needs no cache is never queued behind one that does.
+    """
+
+    def __init__(
+        self,
+        strategy: Any,
+        open_seconds: float,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
+        self._strategy = strategy
+        self._open_seconds = open_seconds
+        self._clock = clock
+        self._open_until = 0.0
+
+    def _call(self, name: str, *args: Any, **kwargs: Any) -> Any:
+        if self._clock() < self._open_until:
+            raise RedisConnectionError(
+                "the rate-limit cache was not answering: not asked again yet"
+            )
+        try:
+            result = getattr(self._strategy, name)(*args, **kwargs)
+        except (RedisError, OSError) as exc:
+            if self._open_until == 0.0 or self._clock() >= self._open_until:
+                logger.warning(
+                    "rate_limit_store_circuit_open",
+                    extra={"error": type(exc).__name__, "seconds": self._open_seconds},
+                )
+            self._open_until = self._clock() + self._open_seconds
+            raise
+        self._open_until = 0.0
+        return result
+
+    def hit(self, *args: Any, **kwargs: Any) -> Any:
+        return self._call("hit", *args, **kwargs)
+
+    def test(self, *args: Any, **kwargs: Any) -> Any:
+        return self._call("test", *args, **kwargs)
+
+    def get_window_stats(self, *args: Any, **kwargs: Any) -> Any:
+        return self._call("get_window_stats", *args, **kwargs)
+
+    def clear(self, *args: Any, **kwargs: Any) -> Any:
+        return self._call("clear", *args, **kwargs)
+
+
+def build_limiter(storage_uri: str, timeout_seconds: float, breaker_open_seconds: float) -> Limiter:
+    """The module's Limiter: sockets that time out, retries only for a dropped connection, and the breaker above."""
+    built = Limiter(
+        key_func=get_remote_address,
+        storage_uri=storage_uri,
+        key_prefix="pyvar-ratelimit",
+        storage_options={
+            "socket_keepalive": True,
+            "socket_timeout": timeout_seconds,
+            "socket_connect_timeout": timeout_seconds,
+            "health_check_interval": 30,
+            # a retry helps a connection the proxy dropped; a timeout means the cache is not answering: no retry
+            # (redis-py retries timeouts too unless told which errors to retry: without this a hung cache cost
+            # 3 attempts of 3 commands each, 9.5 s for the first call)
+            "retry": Retry(
+                ExponentialBackoff(cap=0.2, base=0.02),
+                retries=2,
+                supported_errors=(RedisConnectionError,),
+            ),
+            "retry_on_error": [RedisConnectionError],
+        },
+    )
+    built._limiter = GuardedStrategy(
+        built._limiter, breaker_open_seconds
+    )  # slowapi's `limiter` returns it
+    return built
+
+
 # One shared Limiter for both authenticated and unauthenticated checks — its
 # key_func is only used if slowapi's own decorator API is ever reached for,
 # which this module deliberately doesn't do (see module docstring); every
@@ -117,16 +201,8 @@ logger = logging.getLogger(__name__)
 # calls internally) builds a lazy connection pool — no socket I/O happens
 # until the first .hit()/.get_window_stats() call, same as
 # storage/session.py's lazy async engine.
-_limiter = Limiter(
-    key_func=get_remote_address,
-    storage_uri=redis_url(),
-    key_prefix="pyvar-ratelimit",
-    storage_options={
-        "socket_keepalive": True,
-        "health_check_interval": 30,
-        "retry": Retry(ExponentialBackoff(cap=0.2, base=0.02), retries=2),
-        "retry_on_error": [RedisConnectionError, RedisTimeoutError],
-    },
+_limiter = build_limiter(
+    redis_url(), cfg.rate_limit_redis_timeout_seconds, cfg.rate_limit_breaker_open_seconds
 )
 
 

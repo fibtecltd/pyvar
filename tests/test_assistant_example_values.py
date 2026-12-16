@@ -126,6 +126,54 @@ def test_a_plain_or_hedged_support_claim_is_still_caught(sentence: str) -> None:
     assert unsupported_claims(sentence, ["tick"]) == ["tick"]
 
 
+# ── what the harness check now reads as a negation (results 9.42; the guard's own rules, 9.41) ─────────────────────
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        # run 6, D:gen:25: the contrast governs the term, so the sentence denies it
+        "ALM Stress Test takes a single snapshot of inputs rather than a live feed.",
+        # the paid slice of 2026-11-29, S:it:a07: a correct denial that mentions the term only after "rather than"
+        "Those totals also work from totals rather than intraday data as far as their names show.",
+        "Unlike a live feed, it takes one snapshot.",
+        "It shows nothing specific about intraday data.",
+        "Nothing specific in the entry covers intraday returns.",
+    ],
+)
+def test_a_contrast_that_governs_the_term_and_nothing_specific_about_it_are_negations(
+    sentence: str,
+) -> None:
+    for term in ("live feed", "intraday"):
+        assert unsupported_claims(sentence, [term]) == []
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "Yes, an intraday return series can be supplied as `returns`, as fractions rather than percentages.",
+        "It takes intraday returns rather than weekly ones.",
+        "Nothing stops you passing intraday returns.",
+    ],
+)
+def test_a_term_that_no_contrast_governs_is_still_a_claim(sentence: str) -> None:
+    assert unsupported_claims(sentence, ["intraday"]) == ["intraday"]
+
+
+def test_the_harness_stays_stricter_than_the_guard_on_a_claim_worded_as_an_instruction() -> None:
+    # The guard leaves "You would need to ..." alone (it is advice as often as a claim); the harness check is the one
+    # that catches "You should set periods_per_year to the number of intraday bars" (results 9.39, the known gap), so a
+    # visitor obligation is NOT a negation here. S:it:a13 of the 2026-11-29 slice is the cost: a correct denial that
+    # ends in advice is flagged by this check and passes the guard.
+    assert unsupported_claims(
+        "You should set `periods_per_year` to the number of intraday bars per year.", ["intraday"]
+    ) == ["intraday"]
+    assert unsupported_claims(
+        "Nothing in its inputs covers tick records. You would need to convert ticks into returns first.",
+        ["tick"],
+    ) == ["tick"]
+
+
 def test_the_wrapper_recomputes_the_check_and_its_flag() -> None:
     expect = {"absent_terms": ["tick"], "function": "f", "like": "D"}
     helpful = "pyvar doesn't offer tick-level support. If you have tick data, aggregate it yourself first."

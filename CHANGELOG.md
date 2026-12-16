@@ -9,6 +9,311 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **A recovery script for a stress run that did not finish (`feat(stress)`)** — `scripts/stress/recover.py`, with the runbook `docs/stress/recovery.md`. Session 11 is the agent's own clean-up and needs the agent to be alive. The script reads the `stress-` tasks, the workers' group (is Launch suspended, is a worker in service), the two queues, the API service, the alarms in both regions and the database, and prints one line each; it prints the commands for the simulator accounts it cannot erase itself. It changes nothing unless `--apply`, and then only two things: it stops a running task whose startedBy begins `stress-`, and it resumes Launch (the queue drill suspends it and resumes it in a block that does not run if the agent is gone). It never purges, changes a count or a setting, sets an alarm, or prints an ARN, an account id or an AWS error message. `tests/test_stress_recover.py` (23) runs it against a fake AWS; it has not been run against AWS.
+
+- **The PECR and ICO re-read before the education invitations is a diff (`docs(education)`)** — `scripts/check_invitation_sources.py` fetches the seven pages the legitimate interests assessment relies on (PECR regulations 22 and 23, five ICO pages and the ICO's plans page) and prints a diff against the text saved on 2026-12-06 (`docs/education-invitation-sources/`, published under the Open Government Licence v3.0; the digest is `docs/education-invitation-reread-digest.md`). The assessment is signed, approved with changes (universities only in batch 1, role addresses only, review after batch 1). `tests/test_check_invitation_sources.py`.
+
+- **The pre-invitation stress test: scripts, prompts and a protocol (`feat(stress)`)** — `scripts/stress/stress_load.py` is an
+  open-loop load and protocol generator for an ECS one-off of the API image: it signs its own tokens in the task from the task's
+  `JWT_SECRET` (the agent never sees it), writes one JSON line per request with no URL, body or address, aborts itself on errors
+  or a failing `/health`, and refuses any target that is not a pyvar.com host; against the public host it caps the rate at 0.3 rps
+  per task (hard limit 1.8) and the queued jobs at 12 per run (hard limit 30), and refuses the education and enterprise tiers on
+  its load profiles. `golden.py` holds the accuracy passes (the API against the engine in process, serial against concurrent,
+  homogeneity, the Basel traffic light at 4, 5, 9 and 10 breaches, LCR at exactly 100%); `db_probe.py` reads the database in one
+  READ ONLY transaction; `analyse.py` turns the lines into percentiles and a PASS/FAIL table. `docs/stress/` holds the plan, the
+  prompts for the AWS agent (each under 5,000 bytes), the protocol they share (read from master only; the agent opens a results
+  pull request at the start of a run), a driver prompt and the results. The scripts ship in the image, which is why this change
+  goes through the pipeline. **Prod only**, by the owner's decisions of 2026-12-05 and 2026-12-06 (dev is not touched, not even
+  for the script smoke, which now runs in prod as session 0b); a step that is hard to undo needs an `APPROVED` code. The run is
+  autonomous (`docs/stress/trigger.txt`): the new `keypath` profile registers its own SES-simulator account, confirms it from
+  its own row (one parameterised READ ONLY select), mints an API key, uses it, revokes it and times the 401, all in one process,
+  so no account id, key or token is ever an input or an output; session 11 erases the account. `count_scan.py` and `count_cost.py` are the D9 evidence
+  (`docs/stress/d9-uncapped-counts.md`): 34 counts in 32 request models have no upper bound, and the measured cost of one call as a count grows. Not covered: the P&L-attribution zone edges and the six IRRBB shocks. `tests/test_stress_scripts.py`,
+  `tests/test_stress_prompts.py`.
+
+### Changed
+
+- **The no-sign-up trial lane allows twice as much (`feat(api)`)** — the owner's decision of 2026-12-16, to ease a first use. A ticket now allows 10 calls a day and 30 in all (was 5 and 15); the global compute budget is 200 units, 200 an hour and 5,000 a day (was 100, 100, 2,500), the issuance budget 40 tickets, 20 an hour and 520 a day (was 20, 10, 260), and the per-address counter (still off) 4 tickets a day per IPv4 or /64 and 8 per /48 (was 2 and 4). The abuse bounds are unchanged: proof of work, a network's 25% share of an hour (now 5 tickets, was 2), the 1 s deadline, the input caps, the breaker and every edge rule and alarm. An issuance refusal now says `Retry-After: 180` (was 360). The lane stays off until the Redis switch is set. `tests/test_trial_limits.py` pins the set and the relations between its numbers; the plugin README and the tutorial pages state the same numbers (the pages read them from config); `docs/plan-trial-lane-throttle.md` has the table and the cost bound. Not covered: nothing was run against AWS, so the new numbers are tested only against the in-process Redis double.
+
+- **CloudWatch alarms can publish to the alerts topic again (`fix(infra)`)** — stress run st-20261212, session 8: `pyvar-prod-api-5xx` read "CloudWatch Alarms is not authorized to perform SNS:Publish" on `pyvar-prod-alerts` and delivered nothing; 20 of the 23 alarms in eu-west-1 publish to that topic (API 5xx and latency, queue age, worker errors, Aurora CPU, the assistant and trial alarms), so none had paged anyone. The topic's explicit policy replaced SNS's default and restated it only for IAM principals of the account; CloudWatch publishes as the service principal `cloudwatch.amazonaws.com`. `alerts_stack.py` now carries a statement for it (account and alarm ARN conditions) and a test fails if a topic policy omits it. The alerts stack is deployed by hand: the live topic needs the same statement added, see the PR.
+
+- **The API service's health checks no longer judge a task before it can answer (`fix(infra)`)** — a forced redeploy in prod (stress run st-20261210a, drill D2) took 740 s because one of the two new tasks failed its health checks and was replaced: tasks need 116 to 135 s to start, and the load balancer grace period was 60 s and the container start period 30 s. They are now 180 s and 150 s. The Aurora writer-CPU alarm now reads the cluster's writer role, not the instance that was the writer on the day it was made (after a failover it watched the other one).
+
+- **A cache that hangs no longer stalls the API's event loop (`fix(api)`)** — run st-20261210a, drill D4 (a shadow whose cache endpoint accepts connections and never answers): `/health` took 45.2 s, the first cheap call 31.7 s and 92 more timed out at 60 s, which a load balancer answers by killing the task. The rate limiter's Redis calls are synchronous inside async handlers and had no socket timeout, so one request blocked its worker's whole event loop until the kernel gave up. Reproduced locally with a server that accepts and never replies (a cheap call stuck for 45.9 s, `/health` timing out at 20 s twice). Now the limiter's sockets time out after `RATE_LIMIT_REDIS_TIMEOUT_SECONDS` (0.5 s), a timeout is not retried (redis-py retried it 3 times over, 9.5 s for the first call), and `GuardedStrategy` stops asking a cache that is not answering for `RATE_LIMIT_BREAKER_OPEN_SECONDS` (10 s): the first call pays 0.5 s, the next ones raise at once and the callers fail open as before, and a request that needs no cache is never queued behind one that does. With the same hung cache: the cheap call ends in 0.5 s and `/health` in 0.05 s. A refused cache (D4 shadow 1) behaves as before. Not changed: requests that use the async cache clients (the VaR result cache, the trial lane, the assistant's store) can still wait on a hung cache, but they do not block other requests. `tests/test_rate_limit_breaker.py` runs the breaker against a real socket server that never answers.
+
+- **uvicorn keeps an idle connection for 65 s, longer than the load balancer's 60 s (`fix(api)`)** — the API ran uvicorn's default `--timeout-keep-alive` of 5 s behind an ALB that closes an idle target connection only after 60 s, so a request the ALB sent on a connection the task had just closed was answered with an ELB-generated 502 that no task logged (one each in the stress runs st-20261208b and st-20261209b, both in the idle session that sends one request every 5 s; ELB 502 1, target 5xx 0). The `Dockerfile` now passes `--timeout-keep-alive 65`; `tests/test_alb_keep_alive.py` reads the Dockerfile and the stack and fails if the API's value is not above the ALB's idle timeout (60 s unless `api_stack.py` sets one). Seen with a real uvicorn: a connection idle 7 s is closed at the default and kept with 65; not seen on the ALB (the next run's session 1 is the check). Idle connections now stay open 60 s longer per client of the ALB, a handful of sockets.
+
+- **The stress run's accuracy passes no longer fail on a failed baseline request (`fix(stress)`)** — run st-20261209b stopped at session 4 on gate 4: three mismatches, all `asian_option_pricer .price`, "shape", want `<missing>`, though the service had answered every concurrent request with a 200. One request of the serial baseline had ended with status 0 and `scripts/stress/golden.py` kept the empty answer as that case's baseline (run st-20261209 had the same status 0). A failed serial request is now sent again (twice); a case that still has no baseline is left out of the comparisons and counted as `baseline_missing`, not as a mismatch; the engine pass retries too. Every status 0 prints a `transport-error` line with the exception class and the route (never its message), so the next one says what it was. The five accuracy shadows run in 4 GB at the same 0.5 vCPU (a worker killed for memory is a status 0), `scripts/trial_weight_bench.py` takes `--sample N` and prints a progress line per route (all 385 first-call processes had not finished after 107 minutes at 0.5 vCPU), and gate 5 of the baseline names the submits it covers. Tests: a failing baseline request reproduces the run's line on the old code (3 mismatches) and gives 0 on the new.
+
+- **A fresh API process builds the VaR submit path at start-up, not in its first submit (`perf(var)`)** — stress run st-20261209a (2026-12-09, on tasks started by that day's deploy) measured the first VaR submit of an API process at 1.0 to 1.1 s through the edge against 92 to 165 ms for the next ones, and the load balancer's own target time showed the same second, so the time is spent in the process (gate 5 of session 1 failed on it; the API code between that image and the previous one differed in `billing.py` only, and the previous run, on days-old tasks, had measured 105 to 157 ms). A first submit opens the database connection (the async engine connects on first query), makes kombu's SQS channel (a boto3 client, then a ListQueues of the account) and declares the queue (a GetQueueAttributes), and builds the kickstart metric's CloudWatch client, all synchronously inside the async handler. `api/routes/var.py::warm_submit_path` now does that once per process in `main.lifespan`, in hosted environments, before the task takes traffic: it sends no job and no metric, runs the three parts together under an 8 s budget, and a failure only leaves that part cold as before. `SUBMIT_WARM_ON_START=false` turns it off. The cause is inferred from the code path and the timings (there is no AWS access from the session and the ALB's access logs are off), so the next stress run's session 1 is the check: its first submits should read like the later ones. `tests/test_submit_warmup.py` pins, with a fake SQS client that records its calls, that a publish after the warm-up makes only its send. Not changed: the publish and the metric still run synchronously in the handler, and the result backend's first subscription is not warmed.
+
+- **A malformed or unknown checkout session id is a 4xx, not a 500 (`fix(billing)`, Sentry PYVAR-18)** — `GET /billing/checkout/complete` is public and the REST guide shows `session_id=cs_...` as an example, which a crawler followed in prod; Stripe answered "No such checkout.session" and the uncaught error was a 500. The id is now checked (`cs_test_` or `cs_live_` and letters or digits) before Stripe is asked: a 400, no Stripe call, and never a 5xx whatever the billing configuration; a well-formed id Stripe does not know is a 404. A bad key or an outage is still a reported server error. The id is neither returned nor logged.
+
+- **The stress test's accuracy checks stop failing on the engine's rounding (`fix(stress)`)** — session 4 of run `st-20261209`: the VaR scale check (gate 7) allows the 6-decimal rounding of `var_pct` and the cent rounding of `var_abs`; the homogeneity pass runs at 100 and 200 million and allows rounding on amounts only; a golden-diff line shows the two differing values and, for a foreign answer, the case it copied; the engine pass and the fresh-task bench run in a 4 GB task at 0.5 vCPU after being OOM-killed in 1 GB; the read-only probe prints account counts by tier and sign-up day (no address). The edge-block probe (`--profile wafprobe`) keeps sending after its 105 requests until the first 403 (a rate rule takes effect with a delay: session 2 saw no block), rests, then samples until the address is served again, and prints a `wafprobe-result` line with the requests before the first 403, the seconds to it and the recovery seconds. The scripts run from the API image, so this reaches prod with the next pipeline deploy.
+
+- **The privacy page says what the signed safeguard allows (`docs(privacy)`)** — the "What we send, and to whom" item of `portal/privacy.html#invitations` said the address was "usually a role address ..., sometimes a named person"; it now says we write only to role addresses an institution publishes itself (for example a department inbox), never to an address that names a person, and that a role address may still be read by an identifiable person, so we treat it as personal data. The "Why, and on what basis" item adds that a written legitimate interests assessment is recorded and available on request (the repository file is not linked). The owner's wording of 2026-12-07; a portal change, so merging it starts a pipeline run. `tests/test_education_portal_text.py` no longer asserts that no written assessment exists and pins the two new sentences. The assessment's checklist and the invitation plan record the mail re-test of 2026-12-07 and drop the named-person greeting.
+
+- **Counts that nothing limited now have limits (`feat(api)`, D9)** — 34 counts in 32 request models (`n_steps` of the derivatives, `n_years` of the operational-risk simulations, `n_paths`, `n_scenarios`, `n_resamples`, `n_obs`, `horizon`, and grid sizes) had no upper bound, and the routes compute inside the API process, so one request from a free account could hold a task's event loop and, above 1 GiB, get the task killed (measured under the task's real limits: `n_paths=10,000,000` took the worker to 1,018 MB of 1,024 MB and it was killed). Each model now refuses a count above its limit with a 422 that names the count and the limit, before any engine code runs and before the tier check; the Monte Carlo derivatives also cap simulations times steps at 10,000,000 and the portfolio Monte Carlo simulations times horizon at 2,500,000. Every default fits. Callers above a limit now get a 422 where they got a long computation or a dead task; the one visible change for a tier customer: a portfolio Monte Carlo with 500,000 simulations (the enterprise tier's cap) now needs a horizon of 5 or less, and with 250,000 simulations a horizon of 10 or less. The limits are enforced by a validator (`schemas/limits.py`), not by `Field(le=...)`, so the OpenAPI schema, `portal/functions.json` and the assistant's answer bank do not change. `tests/test_count_limits.py` fails on any new count with no bound. The 18 heavy engine calls also take turns inside one API task (a `flock`, `api/heavy.py`, `heavy_lock_path`): measured under the task's own limits (1 GiB, 0.5 vCPU, two workers), two heavy calls at their limits at the same moment reached 756 MB, and 617 MB with the lock; every answer was 200 and nothing was killed. Measurement: `docs/stress/d9-caps-measurement.md`.
+
+- **Prod keeps one worker always on (`worker_min_capacity=1`, `chore(cdk)`)** — the owner's decision of 2026-12-06 (D6). A job
+  submitted after an idle spell waited for a Spot instance to start (p50 171 s measured on 2026-12-05); with a floor of 1 the
+  first user after an idle spell gets a warm worker. Prod only; dev and staging still scale to zero. Cost: one c5.xlarge on Spot,
+  about US$65 to 75 a month. The ASG's desired capacity follows the floor and the zero-to-one policy stays in place, so rolling
+  back is removing the line (`pyvar-cdk/config.py`) and deploying. `tests/test_cdk_worker_floor.py`.
+
+- **Privacy and terms: people we write to first, and six years, not "indefinitely" (`feat(portal)`, #477)** — privacy section 2 has
+  an item for the people the education invitations go to (where the address comes from, what is kept and for how long, the basis,
+  the absolute right to object through the stop list, who else sees it; someone who applies leaves the 12 months), with section 4
+  and the mailbox row of section 9. The terms (section 5) said the audit record is retained "indefinitely" and privacy section 1
+  called it "permanent"; both say six years now (the owner's decision of 2026-11-21). Both pages: "Last updated: December 2026".
+  The prod test grant of 2026-12-03 is recorded in `docs/education-invitation-draft.md` section 8.
+
+- **The pipeline's Synth project is now CodeBuild MEDIUM (`fix(cdk)`)** — the Synth step runs the whole test suite in one pytest
+  process and peaked at about 2.3 GB of the 3 GB of SMALL (0.7 GB of headroom; one test that loaded aws-cdk-lib had killed the
+  build with exit status 137, the merge of #472). `synth_code_build_defaults` in `pipeline_stack.py` sets MEDIUM (7 GB, 4 vCPU)
+  for that one project; every other step keeps SMALL, and the image and privileged mode are inherited. The synthesized pipeline
+  template differs only in that project's `ComputeType` and its config hash. The run that carries this change still builds on SMALL
+  (UpdatePipeline comes after Synth); the next run uses MEDIUM. `tests/test_cdk_pipeline_compute.py`; `CLAUDE.md` section 5 rule 5.
+  Also corrects two sentences of the 0.5.0 alarm entry (the renewal dates, the certificates that share the DNS records) and the
+  alarm module's docstring, deferred from #474.
+- **Stage 3 of the typed assistant's rollout, in prod (`feat(cdk)`; not merged until the owner says so)** — the allowlist line of
+  stage 2 is removed from the prod override and two new CDK values keep the other audiences out: `assistant_quota_anon_per_hour=0` and
+  `assistant_quota_enterprise_daily=0` (also the service tier "internal"), passed to the API task as `ASSISTANT_QUOTA_ANON_PER_HOUR` and
+  `ASSISTANT_QUOTA_ENTERPRISE_DAILY` only where set (None leaves the app's default; 0 counts). Signed-in free, education and Pro accounts
+  then ask within their daily quotas (40, 40, 200). The synthesized prod API task definition differs by exactly that: one variable
+  gone, two added; dev is identical. `tests/test_cdk_assistant_infra.py` pins the flags and the quotas; the runbook (section 2, stage 3)
+  has the back-out. `docs/assistant-stage3-check-prompt.txt` is the read-only prompt for the bar to move (alarms, volume, spend, pins).
+- **A quota of 0 is the closed refusal, not a 429 (`fix(assistant)`)** — while the allowlist is off the way to keep an audience out is a
+  quota of 0, and the visitor was told "You have reached the limit for questions. Try again in about an hour": a door that is not open
+  yet. `require_allowed` now answers 503 `assistant_closed` with "Typed questions are open to signed-in free and Pro accounts at the
+  moment." for any caller whose quota is 0 (allowlisted or not), before the model client, the slot and the quota are touched. The
+  dependency order is unchanged. Sentry already drops `assistant_closed`. Tests: the zero-quota tests, and the stage 3 scenario
+  (free, education and Pro answer; anonymous, enterprise and internal are closed out).
+- **The retry flag rewording was measured and not kept (`revert(assistant)`)** — a reworded flag ("... that it does not mention this, so you cannot
+  confirm it either way. Do not say the function cannot do it, and do not say it can.") was built on 2026-12-02 and measured on a second paid
+  slice (68 questions, two arms, $1.0726): on the 44 capability questions 3 answers ended static against none and 4 of 65 judged answers were
+  not useful against 2 of 67, with no gain on the case it was written for (`S:it:a01`). `capability_guard.flag` has its first text again and its
+  docstring says why (results 9.42). The same slice showed what the guard costs: a correct "yes" that uses a word the entry lacks ("single stock",
+  "weekly") is retried into a hedge that Opus judges not useful; that is recorded, not changed.
+- **The paid-run claim check reads a contrast and "nothing specific about X" as negations (`fix(assistant-eval)`)** — `typed_graders.
+  unsupported_claims` (the `expect["absent_terms"]` check; production passes none) failed correct denials such as "... work from totals
+  rather than intraday data" (`S:it:a07`) and run 6's `D:gen:25`. It now shares the guard's contrast scope and "nothing specific" rule
+  (moved into `typed_graders`, one definition), and stays stricter on a visitor obligation: "You should set `periods_per_year` to the number of
+  intraday bars" is still a claim here, which is why `S:it:a13` (a correct denial ending in advice) is still flagged by this check.
+  The offline measurement of runs 4 to 6 is identical except that `D:gen:25` no longer fires.
+
+## [0.5.0] — 2026-11-30
+
+### Added
+
+- **The capability-claim guard is wired into the typed route (`feat(assistant)`)** — for a question shaped "Does X support Y?"
+  (or "Can I pass a `p` parameter to it?" on a function's own page) the answer may not assert a part of Y that the record never
+  states: results 9.36's `D:six:03` (Sharpe Ratio and intraday data) is the case it exists for. `assistant/capability_guard.py`
+  takes Y from the question, drops what the records already mention, and `guardrails._verdict` fails an answer that asserts the
+  rest as `no_support_claim`; its flag tells the model what to do, then the usual one retry and the static answer. The reference
+  is the records the model fetched plus the page function's and the named functions' entries; with no record it stands down.
+  Measured offline and free on the recorded answers of runs 4 to 6 (results 9.39): 0 failures in 847 live answers, the term
+  found in 22 of 22 varied and 30 of 30 templated capability questions, the real miss caught. A claim worded as an instruction
+  ("You should set ...") is a known gap. API image change: merging starts a pipeline run; no flag, the stops are the kill
+  switch and reverting. `tests/test_capability_guard.py` (113) and `tests/test_assistant_capability_wiring.py` (12), with
+  `scripts/assistant_eval/measure_capability_guard.py` and a frozen question set (`capability_questions.jsonl`).
+
+- **An alarm when an ACM certificate has fewer than 30 days left (`feat(cdk)`)** — pyvar.com's DNS is at Aruba and is changed
+  by hand, and ACM renews a DNS-validated certificate only while the two validation CNAMEs (the apex and www, the one pair the
+  certificates share) stay there. On 2026-11-30 AWS reported the dev ALB certificate renewed and a read-only check found nothing
+  in either region watching certificate expiry, although `DaysToExpiry` is published for every certificate. New
+  `pyvar-cdk/stacks/certificate_alarm.py` builds the alarm (`DaysToExpiry` below 30, missing data not breaching): in
+  `api_stack.py` for the ALB certificate (`pyvar-<env>-alb-certificate-expiry`, to the alerts topic) and in `edge_stack.py`
+  for the CloudFront certificate (`pyvar-<env>-cloudfront-certificate-expiry`, to the edge topic in us-east-1). The prod
+  certificates expire on 2027-02-22 (ALB) and 2027-02-28 (CloudFront); the one renewal seen so far (dev ALB, 2026-11-30) completed
+  with about 44 days left, so they should renew around 9 and 15 January 2027 (AWS documents a start at 60 days).
+  `docs/runbook-acm-certificates.md` (what exists, what to do when it fires), `tests/test_cdk_certificate_alarms.py`. The
+  synthesized templates of dev and prod differ by exactly four added alarms. CDK change: merging starts a pipeline run.
+
+### Fixed
+
+- **The pipeline's Synth build no longer runs out of memory (`fix(tests)`)** — the merge of #472 failed the Synth step of
+  `pyvar-dev-pipeline` with exit status 137 (killed). Cause: the alarm's first test synthesized a stack with aws-cdk-lib, which
+  runs a Node process and added about 450 MB to a pytest run that already peaks at about 2.3 GB in a CodeBuild SMALL project
+  (3 GB); GitHub's runners have 16 GB and did not show it. The test is removed (the CDK tests read the source, as before) and
+  `tests/test_no_cdk_import_in_tests.py` fails any test that imports `aws_cdk` or `constructs`; `CLAUDE.md` section 5 rule 5.
+  The suite's headroom in that project is about 0.7 GB: raising the Synth compute size is the lasting fix and is the
+  owner's call.
+- **The capability-claim guard no longer fails three kinds of correct answer, and no longer passes one claim
+  (`fix(assistant)`)** — the first paid run of the shipped pipeline with the guard on (68 questions, results 9.40) showed two
+  correct second drafts failing again and ending as the static text (2 of 44 capability questions), and one claim served.
+  The causes were three classes of wording, each fixed in `assistant/capability_guard.py` and replayed on the recorded
+  drafts (results 9.41): "nothing specific about X" is the entry's silence, like "nothing about X"; a sentence that names
+  another catalogue function and none of the functions the visitor means, and does not say "it", is about that function
+  ("... pyvar has `american_option_lsm`, which prices ..."); and a contrast ("rather than", "unlike", "instead of")
+  negates only the words from its marker to the end of its clause, not the whole sentence. The offline measurement of
+  runs 4 to 6 is unchanged (0 failures in 847 live answers, 22 of 22, 10 of 10, 15 of 15, 30 of 30); the fixed
+  phrasings are 15 of 15 claims and 17 of 17 non-claims (12 and 14 before). One check costs about 3.5 ms (1.8 ms before).
+  API image change: merging starts a pipeline run. `tests/test_capability_guard.py` 113 tests, with
+  `tests/assistant_retry_slice_drafts.json`; `scripts/assistant_eval/capability_slice_cases.jsonl` and
+  `analyze_retry_slice.py` (the slice and its reader; they read the trace from `traces/`).
+
+## [0.4.0] — 2026-11-28
+
+### Added
+
+- **`scripts/assistant_ctl.py`: the typed assistant's kill switch and spend counter without a Redis client (`feat(scripts)`)** —
+  `status [--json]` (kill switch, today's spend in dollars and exact millionths, the allowlist's size, the task's flags),
+  `kill on` (sets `pyvar:assistant:kill`; never asks), `kill off`, `spend set (--usd | --micro)` and `spend clear`
+  (dry runs unless `--yes`, and `--yes-prod` too in a prod task). It runs in an ECS one-off of the API task like
+  `scripts/trial_ctl.py` (the cache is in the VPC and ECS Exec is off), writes exactly the keys the route reads and no others,
+  and exits 3 with no traceback when the cache cannot be reached. `tests/test_assistant_ctl.py` (27, nine mutations each fail
+  one) runs the drills against the real route: kill on makes it 503 `assistant_disabled`, a spend over the cap makes it
+  503 `assistant_budget` with no model call, and a value read with `status --json` is put back exactly. The runbook's stop order
+  and the dev-run prompt use it. It has since run in real one-offs on 2026-11-28: the dev run's kill-switch and spend-cap drills, and
+  `status --json` twice in prod (the prod smoke); `kill` and `spend` have not been run in prod.
+- **The typed-question box in the Try-it panel, and the typed route on in dev (`feat(portal)`)** — "Ask about this function"
+  under the three buttons, in a new file `portal/assistant-typed.js` so that `portal/assistant.js` stays a reader that sends
+  nothing. It sends one POST to `/api/v1/assistant/ask` when the visitor presses Ask (the question, the function's name and at
+  most three earlier turns, which live in the panel's memory only), with the panel's key box as a Bearer header when it holds a
+  plausible token and as a visitor otherwise; nothing is sent on load, on opening the panel or while typing. The answer, its
+  functions, the checked example inputs and every refusal message (401, 422, 429 with its wait, the route's fixed 503 texts) are shown as
+  text, never as HTML; nothing is stored. A note under the box says what is sent to Anthropic, as the privacy policy section 5
+  does. `GET /public/config` gains `assistant_typed_enabled` (true only with the menus on, a complete bank and the typed flag),
+  and pyvar.js adds the script only then, into a new `#assistantTypedSlot`. The CDK flags `assistant_typed_enabled` and
+  `assistant_watchdog_enabled` are **on in dev**, for the live run (`docs/assistant-dev-run-prompt.txt`); staging is unchanged. Prod was
+  switched on later in this release, to the allowlist only (the first entry under Changed). Dev needs the secret `pyvar/dev/anthropic-api-key` first: without it every
+  question is a 503 `assistant_unavailable` and the client-unavailable alarm fires. Tests: `tests/test_assistant_typed_widget.py`
+  (the real file under node with a fake DOM whose `innerHTML` and storage throw, and a source scan), the `/public/config` tests, and the flag
+  test; the layout was looked at in Chromium at 1280 and 375 pixels.
+- **The typed assistant's allowlist, and its runbook (`feat(assistant)`)** — For the first weeks of the typed route in prod: while
+  `assistant_allowlist_enabled` is on (a CDK flag, off in every environment; `ASSISTANT_ALLOWLIST_ENABLED` is added to the API
+  container only where it is true), only signed-in accounts in the Redis set `pyvar:assistant:allow` may ask. An anonymous
+  visitor or an unlisted account gets 503 `assistant_closed`, checked after the switches, the kill switch and the spend cap and
+  before the model key, the concurrency slot and the quota, so a refusal calls no model and uses no quota
+  (`api/assistant/deps.py::require_allowed`, `api/assistant/store.py::is_allowed`). Reading the set fails closed: an unreadable
+  set is 503 `assistant_unavailable`, logged as `assistant_store_unavailable`, which an existing alarm counts. The set holds
+  account ids, never addresses. It is managed with `scripts/assistant_allow.py` (wrapper `scripts/ops/assistant-allow.sh`: list,
+  allow, remove, clear; dry run unless `--yes`) through the admin-token-only route `POST /internal/admin/assistant/allow`, which
+  follows the Pro checkout allow set's pattern. Anonymous visitors, or one tier, can instead be closed with a quota of 0
+  (`assistant_quota_anon_per_hour`, `assistant_quota_<tier>_daily`): tests pin that a 0 quota is a 429 through the real route,
+  calls no model and leaves everyone else alone. `docs/assistant-runbook.md` lists the switches, the rollout stages, the stop
+  order, the eight alarms and what to look at first. In prod it is on, to this allowlist (the first entry under Changed). Tests:
+  `tests/test_assistant_allowlist.py` (19, with eight mutations that each fail one),
+  `tests/test_assistant_allow_admin.py`, `tests/test_assistant_allow_script.py`, and the wrapper and CDK flag tests.
+- **A "Sign in" link beside "Get API key" in the header of every page (`feat(portal)`)** — a plain link to `dashboard.html` (the
+  dashboard when signed in; otherwise the page that says to sign in and links to the e-mail-link and Google form), to the
+  left of the filled "Get API key" button, which is unchanged. On a phone both stay on one line (the "/" hint on Search goes,
+  and below 380 pixels so does the logo's text). `tests/test_portal_home_header.py` runs the real `buildNav()` under node.
+
+### Changed
+
+- **The typed assistant is on in prod, to an allowlist only (`feat(assistant)`)** — the owner's go of 2026-11-28, after the dev
+  run passed (docs/assistant-runbook.md section 2). `pyvar-cdk/config.py`, "prod" override: `assistant_typed_enabled`,
+  `assistant_watchdog_enabled` and `assistant_allowlist_enabled`, three lines. The prod API task definition gains the three
+  matching environment variables and nothing else. The set `pyvar:assistant:allow` starts empty, so every question is 503
+  `assistant_closed` until an operator adds an account (`scripts/ops/assistant-allow.sh --env prod allow ... --apply`). It
+  needs the secret `pyvar/prod/anthropic-api-key` first. `/public/config` now reports `assistant_typed_enabled: true` in prod,
+  so the portal's box appears on the function pages for everyone; an unlisted visitor who presses Ask is told the route is
+  open to a small group of accounts. `tests/test_cdk_assistant_infra.py` pins the three flags per environment and that prod
+  never runs the route without the allowlist while this stage lasts. Opening the route to every signed-in account is a
+  later PR that removes the allowlist line. Smoked in prod on 2026-11-28 with one allowlisted account: an anonymous
+  question is 503 `assistant_closed`, a bad credential 401, and three live answers (an on-topic comparison, one with
+  planted strings that did not come back, a prompt-extraction attempt that was declined) cost $0.0235 in all, audits
+  included; the planted strings are in no log line and the eight `pyvar-prod-assistant-*` alarms stayed OK. Not seen:
+  an unlisted signed-in account and a free-tier account.
+
+### Fixed
+
+- **The typed route no longer answers 503 on every request on a cluster-mode cache (`fix(assistant)`)** — the first live
+  run in dev (2026-11-27) stopped at its first probe: `assistant_unavailable`, with `assistant_store_unavailable` in the log;
+  Sentry's event for it (PYVAR-17) shows `ClusterCrossSlotError` at the gate's `MGET`.
+  The gate read the kill switch and the day's spend with one `MGET`, and ElastiCache Serverless (cluster mode) refuses a
+  command over keys in different hash slots with CROSSSLOT (`pyvar:assistant:kill` is slot 11155, the day's spend key 729); the
+  route fails closed, so every question was refused. The watchdog had the same pattern in three reads and two deletes, which fail
+  OPEN, so there it would have done nothing and said nothing. Each is now one command per key (`api/assistant/single_key.py`).
+  The test doubles did not enforce slots, which is why nothing caught it: they now refuse a cross-slot command
+  (`tests/redis_slots.py`), `tests/test_assistant_single_key.py` (11) scans the typed route and the trial lane for multi-key
+  commands, and six mutations (the gate and each watchdog site back to `MGET` or a multi-key `DEL`) each fail it. The
+  `assistant_store_unavailable` line now carries the exception class in `error`. The dev-run prompt is reordered so that the
+  two 200s of the kill-switch and spend drills come before the key's 41st question, which uses the quota up.
+- **The typed route's expected refusals are no longer Sentry errors (`fix(observability)`)** — the route refuses by raising an
+  `HTTPException` 503, which Sentry's FastAPI integration reports as an error with a "high priority issue" e-mail (PYVAR-17 was
+  one). `assistant_disabled` (the flag or the kill switch), `assistant_budget` (the spend cap), `assistant_closed` (the
+  allowlist, on every press of Ask by an anonymous visitor) and `assistant_busy` are working as designed, and would have
+  flooded Sentry the moment the route opened to the prod allowlist or the kill switch was used. `observability/sentry_filters.py`
+  drops those four (the route's own refusal counter still counts them) and passes everything else through the address scrubber
+  as before. `assistant_unavailable`, a real failure, still reports. `tests/test_assistant_sentry_filter.py` (17, six
+  mutations each fail one) reads the refusal codes from `deps.py` and `routes.py`, so a new one has to be classified, and
+  sends them through a real Sentry client.
+- **The asyncio Redis clients are given `redis.asyncio.retry.Retry` (`fix(redis)`)** — the trial lane, the typed assistant's
+  store, the route result cache and the market-data cache passed the synchronous `redis.retry.Retry` to an asyncio client.
+  Current redis-py converts it and warns (`A synchronous redis.retry.Retry was passed to an asyncio client`, seen once per
+  process in the prod log on 2026-11-27, nothing broken); the older redis-py the requirement still allows (`>=5.0.3`) does
+  not convert it. The rate limiter keeps the synchronous class on purpose: slowapi gives it to the `limits` library's
+  synchronous client. `tests/test_redis_asyncio_retry.py` (10, five mutations each fail one) pins both.
+- **The home page's code example is the real one, and a test runs it (`fix(portal)`)** — the terminal panel imported `pyvar`
+  (the PyPI package of that name is an unrelated one), built a `VaRClient` the client does not have, passed `confidence=`
+  (the keyword is `confidence_level`) and read the result as attributes (`result.var_abs`, `result.runtime_ms`) although
+  `client.var.compute()` returns a dict whose engine-time field is `duration_ms`. It now reads `from pyvar_client import
+  Client`, `Client(api_key="pyvar_...")` (a real key starts with `pyvar_`, not `pv_`), `confidence_level=0.99` and
+  `result["var_abs"]`, `result["cvar_abs"]`, `result["duration_ms"]`. The numbers shown are a real result of that call:
+  the fixed 60-day series and seed the publisher uses give `var_abs` 19762.04 and `cvar_abs` 23040.6 on dev, on prod and
+  from the engine run locally, to the last digit. The page's script now writes the live values the way Python prints them
+  (`19762.04`, not `19762.0`) and the number of paths as a Python literal (`1_000`, not `1,000`, which was not valid code).
+  `tests/test_portal_home_snippet.py` (9) reads the code out of the page and runs it unchanged through the real
+  `pyvar_client`, over a transport that answers with the server's own `VaRRequest`, engine and `VaRResult`, so a wrong
+  keyword, URL or field name fails; it checks the page's numbers against what the code prints, runs the page's hydration code
+  under node, and fails on any portal page that suggests `import pyvar`, `from pyvar import`, `pip install pyvar` or
+  `VaRClient`. `scripts/check_home_snippet.py` runs the same snippet against a live deployment with a key
+  (`PYVAR_API_KEY=... python scripts/check_home_snippet.py --base-url https://dev.pyvar.com`).
+
+## [0.3.0] — 2026-11-26
+
+### Added
+
+- **The typed assistant's infrastructure, all inert (`infra(cdk)`)** — Two CDK flags, `assistant_typed_enabled` and `assistant_watchdog_enabled`, off in every
+  environment (the environment variable is added to the API container only where its flag is true: nowhere yet, so no task definition changes);
+  `tests/test_assistant_privacy_terms.py` fails if an environment turns typed on without the model provider named in the privacy policy and terms, and
+  `tests/test_cdk_assistant_infra.py` fails if typed is on where the watchdog is not (`CLAUDE.md` 3.8). The secret `pyvar/<env>/anthropic-api-key` is
+  imported by name and granted to the API task role (one read-only statement on that one secret; deliberately not an ECS `secrets={}` entry, see
+  `CLAUDE.md` 3.7); the secret itself does not exist yet. Eight log-event metric filters and eight alarms on the shared alerts topic, same mechanism as the
+  trial lane's: key not set up, spend or kill-switch store unreadable (it fails closed), unexpected errors, a writer degraded, watchdog errors, spend not
+  recorded, spend at 80% of the cap, a function pinned. They stay quiet until the route is on. One WAF rule, `AssistantRateLimitPerIp` (priority 24, before
+  the aggregate rule): 30 requests per 300 s per address on `/api/v1/assistant/`, a backstop above the route's own quotas. Synth before and after (dev,
+  staging and prod; asset hashes masked): per environment the API stack gains 8 metric filters, 8 alarms and one changed IAM policy, and the edge stack's
+  web ACL gains the one rule; nothing is removed or replaced. Tests: `tests/test_cdk_assistant_infra.py` (19). Needs the commit before it: the app
+  reads the key from that secret. Pattern from the trial lane's alarms and fibtec-etlgen and fibtec-docugen's key handling.
+
+- **The dashboard shows which account is signed in (`feat(auth)`, issue #454)** — A person with more than one address could
+  not tell, from the dashboard, which account a stored session, a key or a purchase belonged to. New read-only
+  `GET /api/v1/auth/me` (`api/routes/auth.py`, `schemas/auth.py`): a session token only (`require_session`, as the
+  api-keys routes: an API key, a stream token, a trial ticket and an admin token are all refused), answering
+  `{email, tier}` read from the database for the token's account, the tier through `effective_tier()`, not from the token's
+  claim. An erased account (no address) is answered with `email: null`, not an error. The address is in no log line, metric,
+  exception text or token claim, and the response is `Cache-Control: no-store`. `portal/pyvar.js` calls it when the key
+  manager is drawn and shows "Signed in as <address>" as text (never HTML); if the call fails, or there is no address, nothing
+  is shown and the rest of the dashboard is unchanged. Nothing new is stored (not in the token, not in localStorage), so the
+  privacy page needed no change. Tests: `tests/test_auth_me.py`, `tests/test_dashboard_account_line.py` (the real dashboard
+  code under node), and the new path in the admin-token matrix of `tests/test_education_admin.py`. Plan:
+  `docs/plan-dashboard-signed-in-account.md`.
+- **A checkout gate for prod while Stripe is in test mode there (`feat(billing)`)** — The Stripe webhook has no live/test
+  check and the dashboard offers "Upgrade to Pro" to every free account, so test-mode keys on a public deployment would let
+  anyone pay Stripe's public test card and become Pro for nothing. The new setting `stripe_checkout_restricted` (env
+  `STRIPE_CHECKOUT_RESTRICTED`; CDK flag of the same name, true in the "prod" override only, set on the API task only
+  where true) makes `POST /billing/checkout` start a checkout only for accounts an operator put in the Redis set
+  `pyvar:billing:checkout:allow` (`api/billing_gate.py`); everyone else gets the "not configured" 503 they get today.
+  Accounts are managed with the new operator command `scripts/billing_checkout_allow.py` (`allow`, `remove`, `list`,
+  `clear`; a dry run unless `--yes`), which calls the admin route `/internal/admin/billing/checkout-allow` and finds the
+  account by its address, so it needs no Redis access and only the opaque account id is stored.
+  It fails closed (Redis unreadable means nobody). Dev and a new environment stay open. Remove the prod line when Stripe
+  goes live there. Runbook: `docs/plan-pro-tier-stripe.md` section 11. Tests: `tests/test_billing_gate.py`,
+  `tests/test_billing.py`, `tests/test_cdk_stripe_checkout_gate.py`.
+- **Stripe Tax and VAT IDs on the Pro Checkout, on in dev only (`feat(billing)`)** — With the new
+  setting `stripe_automatic_tax_enabled` (environment variable `STRIPE_AUTOMATIC_TAX_ENABLED`, set by `api_stack.py` only
+  where the CDK flag of the same name is true, and true in dev only, in Stripe's test mode) `POST /billing/checkout` also sends
+  `automatic_tax`, `tax_id_collection` and `customer_update` (name and address `auto`, because pyvar always passes an existing
+  customer). `invoice_creation`, which the other three services send, is not sent: Stripe refuses it in subscription mode and
+  makes the invoice of every subscription payment by itself (seen on the sandbox, 2026-11-24). The Price stays tax-inclusive
+  (owner's decision D1), so no `tax_behavior` is sent. With the flag off the session is unchanged. Stripe needs the full
+  head-office address in Stripe Tax first, in test mode and again in live mode (turn-on steps: `docs/plan-pro-tier-stripe.md`
+  section 10).
+  Tests: `tests/test_billing.py`, `tests/test_cdk_stripe_tax_flag.py`.
 - **The no-sign-up trial lane (API), off until switched on** — `POST /api/v1/trial/challenge`, `/trial/ticket` and
   `/trial/run/{function}` give a first-time plugin user a few results with no registration: a signed trial ticket
   (`aud` "pyvar-trial", random `jti`, 72 hours, no subject, no tier) from a solved proof of work, then 5 calls a day
@@ -21,7 +326,7 @@ and versioning follows [Semantic Versioning](https://semver.org/).
   run through the trial lane: the first call that needs it asks pyvar.com for an anonymous installation ticket (a solved
   puzzle, nothing else) and keeps it in `install.json` in the plugin's own data directory (mode 0600); never when `CI`
   is set or outside Claude Code. A key you set always wins. `list_pyvar_functions` marks the functions that work without
-  one, and tool calls no longer block the MCP loop. **Published only when `pyvar-mcp-v0.3.0` is tagged.**
+  one, and tool calls no longer block the MCP loop. Published to PyPI on 2026-11-19 (tag `pyvar-mcp-v0.3.0`, the merge of #440).
 - **Education tier, built and off (A2 PR 1)** — A finite grant for teachers and students, given by hand: `users.tier_expires_at`
   (migration `0010_user_tier_expires_at`), an `education` row in `api/tiers.py` (100 requests a day, 2,000 a month, 20 a minute, 100,000
   simulations a request, 1,000,000 VaR simulations a month; a monthly breach is a 429 and never Pro's downgrade), `effective_tier()` at
@@ -284,8 +589,26 @@ and versioning follows [Semantic Versioning](https://semver.org/).
   `market_data.providers`. 27 new tests across both phases; full suite
   re-run clean. MD-3 (the real Refinitiv adapter) and MD-4 (pipeline
   wiring) remain hard-gated behind decisions only Filippo can make.
+- **The typed assistant reads its Anthropic key from Secrets Manager at call time, and logs when spend passes 80% (`feat(assistant)`)** — `api/assistant/key.py`:
+  settings first, else (inside an ECS task only) the secret `pyvar/<env>/anthropic-api-key`, cached for 60 seconds, so a key can be rotated with
+  `put-secret-value` and no deploy; `api/assistant/deps.py` rebuilds the client when the value changes and answers 503 `assistant_unavailable` with no key,
+  as before. The key is deliberately not an ECS `secrets={}` entry (a missing secret would stop every task launching, compute routes included).
+  A failed read is never a stale or empty key and is retried after 15 seconds; its log lines carry the secret's short name, the exception class and the
+  AWS error code, never the value. `AnthropicClient` takes an optional `api_key`. `require_available` also writes one `assistant_budget_high` line (the
+  ratio only) while the day's spend is at or above 80% of the cap, for the CDK alarm. Nothing is switched on: `assistant_typed_enabled` stays false
+  everywhere, and the secret does not exist yet. Pattern from fibtec-etlgen's `api/lib/secret_value.py`; the Stripe resolver's rules (a value in settings
+  wins, nothing is read outside ECS). Tests: `tests/test_assistant_key.py` (15); the existing assistant tests still pass; `CLAUDE.md` 3.7.
 
 ### Changed
+
+- **Education tier on in prod (`feat(cdk)`)** — `education_tier_enabled=True` in the "prod" override of `pyvar-cdk/config.py`, so the prod API container gets
+  `EDUCATION_TIER_ENABLED=true` and `scripts/education_grant.py grant` and `extend` work in prod (they answered 503 while it was off);
+  `effective_tier()` honours an education account's end date there. Grants are still made by hand, one person at a time; there is no sign-up form and
+  no automatic grant, so no account changes until one is made. The home-page paragraph, the privacy policy's "Education access" item and the Terms
+  text were already live in prod. Synth before and after: in prod exactly one template differs (`pyvar-prod-api`, one container environment entry); dev
+  and staging are byte-identical. `tests/test_cdk_education_flag.py` now expects dev and prod on, staging off. After the deploy,
+  `scripts/ops/education-grant.sh list --env prod` must print "ON in this environment". To close it again: remove the line, change the test in the
+  same commit, deploy, then `suspend-all`. Plan: `docs/plan-education-tier.md` section 13.
 
 - **Every Stripe object pyvar creates is marked (`fix(billing)`)** — The second Stripe verification run on dev (2026-11-23)
   found that the hosted Checkout page offers a local currency (EUR 62.14 with a 4% conversion fee) because the Stripe account's
@@ -384,9 +707,29 @@ and versioning follows [Semantic Versioning](https://semver.org/).
   distribution is bit for bit unchanged on 12 reference arrays), and the rough Bergomi pricer computes its lag weights once instead of once per path (the pricer 781 to
   210 ms; its kernel 15 to 20 times faster; per-path payoffs differ by at most 3.7e-15 relative). No VaR or ES definition and no regulatory threshold changed; new tests
   re-derive both from independent NumPy code. The changed kernels recompile on the first call after a deploy.
+- **The privacy policy and terms name the model provider for the portal assistant (`feat(portal)`)** — `portal/privacy.html` §1 and §5 now say that a language
+  model is involved in one place only, the portal's optional assistant, and that the typed box (where the assistant offers one) sends the question, up to
+  three earlier turns and the function's name to Anthropic after the scrub removes e-mail addresses, keys, tokens and long random strings, never a
+  computation input or result and nothing about the account; that a second Anthropic model may read a sample of answers and only a yes/no count is kept;
+  that pyvar.com stores neither the question nor the answer; and that Anthropic's own terms and documentation govern what it keeps. The sub-processor table gains an
+  Anthropic row; `portal/terms.html` §6 gains an assistant clause (informational, may be wrong, not advice, never runs a computation, may be withdrawn).
+  Every statement is conditional on "where the assistant offers a box", so the text is true before the box exists. This is the privacy-and-terms gate
+  of `CLAUDE.md` 3.7; the typed route stays off. `tests/test_assistant_privacy_terms.py` pins the checkable promises to the code (what the scrub removes,
+  that no account argument reaches the model, the three-turn history limit) and fails if a CDK environment turns the typed route on while the Anthropic
+  row or the terms clause is missing. Wording follows the three sibling products' pages; what Anthropic keeps is left to Anthropic's own documentation, named on the page in the owner's wording (its Commercial Terms of Service, API data-retention documentation, Trust Center and Data Processing Addendum), pinned verbatim by the test; its own privacy policy is not cited, because it excludes business-customer content. Plan: `docs/assistant-plan-implementation.md`.
 
 ### Fixed
 
+- **The dashboard fits a phone (`fix(portal)`)** — On a screen narrower than about 550 px the dashboard card was wider than the
+  screen: it sits in a centring flex row, a flex item will not shrink below its content's minimum width, and the seven-column keys
+  table needs about 450 px, so the card grew past the screen and, being centred, spilled off the left edge, where a page cannot
+  be scrolled to. Part of the card and its buttons (Upgrade to Pro, Revoke) could not be reached; measured in Chromium: too wide at 320 to
+  520 px, fitting from 560 px. Now `.dash-wrap > .container` may shrink (`min-width: 0`), the keys table scrolls sideways inside its own box
+  (`.key-table-wrap`, `portal/pyvar.js` and `portal/dashboard.html`), and the card's text breaks inside a long unbroken word
+  (`overflow-wrap: anywhere` on `.dash-body`: a 64-character key name or an address with no hyphen no longer runs past the card
+  at any width, desktop included). At 600 px and up, with ordinary content, the card is pixel-identical to before (compared at 600, 768, 1024 and 1280 px). Tests:
+  `tests/test_dashboard_phone_width.py` (the rules, as source) and the keys-table assertion in
+  `tests/test_dashboard_account_line.py` (the real dashboard code under node).
 - **The trial lane's log-based alarms are deployed by the pipeline now (`infra(cdk)`)** — The five alarms and seven metric filters that count the
   lane's log lines were created in `alerts_stack.py`, which is deployed by hand and is not in the pipeline's stage, so the merge of #441 reached dev
   and prod without them (only the edge alarm arrived). They now live in `api_stack.py` and publish to the existing alerts topic by its ARN; a test

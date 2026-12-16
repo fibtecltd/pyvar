@@ -107,22 +107,21 @@ def test_attack_mode_lengthens_the_proof_and_shrinks_the_network_share() -> None
 # ── the compute bucket ────────────────────────────────────────────────────────────────────────────────────
 
 
-async def test_the_compute_bucket_starts_full_and_refills_a_unit_every_36_seconds(parts) -> None:
+async def test_the_compute_bucket_starts_full_and_refills_a_unit_every_18_seconds(parts) -> None:
     clock, redis, store = parts
     limits = await _limits(store)
+    assert (limits.compute_capacity, limits.compute_interval_ms) == (200, 18_000)
     assert await store.compute_ready(limits)
-    await store.charge_compute(81, limits)  # 19 left: below the 20 needed to start
+    await store.charge_compute(181, limits)  # 19 left: below the 20 needed to start
     assert not await store.compute_ready(limits)
-    clock.advance(36)  # one unit back: 20
+    clock.advance(18)  # one unit back: 20
     assert await store.compute_ready(limits)
     await store.charge_compute(
         100, limits
-    )  # overdraft: 180 units of debt against a capacity of 100
-    clock.advance(36 * 60)  # an hour repays 60 units: 120 of debt remain, so the level is zero
+    )  # overdraft: 280 units of debt against a capacity of 200
+    clock.advance(18 * 99)  # 99 units repaid: 181 of debt left, so the level is 19
     assert not await store.compute_ready(limits)
-    clock.advance(36 * 39)  # 81 of debt left: level 19, still below the 20 needed
-    assert not await store.compute_ready(limits)
-    clock.advance(36)  # 80 of debt left: level 20
+    clock.advance(18)  # 180 of debt left: level 20
     assert await store.compute_ready(limits)
 
 
@@ -131,17 +130,19 @@ async def test_an_idle_bucket_stores_no_credit(parts) -> None:
     limits = await _limits(store)
     await store.charge_compute(1, limits)
     clock.advance(10 * 24 * 3600)  # ten idle days
-    await store.charge_compute(100, limits)
-    # Capacity is 100: after a full-bucket spend only the refill since remains, not ten days of credit.
+    await store.charge_compute(limits.compute_capacity, limits)
+    # After a full-bucket spend only the refill since remains, not ten days of credit.
     assert not await store.compute_ready(limits)
 
 
 async def test_the_daily_compute_cap_binds_even_with_a_full_bucket(parts) -> None:
     clock, redis, store = parts
     limits = await _limits(store)
-    redis.data[f"{lane.PREFIX_DAY}compute:{lane.utc_date(clock())}"] = "2481"  # 19 left of 2,500
+    day_key = f"{lane.PREFIX_DAY}compute:{lane.utc_date(clock())}"
+    assert limits.compute_daily == 5_000
+    redis.data[day_key] = "4981"  # 19 left of 5,000
     assert not await store.compute_ready(limits)
-    redis.data[f"{lane.PREFIX_DAY}compute:{lane.utc_date(clock())}"] = "2480"
+    redis.data[day_key] = "4980"
     assert await store.compute_ready(limits)
 
 
@@ -151,8 +152,8 @@ async def test_a_bucket_key_expires_when_its_debt_is_repaid(parts) -> None:
     await store.charge_compute(10, limits)
     ttl = redis.ttl_seconds(KEY_COMPUTE)
     assert (
-        ttl is not None and 360 < ttl <= 360 + 60 + 1
-    )  # ten units of 36 s, plus a minute of slack
+        ttl is not None and 180 < ttl <= 180 + 60 + 1
+    )  # ten units of 18 s, plus a minute of slack
 
 
 async def test_a_failed_charge_is_counted_and_never_raised(parts) -> None:
@@ -207,12 +208,12 @@ async def test_endless_contention_ends_in_unavailable_not_a_pass(parts) -> None:
 # ── the issuance bucket ───────────────────────────────────────────────────────────────────────────────────
 
 
-async def test_twenty_tickets_at_once_then_one_every_six_minutes(parts) -> None:
+async def test_forty_tickets_at_once_then_one_every_three_minutes(parts) -> None:
     clock, _, store = parts
     limits = await _limits(store)
-    assert [await store.take_issue(limits) for _ in range(20)] == ["ok"] * 20
+    assert [await store.take_issue(limits) for _ in range(40)] == ["ok"] * 40
     assert await store.take_issue(limits) == "bucket"
-    clock.advance(359)
+    clock.advance(179)
     assert await store.take_issue(limits) == "bucket"
     clock.advance(2)
     assert await store.take_issue(limits) == "ok"
@@ -221,7 +222,7 @@ async def test_twenty_tickets_at_once_then_one_every_six_minutes(parts) -> None:
 async def test_a_refused_ticket_costs_nothing_the_day_or_the_bucket_can_see(parts) -> None:
     clock, redis, store = parts
     limits = await _limits(store)
-    for _ in range(20):
+    for _ in range(limits.issue_capacity):
         await store.take_issue(limits)
     day_key = f"{lane.PREFIX_DAY}issue:{lane.utc_date(clock())}"
     used = int(redis.data[day_key])
@@ -261,8 +262,8 @@ def test_the_network_share_is_a_quarter_of_an_hour_and_at_least_one(parts) -> No
     _, _, store = parts
     normal = lane.effective_limits(lane.Controls(True, False, False, {}))
     attack = lane.effective_limits(lane.Controls(True, True, False, {}))
-    assert (store.asn_cap("issue", normal), store.asn_cap("compute", normal)) == (2, 25)
-    assert (store.asn_cap("issue", attack), store.asn_cap("compute", attack)) == (1, 10)
+    assert (store.asn_cap("issue", normal), store.asn_cap("compute", normal)) == (5, 50)
+    assert (store.asn_cap("issue", attack), store.asn_cap("compute", attack)) == (2, 20)
 
 
 def test_the_asn_header_is_a_number_or_nothing() -> None:
@@ -279,8 +280,8 @@ def test_an_address_becomes_hashed_keys_with_no_readable_prefix() -> None:
     now = 1_800_000_000.0
     v4 = lane.ip_keys("203.0.113.9", now)
     v6 = lane.ip_keys("2001:db8:1234:5678:aaaa:bbbb:cccc:dddd", now)
-    assert [limit for _, limit in v4] == [2]
-    assert [limit for _, limit in v6] == [2, 4]  # the /64 and the /48
+    assert [limit for _, limit in v4] == [4]
+    assert [limit for _, limit in v6] == [4, 8]  # the /64 and the /48
     for key, _ in v4 + v6:
         assert key.startswith(lane.PREFIX_IP)
         assert "203.0.113" not in key and "2001" not in key.replace(lane.PREFIX_IP, "")

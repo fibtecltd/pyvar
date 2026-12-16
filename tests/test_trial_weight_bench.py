@@ -328,3 +328,36 @@ def test_the_fresh_process_pass_reports_the_first_call_and_no_compile_for_a_clos
     assert result["status"] == 200, result
     assert result["cold_ms"] > 0
     assert result["cold_compiled"] == 0
+
+
+def test_a_sample_spreads_over_the_sorted_routes_and_zero_means_all() -> None:
+    bench = _bench()
+    payloads = {
+        f"/api/v1/{domain}/f{i}": {"i": i} for domain in ("a", "b", "c", "d") for i in range(10)
+    }
+    picked = bench.sample_payloads(payloads, 8)
+    assert len(picked) == 8 and list(picked) == sorted(picked)
+    assert {route.split("/")[3] for route in picked} == {
+        "a",
+        "b",
+        "c",
+        "d",
+    }  # every domain is in it
+    assert bench.sample_payloads(payloads, 8) == picked  # the same sample every time
+    assert bench.sample_payloads(payloads, 0) == payloads
+    assert bench.sample_payloads(payloads, 99) == payloads
+
+
+def test_the_first_call_pass_prints_one_progress_line_per_route(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    bench = _bench()
+    monkeypatch.setattr(
+        bench,
+        "_run_child",
+        lambda path, body: {"path": path, "status": 200, "cold_ms": 12.4 if "ok" in path else None},
+    )
+    result = bench.measure_cold({"/api/v1/x/ok": {}, "/api/v1/x/bad": {}}, 2)
+    assert set(result) == {"/api/v1/x/ok", "/api/v1/x/bad"}
+    err = capsys.readouterr().err.splitlines()
+    assert err == ["first call 1/2: ok 12 ms", "first call 2/2: bad no result"]
