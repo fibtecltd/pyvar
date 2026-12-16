@@ -42,6 +42,16 @@ Name pyvar in the request, as on the first page, and look for the tool call in t
 
 ## 4. What Claude does
 
+Here is the reply in Claude Code:
+
+![Claude Code's reply to the duration gap request: a gap of 1.62 years and a fall of about 0.81 billion, roughly 20% of equity, for a 1% rate rise, with a hand check of the arithmetic.](img/plugin-alm-duration-gap-and-the-six-shocks-1-answer.png)
+
+*The screenshots on these pages are real Claude Code sessions in a terminal with the pyvar plugins installed; the tools answered from a local copy of the pyvar API running the same code. Your reply will differ in wording, and the numbers should not.*
+
+Claude Code folds the tool calls into one line, "Called plugin:pyvar-mcp:pyvar". Press `ctrl+o` to open the detailed transcript, which shows each call with its arguments and result, and `ctrl+o` again to close it:
+
+![The detailed transcript for the duration gap request, showing the duration_gap_analysis call with a rate shock of 0.01 and its result.](img/plugin-alm-duration-gap-and-the-six-shocks-1-tools.png)
+
 Claude passes the four figures and the shock to `duration_gap_analysis`. The shock is a decimal: 1% is 0.01, so look for that in the tool call. Here is the call, made for this bank by the real pyvar-mcp server, once through the generic tool and once through the function's own tool, and checked against the Python client:
 
 ```python check
@@ -72,6 +82,8 @@ The duration gap is **{{ gap["duration_gap"] | .2f }} years**: the assets' durat
 ## 5. The six standard shocks
 
 > Show me the six standard IRRBB shocks for tenors of 1, 2, 5 and 10 years.
+
+![Claude Code's reply listing the six standard IRRBB shocks in basis points for tenors of 1, 2, 5 and 10 years, with a note that the default shock sizes are out of date.](img/plugin-alm-duration-gap-and-the-six-shocks-2-answer.png)
 
 ```python check
 shock_params = {"tenors": [1, 2, 5, 10]}

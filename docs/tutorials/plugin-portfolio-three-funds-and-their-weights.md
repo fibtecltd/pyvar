@@ -40,6 +40,16 @@ Name pyvar in the request, as on the first page, and look for the tool call in t
 
 ## 4. What Claude does
 
+Here is the reply in Claude Code:
+
+![Claude Code's reply to the mean-variance request: expected return 7.33%, volatility 13.18% and Sharpe ratio 0.404, with a note that it set periods_per_year to 1 because the inputs are annual.](img/plugin-portfolio-three-funds-and-their-weights-1-answer.png)
+
+*The screenshots on these pages are real Claude Code sessions in a terminal with the pyvar plugins installed; the tools answered from a local copy of the pyvar API running the same code. Your reply will differ in wording, and the numbers should not.*
+
+Claude Code folds the tool calls into one line, "Called plugin:pyvar-mcp:pyvar". Press `ctrl+o` to open the detailed transcript, which shows each call with its arguments and result, and `ctrl+o` again to close it:
+
+![The detailed transcript for the mean-variance request, showing the mean_variance_optimisation call with periods_per_year set to 1 and its result.](img/plugin-portfolio-three-funds-and-their-weights-1-tools.png)
+
 Claude passes the returns and the matrix to `mean_variance_optimisation`. The last sentence of the request matters: it is what lets Claude set `periods_per_year` to 1, because the inputs are already annual. Here is the call, made for these figures by the real pyvar-mcp server, once through the generic tool and once through the function's own tool, and checked against the Python client:
 
 Claude sends these arguments to pyvar, here to the generic `call_pyvar_function` tool (the function's own tool takes the `params` alone):
@@ -65,6 +75,8 @@ The weights are **50.6% in the equity fund, 43.2% in bonds and 6.3% in cash**. T
 ## 5. A more cautious investor
 
 > Now redo it for a more cautious investor with a risk aversion of 8.
+
+![Claude Code's reply for a risk aversion of 8: expected return 5.47%, volatility 9.43% and Sharpe ratio 0.369, with most of the portfolio moved into the lowest-risk fund.](img/plugin-portfolio-three-funds-and-their-weights-2-answer.png)
 
 Claude sends these arguments to pyvar, here to the generic `call_pyvar_function` tool (the function's own tool takes the `params` alone):
 

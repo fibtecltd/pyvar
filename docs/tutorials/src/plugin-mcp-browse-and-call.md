@@ -35,6 +35,10 @@ You do not need to know a function's name. Type this to Claude Code:
 
 > Use pyvar to list its liquidity functions, and tell me which of them I can try without an API key.
 
+![Claude Code's reply to the request to list the liquidity functions: 40 functions, three of which run without an API key (liquidity_buffer_sizing, survival_horizon_calculator and wholesale_funding_concentration), in a table.](img/plugin-mcp-browse-and-call-1-answer.png)
+
+*The screenshots on these pages are real Claude Code sessions in a terminal with the pyvar plugins installed; the tools answered from a local copy of the pyvar API running the same code. Your reply will differ in wording, and the numbers should not.*
+
 Claude's first move is the listing. Here is that call, run for real by the pyvar-mcp server on a fresh install with no key set, which is how it answers for a new user:
 
 ```claude
@@ -63,6 +67,12 @@ Each entry names the domain and the function, summarises it, lists the parameter
 Pick a keyless function and ask for it:
 
 > Use pyvar to run wholesale_funding_concentration for five counterparties funding us 400, 250, 150, 100 and 100 million. How concentrated are we?
+
+![Claude Code's reply to the wholesale funding concentration request: an HHI of 0.265, 3.8 effective counterparties and a largest counterparty at 40%.](img/plugin-mcp-browse-and-call-2-answer.png)
+
+The detailed transcript (`ctrl+o`) shows the call and its result:
+
+![The detailed transcript showing the wholesale_funding_concentration call with its five amounts and its result.](img/plugin-mcp-browse-and-call-2-tools.png)
 
 ```python check
 client = Client()  # reads PYVAR_API_KEY

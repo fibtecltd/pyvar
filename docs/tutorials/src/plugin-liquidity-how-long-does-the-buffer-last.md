@@ -42,6 +42,16 @@ Name pyvar in the request, as on the first page, and look for the tool call in t
 
 ## 4. What Claude does
 
+Here is the reply in Claude Code:
+
+![Claude Code loading the pyvar-liquidity-risk skill and replying: nine full days survived, the buffer exhausted on day 10, and a buffer of 676.5 million needed to last 14 days with a 10% margin.](img/plugin-liquidity-how-long-does-the-buffer-last-1-answer.png)
+
+*The screenshots on these pages are real Claude Code sessions in a terminal with the pyvar plugins installed; the tools answered from a local copy of the pyvar API running the same code. Your reply will differ in wording, and the numbers should not.*
+
+Claude Code folds the tool calls into one line, "Called plugin:pyvar-mcp:pyvar". Press `ctrl+o` to open the detailed transcript, which shows each call with its arguments and result, and `ctrl+o` again to close it:
+
+![The detailed transcript for the liquidity request, showing the survival_horizon_calculator and liquidity_buffer_sizing calls with their arguments and results.](img/plugin-liquidity-how-long-does-the-buffer-last-1-tools.png)
+
 Two functions answer the request: `survival_horizon_calculator` for the days survived and `liquidity_buffer_sizing` for the buffer. Here are the calls, made for this page's outflows by the real pyvar-mcp server, once through the generic tool and once through each function's own tool, and checked against the Python client. First the survival horizon:
 
 ```python check
@@ -83,6 +93,8 @@ Claude's reply around these results will vary from run to run. The numbers in it
 ## 5. Worse outflows
 
 > What if every outflow is 20% worse?
+
+![Claude Code's reply to 'What if every outflow is 20% worse?': a table showing 7 days survived instead of 9 and a buffer needed of 811.8 instead of 676.5.](img/plugin-liquidity-how-long-does-the-buffer-last-2-answer.png)
 
 ```python check
 worse = [round(x * 1.2, 6) for x in outflows]

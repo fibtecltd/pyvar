@@ -32,6 +32,16 @@ Name pyvar in the request, as on the first page, and look for the tool call in t
 
 ## 4. What Claude does
 
+Here is the reply in Claude Code:
+
+![Claude Code's reply to the SMA request: operational risk capital of about 276.98 million, with a table showing a business indicator component of 345,000,000 and an internal loss multiplier of 0.8028.](img/plugin-operational-risk-sma-capital-and-a-kri-1-answer.png)
+
+*The screenshots on these pages are real Claude Code sessions in a terminal with the pyvar plugins installed; the tools answered from a local copy of the pyvar API running the same code. Your reply will differ in wording, and the numbers should not.*
+
+Claude Code folds the tool calls into one line, "Called plugin:pyvar-mcp:pyvar". Press `ctrl+o` to open the detailed transcript, which shows each call with its arguments and result, and `ctrl+o` again to close it:
+
+![The detailed transcript for the SMA request, showing the basel_standardised_measurement_sma call with its two arguments and its result.](img/plugin-operational-risk-sma-capital-and-a-kri-1-tools.png)
+
 Claude passes the two figures to `basel_standardised_measurement_sma`. Here is the call, made for these figures by the real pyvar-mcp server, once through the generic tool and once through the function's own tool, and checked against the Python client:
 
 Claude sends these arguments to pyvar, here to the generic `call_pyvar_function` tool (the function's own tool takes the `params` alone):
@@ -56,6 +66,10 @@ The result has three parts. The business indicator component is **345,000,000**:
 
 > What if the loss component doubled to 300 million?
 
+![Claude Code's reply when the loss component doubles to 300 million: SMA capital rises to about 331.31 million, up 19.6%. In the table Claude typed the capital as 331,305649, a typing slip.](img/plugin-operational-risk-sma-capital-and-a-kri-2-answer.png)
+
+Look at the table in that reply: Claude typed the second capital figure as 331,305649, a typing slip, and corrected it in its next reply (the KRI screenshot below). The tool result, shown below, has the right number.
+
 Claude sends these arguments to pyvar, here to the generic `call_pyvar_function` tool (the function's own tool takes the `params` alone):
 
 ```text
@@ -77,6 +91,8 @@ The business indicator component does not move, but the multiplier rises to 0.96
 ## 6. A KRI
 
 > Use pyvar to check a KRI: failed trades were 14 yesterday, the amber threshold is 10 and the red threshold is 20. What status is it?
+
+![Claude Code's reply to the KRI request: amber, breached, followed by a correction of its own typing slip in the earlier table.](img/plugin-operational-risk-sma-capital-and-a-kri-3-answer.png)
 
 This is the case where naming pyvar matters most: when we asked the same question without it, Claude answered straight away, got the right status, and told us it had worked it out directly rather than with pyvar. The honest reply is useful, and it is the reply that tells you no tool was called. With pyvar named, the call is:
 

@@ -42,6 +42,16 @@ Name pyvar in the request, as on the first page, and look for the tool call in t
 
 ## 4. What Claude does
 
+Here is the reply in Claude Code:
+
+![Claude Code's reply to the capital ratios request: a CET1 ratio of 12.00% against a 4.5% minimum and a leverage ratio of 4.11% against 3.0%, with a note that these are bare minimums that leave out buffers.](img/plugin-regulatory-where-does-the-bank-stand-1-answer.png)
+
+*The screenshots on these pages are real Claude Code sessions in a terminal with the pyvar plugins installed; the tools answered from a local copy of the pyvar API running the same code. Your reply will differ in wording, and the numbers should not.*
+
+Claude Code folds the tool calls into one line, "Called plugin:pyvar-mcp:pyvar". Press `ctrl+o` to open the detailed transcript, which shows each call with its arguments and result, and `ctrl+o` again to close it:
+
+![The detailed transcript for the capital ratios request, showing the basel_iii_cet1_ratio and basel_iii_leverage_ratio calls with their arguments and results.](img/plugin-regulatory-where-does-the-bank-stand-1-tools.png)
+
 Two functions answer the request: `basel_iii_cet1_ratio` and `basel_iii_leverage_ratio`. Here are the calls, made for these figures by the real pyvar-mcp server, once through the generic tool and once through each function's own tool, and checked against the Python client. First the CET1 ratio:
 
 ```python check
@@ -76,6 +86,8 @@ The leverage ratio is **{{ leverage["leverage_ratio"] | .2%}}** against a minimu
 ## 5. What the output floor does
 
 > The bank's standardised RWA is 125 billion. What does the output floor do to its RWA, and what is its CET1 ratio after that?
+
+![Claude Code's reply on the output floor: floored RWA of 90.625 billion and a CET1 ratio that falls from 12.00% to 10.59%.](img/plugin-regulatory-where-does-the-bank-stand-2-answer.png)
 
 Claude needs two calls for this: the floor, then the CET1 ratio on the floored RWA.
 

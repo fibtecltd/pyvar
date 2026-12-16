@@ -32,6 +32,18 @@ Name pyvar in the request, as on the first page, and look for the tool call in t
 
 ## 4. What Claude does
 
+Here is the reply in Claude Code:
+
+![Claude Code's reply to the Altman Z-score request: a Z-score of 2.78 in the grey zone, a table of the five ratios, and a closing paragraph that wrongly says the market value of equity contributes most to the score.](img/plugin-credit-risk-borrower-and-provision-1-answer.png)
+
+*The screenshots on these pages are real Claude Code sessions in a terminal with the pyvar plugins installed; the tools answered from a local copy of the pyvar API running the same code. Your reply will differ in wording, and the numbers should not.*
+
+Claude Code folds the tool calls into one line, "Called plugin:pyvar-mcp:pyvar". Press `ctrl+o` to open the detailed transcript, which shows each call with its arguments and result, and `ctrl+o` again to close it:
+
+![The detailed transcript for the Altman Z-score request, showing the altman_z_score_credit_scoring call with its seven arguments and its result.](img/plugin-credit-risk-borrower-and-provision-1-tools.png)
+
+Read the last paragraph of that reply with care. Claude says the market value of equity contributes most to the score; it does not. By the function's own weights the largest contribution is sales over total assets, as the result below shows. The tool result has the numbers; the commentary around them is Claude's, which is why the last point of "What to check before you rely on it" is there.
+
 Claude passes the seven figures to `altman_z_score_credit_scoring`. Here is the call, made for these figures by the real pyvar-mcp server, once through the generic tool and once through the function's own tool, and checked against the Python client:
 
 Claude sends these arguments to pyvar, here to the generic `call_pyvar_function` tool (the function's own tool takes the `params` alone):
@@ -62,6 +74,8 @@ The loan is 5,000,000. Ask:
 
 > Assume a 12-month probability of default of 1.5%, a loss given default of 45% and an exposure of 5,000,000. What is the IFRS 9 stage 1 provision?
 
+![Claude Code's reply to the IFRS 9 stage 1 provision request: 33,750, which is 0.675% of the exposure, calculated with a discount factor of 1.](img/plugin-credit-risk-borrower-and-provision-2-answer.png)
+
 Claude sends these arguments to pyvar, here to the generic `call_pyvar_function` tool (the function's own tool takes the `params` alone):
 
 ```text
@@ -85,6 +99,8 @@ The probability of default and loss given default here are assumptions you suppl
 ## 6. A what-if
 
 > What if the loan is secured and the loss given default falls to 30%?
+
+![Claude Code's reply to the secured-loan what-if: with a loss given default of 30% the provision is 22,500, a one-third reduction.](img/plugin-credit-risk-borrower-and-provision-3-answer.png)
 
 Claude sends these arguments to pyvar, here to the generic `call_pyvar_function` tool (the function's own tool takes the `params` alone):
 

@@ -64,6 +64,16 @@ Say "use pyvar" or name the function. When we asked a question Claude could answ
 
 ## 4. What Claude does
 
+Here is the reply in Claude Code:
+
+![Claude Code in a terminal: the request about a 10,000,000 book of 50% equities, 30% bonds and 20% FX, the line 'Called plugin:pyvar-mcp:pyvar 2 times', and the reply: a 99% one-day VaR of about 139,581 with component VaR of 133,998 for equities, -2,792 for bonds and 8,375 for FX.](img/plugin-market-risk-var-and-drivers-1-answer.png)
+
+*The screenshots on these pages are real Claude Code sessions in a terminal with the pyvar plugins installed; the tools answered from a local copy of the pyvar API running the same code. Your reply will differ in wording, and the numbers should not.*
+
+Claude Code folds the tool calls into one line, "Called plugin:pyvar-mcp:pyvar". Press `ctrl+o` to open the detailed transcript, which shows each call with its arguments and result, and `ctrl+o` again to close it:
+
+![The same session after pressing ctrl+o: the detailed transcript shows the parametric_delta_normal_var and component_var calls with their arguments, the JSON results and Claude's reply.](img/plugin-market-risk-var-and-drivers-1-tools.png)
+
 With the plugins installed, Claude finds the right tool by itself: it may load the pyvar-market-risk skill first, and it calls either the generic `call_pyvar_function` tool or the function's own tool. Two functions answer the request, `parametric_delta_normal_var` for the total and `component_var` for the split by position. Here are the calls, made for this page's book by the real pyvar-mcp server, once through the generic tool and once through each function's own tool, and checked against the Python client. First the total:
 
 ```python check
@@ -112,6 +122,8 @@ Claude's reply around these results will vary from run to run. The numbers in it
 Ask a follow-up and Claude reuses the matrix:
 
 > Move 10 points from equities into bonds and run it again.
+
+![Claude Code's reply to 'Move 10 points from equities into bonds and run it again': the VaR falls to about 112,975 and the bonds' contribution turns positive, at 1,226.](img/plugin-market-risk-var-and-drivers-2-answer.png)
 
 ```python check
 whatif_params = {**var_params, "weights": [0.40, 0.40, 0.20]}

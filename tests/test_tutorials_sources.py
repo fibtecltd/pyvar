@@ -272,3 +272,30 @@ def test_the_python_version_a_tutorial_asks_for_is_what_the_packages_require(sou
         return  # a plugin page whose reader only types into Claude Code needs no Python
     assert claims, f"{source.name} does not say which Python it needs"
     assert all((int(a), int(b)) == wanted for a, b in claims), (claims, wanted)
+
+
+IMAGE = re.compile(r"!\[([^\]]*)\]\(([^)\s]+)\)")
+
+
+@pytest.mark.parametrize(
+    "source",
+    [p for p in SOURCES if p.name.startswith("plugin-")],
+    ids=lambda p: p.stem,
+)
+def test_a_plugin_pages_screenshots_exist_are_described_and_stay_small(source: Path):
+    """The screenshots are real Claude Code sessions (docs/plan-tutorials.md says how they were made); each
+    needs alt text a reader who cannot see it can use, and a file that is not oversized."""
+    text = BLOCK.sub("", source.read_text(encoding="utf-8"))
+    images = IMAGE.findall(text)
+    assert images, f"{source.name} has no screenshot"
+    assert any(
+        path.endswith("-1-answer.png") for _, path in images
+    ), "no screenshot of the first reply"
+    for alt, path in images:
+        file = (SRC_DIR.parent / path).resolve()
+        assert file.is_file(), f"{source.name}: {path} does not exist"
+        assert path.startswith("img/") and path.startswith(f"img/{source.stem}-"), path
+        assert len(alt) >= 60, f"{source.name}: the alt text of {path} is too short to describe it"
+        assert (
+            file.stat().st_size < 400_000
+        ), f"{path} is {file.stat().st_size} bytes: scale it down"

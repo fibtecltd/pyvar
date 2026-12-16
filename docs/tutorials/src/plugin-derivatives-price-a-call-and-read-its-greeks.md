@@ -42,6 +42,16 @@ Name pyvar in the request, as on the first page, and look for the tool call in t
 
 ## 4. What Claude does
 
+Here is the reply in Claude Code:
+
+![Claude Code loading the pyvar-derivatives skill and replying with the call and put prices, 5.7799 and 8.7008, a put-call parity check, and the call's Greeks.](img/plugin-derivatives-price-a-call-and-read-its-greeks-1-answer.png)
+
+*The screenshots on these pages are real Claude Code sessions in a terminal with the pyvar plugins installed; the tools answered from a local copy of the pyvar API running the same code. Your reply will differ in wording, and the numbers should not.*
+
+Claude Code folds the tool calls into one line, "Called plugin:pyvar-mcp:pyvar". Press `ctrl+o` to open the detailed transcript, which shows each call with its arguments and result, and `ctrl+o` again to close it:
+
+![The detailed transcript for the option request, showing the black_scholes_european_option calls for the call and the put and the black_scholes_greeks call, with their arguments and results.](img/plugin-derivatives-price-a-call-and-read-its-greeks-1-tools.png)
+
 Two functions answer the request: `black_scholes_european_option` for the prices, called once for the call and once for the put, and `black_scholes_greeks` for the sensitivities. Here are the calls, made for this option by the real pyvar-mcp server, once through the generic tool and once through each function's own tool, and checked against the Python client. First the call:
 
 ```python check
@@ -96,6 +106,8 @@ Greeks come in different units, so ask Claude to say which: the function documen
 ## 6. A rise in volatility
 
 > What is the call worth if the volatility is 30%?
+
+![Claude Code's reply when the volatility is 30%: the call is worth 7.1884 against 5.7799, in line with the vega estimate.](img/plugin-derivatives-price-a-call-and-read-its-greeks-2-answer.png)
 
 ```python check
 vol_params = {**option, "sigma": 0.30}
