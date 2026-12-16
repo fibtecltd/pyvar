@@ -35,7 +35,7 @@ You do not need to know a function's name. Type this to Claude Code:
 
 > Use pyvar to list its liquidity functions, and tell me which of them I can try without an API key.
 
-Claude calls `list_pyvar_functions`. Here is that call, run for real by the pyvar-mcp server on a fresh install with no key set, which is how it answers for a new user:
+Claude's first move is the listing. Here is that call, run for real by the pyvar-mcp server on a fresh install with no key set, which is how it answers for a new user:
 
 ```claude
 {"tool": "list_pyvar_functions", "arguments": {"domain": "liquidity"}, "store": "listing", "head": 3}
