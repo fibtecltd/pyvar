@@ -353,50 +353,6 @@ def head_streaming_results() -> tuple[str, str, list[Tile]]:
     )
 
 
-def head_tutorials() -> tuple[str, str, list[Tile]]:
-    """Tiles for the tutorial series, read from the tutorial sources' front matter."""
-    sources = sorted((ROOT / "docs" / "tutorials" / "src").glob("*.md"))
-    metas = []
-    for path in sources:
-        front = re.match(r"\A---\n(.*?)\n---\n", path.read_text(encoding="utf-8"), re.S)
-        g.need(front is not None, f"{path.name} has no front matter")
-        assert front is not None
-        metas.append(
-            {
-                k.strip(): v.strip()
-                for k, _, v in (ln.partition(":") for ln in front.group(1).splitlines())
-            }
-        )
-    domains = {m["domain"] for m in metas}
-    most_calls = max(int(m["calls"]) for m in metas)
-    free_daily = int(setting("rate_limit_free_daily"))
-    return (
-        "The pyvar tutorials at a glance",
-        "Counted from docs/tutorials/src and config.py when this image is drawn.",
-        [
-            (f"{len(sources)}", "tutorials", "task-based, a few pyvar functions each", False),
-            (
-                f"{len(domains)}",
-                "risk domains",
-                "market, credit, liquidity, ALM and four more",
-                True,
-            ),
-            (
-                "4",
-                "ways in on every page",
-                "REST, the Python client, a notebook and Claude Code",
-                True,
-            ),
-            (
-                f"{most_calls}",
-                "API calls in the longest one",
-                f"a free key allows {free_daily} a day",
-                False,
-            ),
-        ],
-    )
-
-
 HEADERS: dict[str, Callable[[], tuple[str, str, list[Tile]]]] = {
     "pyvar-plugins": head_plugins,
     "pyvar-plugins-live-recent-updates": head_live_updates,
@@ -405,7 +361,6 @@ HEADERS: dict[str, Callable[[], tuple[str, str, list[Tile]]]] = {
     "pyvar-domain-examples": head_domain_examples,
     "pyvar-rest-api-guide": head_rest_guide,
     "pyvar-streaming-results": head_streaming_results,
-    "pyvar-tutorials": head_tutorials,
 }
 
 

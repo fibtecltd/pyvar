@@ -24,7 +24,7 @@ Every article should open with a header image directly under its title and subti
 | `pyvar-post-launch-lessons-medium-article.md` | Idea 5 |
 | `pyvar-assistant-medium-article.md` | Included: `assets/headers/header-pyvar-assistant.png` (a hand-edited illustration, idea 6 below) |
 | `pyvar-stress-test-results-medium-article.md` | Included: `assets/stress-test/hero-1400x788.jpg` (a supplied illustration, edited: lightning added, the display's integral and the bottom key row corrected; also `hero-1400x933.jpg` for the full frame and `social-1200x630.jpg` for the social card) |
-| `pyvar-tutorials-medium-article.md` | Included: `assets/headers/header-pyvar-tutorials.png` (a fact tile image drawn by `scripts/generate_article_headers.py` from the tutorial sources and `config.py`) |
+| `pyvar-tutorials-medium-article.md` | Included: `assets/tutorials/hero-1400x788.jpg` (a supplied illustration, edited: the banner now names the series, the display's integral and its "Compute" typo corrected, the bottom key row's repeated `+` and `=` replaced by `Ans` and `EXP` as in the stress-test hero) |
 
 The eight images in `assets/headers/` come from `python scripts/generate_article_headers.py`. Seven are fact tiles in the house style (slate and clay on white, the same grid as the plugins-end-to-end header), and each number is read from the code when the image is drawn. The eighth, the overview article's, is a picture (a dot-matrix bell curve, source in `assets/headers/source/`); the overview's fact tiles are its second image, `assets/overview/at-a-glance.png`. Medium takes PNG or JPG, not SVG.
 

@@ -94,15 +94,45 @@ def test_the_counts_in_the_article_match_the_repository():
     assert f"The longest tutorial makes {max(calls)}" in article
 
 
-def test_every_tutorial_link_names_an_existing_page():
-    base = "https://github.com/fibtecltd/pyvar/blob/master/docs/tutorials/"
-    for name in re.findall(re.escape(base) + r"([A-Za-z0-9_.-]+\.md)", _article()):
-        assert name in PAGES, f"the article links to docs/tutorials/{name}, which does not exist"
+def test_every_tutorial_link_names_an_existing_portal_page():
+    """The article is published with the portal release, so it links to the rendered pages on
+    pyvar.com; each link must name a page the portal generator writes (portal/tutorial-<name>.html).
+    """
+    article = _article()
+    names = re.findall(
+        r"https://www\.pyvar\.com/(tutorial-[A-Za-z0-9_-]+\.html|tutorials\.html)", article
+    )
+    assert len(names) >= 9, "the article no longer links to the tutorials on pyvar.com"
+    for name in names:
+        assert (
+            ROOT / "portal" / name
+        ).is_file(), f"the article links to {name}: no such portal page"
+        if name != "tutorials.html":
+            stem = name.removeprefix("tutorial-").removesuffix(".html")
+            assert f"{stem}.md" in PAGES, f"{name} has no tutorial behind it"
+
+
+def test_the_article_does_not_link_to_the_tutorials_on_github_any_more():
+    """Readers are sent to the rendered pages; GitHub is only for the sources and the scripts."""
+    assert "github.com/fibtecltd/pyvar/blob/master/docs/tutorials/" not in _article()
+
+
+def test_the_python_version_in_the_article_is_what_the_packages_require():
+    minimums = []
+    for path in ("pyvar-client", "pyvar-jupyter", "plugins/mcp"):
+        found = re.search(
+            r'requires-python\s*=\s*"[^"]*>=\s*(\d+)\.(\d+)',
+            (ROOT / path / "pyproject.toml").read_text(),
+        )
+        assert found, path
+        minimums.append((int(found.group(1)), int(found.group(2))))
+    major, minor = max(minimums)
+    assert f"You need Python {major}.{minor} or later." in _article()
 
 
 def test_the_header_image_exists_and_is_referenced():
-    assert "./assets/headers/header-pyvar-tutorials.png" in _article()
-    assert (PUB / "assets" / "headers" / "header-pyvar-tutorials.png").is_file()
+    assert "./assets/tutorials/hero-1400x788.jpg" in _article()
+    assert (PUB / "assets" / "tutorials" / "hero-1400x788.jpg").is_file()
 
 
 def test_the_article_has_no_table_and_no_unfinished_marker():
