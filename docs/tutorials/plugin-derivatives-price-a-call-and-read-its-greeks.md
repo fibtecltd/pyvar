@@ -134,7 +134,7 @@ At a volatility of 30% the call is worth 7.19, up from 5.78. Five volatility poi
 - **The inputs are yours.** Time to maturity is in years and the rate is continuously compounded: 0.5 for six months, 0.04 for 4%. A reply that sends 6 for six months has sent the wrong unit; the tool call is where to look.
 - **Look for the tool call.** If the transcript shows no call to a pyvar tool, the answer did not come from pyvar. Ask Claude to show you the arguments it sent.
 - **Everything else in the reply is Claude's.** Commentary that the tool results do not contain comes from Claude's memory: check it before you act on it.
-- **Free allowance.** With no key, the plugin works through an anonymous ticket (5 calls a day, 15 in all). This page needs four calls, and more if Claude has to retry.
+- **Free allowance.** With no key, the plugin works through an anonymous ticket (10 calls a day, 30 in all). This page needs four calls, and more if Claude has to retry.
 
 The data in this tutorial is synthetic and the page is not investment advice.
 

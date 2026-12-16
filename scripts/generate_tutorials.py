@@ -402,9 +402,13 @@ def build(source: Path, base_url: str, token: str) -> tuple[str, dict[str, str]]
     import pyvar_client
 
     meta, body = split_front_matter(source.read_text(encoding="utf-8"))
+    from api.tiers import policy_for
     from config import get_settings
 
     free_daily = get_settings().rate_limit_free_daily
+    # what the no-sign-up lane allows a plugin install: read here so that no page repeats the numbers
+    trial_daily = policy_for("trial").daily_requests
+    trial_total = get_settings().trial_ticket_total_calls
     budget = int(meta.get("calls", "0"))
     if not 0 < budget <= free_daily:
         raise ValueError(
@@ -415,6 +419,8 @@ def build(source: Path, base_url: str, token: str) -> tuple[str, dict[str, str]]
         "__name__": "__tutorial__",
         "NUMPY": np.__version__,
         "FREE_DAILY": free_daily,
+        "TRIAL_DAILY": trial_daily,
+        "TRIAL_TOTAL": trial_total,
     }
     surf = Surfaces(base_url, token)
     # a plugin page may state what a tool's schema says, or what a fresh keyless install answers

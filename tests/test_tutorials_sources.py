@@ -299,3 +299,18 @@ def test_a_plugin_pages_screenshots_exist_are_described_and_stay_small(source: P
         assert (
             file.stat().st_size < 400_000
         ), f"{path} is {file.stat().st_size} bytes: scale it down"
+
+
+@pytest.mark.parametrize(
+    "source",
+    [p for p in SOURCES if p.name.startswith("plugin-")],
+    ids=lambda p: p.stem,
+)
+def test_a_plugin_page_reads_the_keyless_limits_from_the_lane_and_does_not_repeat_them(
+    source: Path,
+):
+    """The no-sign-up lane's numbers change by decision (they were doubled on 2026-12-16); a page that typed them
+    would go stale, so it uses {{ TRIAL_DAILY }} and {{ TRIAL_TOTAL }}, which the generator reads from config.
+    """
+    text = BLOCK.sub("", source.read_text(encoding="utf-8"))
+    assert not re.search(r"\b\d+ (calls )?a day, \d+ in all", text), source.name

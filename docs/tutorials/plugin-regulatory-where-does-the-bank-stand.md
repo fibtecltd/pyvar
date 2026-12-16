@@ -135,7 +135,7 @@ The CET1 ratio falls from 12.00% to **10.59%**, a surplus of 6.09% over the mini
 - **The minimum is the bare minimum.** The function compares with the Basel minimum. A bank's actual requirement adds buffers and any supervisory add-on, so "compliant" here is not "no capital problem".
 - **Look for the tool call.** If the transcript shows no call to a pyvar tool, the answer did not come from pyvar. Ask Claude to show you the arguments it sent.
 - **Everything else in the reply is Claude's.** Commentary and regulatory references that the tool results do not contain come from Claude's memory: check them against the rulebook.
-- **Free allowance.** With no key, the plugin works through an anonymous ticket (5 calls a day, 15 in all). This page needs four calls, and more if Claude has to retry.
+- **Free allowance.** With no key, the plugin works through an anonymous ticket (10 calls a day, 30 in all). This page needs four calls, and more if Claude has to retry.
 
 The data in this tutorial is synthetic and the page is not regulatory advice.
 

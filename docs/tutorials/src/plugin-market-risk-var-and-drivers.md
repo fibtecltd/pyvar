@@ -177,7 +177,7 @@ Long series are the practical limit of this way in. We asked Claude for a Basel 
 - **The inputs are yours.** pyvar computes the VaR of the weights and covariance you give it. A parametric VaR assumes normal returns; the [daily VaR report](market-risk-daily-var-report.md) shows how far other methods can differ for a fat-tailed book.
 - **Look for the tool call.** If the transcript shows no call to a pyvar tool, the answer did not come from pyvar. Ask Claude to show you the arguments it sent.
 - **Everything else in the reply is Claude's.** Commentary, thresholds and capital figures that the tool results do not contain come from Claude's memory: check them against your rulebook.
-- **Free allowance.** With no key, the plugin works through an anonymous ticket (5 calls a day, 15 in all). This page needs four calls, and more if Claude has to retry.
+- **Free allowance.** With no key, the plugin works through an anonymous ticket ({{ TRIAL_DAILY }} calls a day, {{ TRIAL_TOTAL }} in all). This page needs four calls, and more if Claude has to retry.
 
 The data in this tutorial is synthetic and the page is not investment or regulatory advice.
 

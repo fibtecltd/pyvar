@@ -104,7 +104,7 @@ The weights move to 26.5%, 29.5% and 44.0%: less equity, more cash. The expected
 - **Check `periods_per_year` in the tool call.** The optimiser's default is 252, for daily inputs. If your figures are annual and the tool call leaves it at 252, the weights are the same but the reported return, volatility and Sharpe ratio are scaled wrongly: for this request the return would read 1847%. Saying "the inputs are annual figures" in the request, as above, is what prevents it.
 - **Look for the tool call.** If the transcript shows no call to a pyvar tool, the answer did not come from pyvar. Ask Claude to show you the arguments it sent.
 - **Everything else in the reply is Claude's.** Commentary that the tool results do not contain comes from Claude's memory: check it before you act on it.
-- **Free allowance.** With no key, the plugin works through an anonymous ticket (5 calls a day, 15 in all). This page needs two calls, and more if Claude has to retry.
+- **Free allowance.** With no key, the plugin works through an anonymous ticket (10 calls a day, 30 in all). This page needs two calls, and more if Claude has to retry.
 
 The data in this tutorial is synthetic and the page is not investment advice.
 

@@ -134,7 +134,7 @@ The provision falls to {{ secured["ecl"] | ,.0f }}, {{ saving | .0%}} lower, in 
 - **The inputs are yours.** The Z-score is only as good as the accounts, and the function uses one set of coefficients and bands, set out in its description. Check that they suit the borrower's industry and that all seven figures are in the same units.
 - **Look for the tool call.** If the transcript shows no call to a pyvar tool, the answer did not come from pyvar. Ask Claude to show you the arguments it sent.
 - **Everything else in the reply is Claude's.** Commentary, thresholds and accounting views that the tool results do not contain come from Claude's memory: check them against your policy and your auditors.
-- **Free allowance.** With no key, the plugin works through an anonymous ticket (5 calls a day, 15 in all). This page needs three calls, and more if Claude has to retry.
+- **Free allowance.** With no key, the plugin works through an anonymous ticket ({{ TRIAL_DAILY }} calls a day, {{ TRIAL_TOTAL }} in all). This page needs three calls, and more if Claude has to retry.
 
 The data in this tutorial is synthetic and the page is not investment, accounting or regulatory advice.
 

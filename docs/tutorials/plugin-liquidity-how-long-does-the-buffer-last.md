@@ -114,7 +114,7 @@ Claude will usually re-run the buffer size on the worse path as well, so that it
 - **Survival days count full days.** A result of 9 means nine full days survived and a breach on the tenth, as the function's description says.
 - **Look for the tool call.** If the transcript shows no call to a pyvar tool, the answer did not come from pyvar. Ask Claude to show you the arguments it sent.
 - **Everything else in the reply is Claude's.** Commentary that the tool results do not contain comes from Claude's memory: check it against your policy.
-- **Free allowance.** With no key, the plugin works through an anonymous ticket (5 calls a day, 15 in all). This page needs four calls, and more if Claude has to retry.
+- **Free allowance.** With no key, the plugin works through an anonymous ticket (10 calls a day, 30 in all). This page needs four calls, and more if Claude has to retry.
 
 The data in this tutorial is synthetic and the page is not investment or regulatory advice.
 

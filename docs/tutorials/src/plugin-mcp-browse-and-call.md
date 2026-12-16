@@ -91,7 +91,7 @@ The largest counterparty provides {{ concentration["top1_share"] | .0%}} of the 
 
 ## 4. With no key, and with one
 
-With no key set, the first call that needs one makes the plugin ask pyvar.com for an anonymous installation ticket. The plugin's README sets out exactly what that sends and stores: a solved proof-of-work puzzle and nothing else, with the ticket kept in the plugin's own data directory. The ticket lasts 72 hours and allows 5 calls a day, 15 in all, on the 30 keyless functions. When the allowance is spent the answer says so and points to a free key. Nothing is requested when the server starts or when tools are listed, so the listing in step 2 costs nothing.
+With no key set, the first call that needs one makes the plugin ask pyvar.com for an anonymous installation ticket. The plugin's README sets out exactly what that sends and stores: a solved proof-of-work puzzle and nothing else, with the ticket kept in the plugin's own data directory. The ticket lasts 72 hours and allows {{ TRIAL_DAILY }} calls a day, {{ TRIAL_TOTAL }} in all, on the 30 keyless functions. When the allowance is spent the answer says so and points to a free key. Nothing is requested when the server starts or when tools are listed, so the listing in step 2 costs nothing.
 
 A free key lifts those limits and opens every function. Sign in at [pyvar.com](https://www.pyvar.com#get-api-key) with an emailed link or Google, create a key on the dashboard (it starts with `pyvar_`, is shown once, lasts a year and can be revoked there), and set it in the plugin's settings. Do not paste it into the chat. A key you set is always the one the plugin uses, and a free key allows {{ FREE_DAILY }} calls a day across all functions.
 
@@ -100,7 +100,7 @@ A free key lifts those limits and opens every function. Sign in at [pyvar.com](h
 - **The inputs are yours.** pyvar computes what the function computes from the figures you give it; the domain pages in this series show what each answer does and does not mean.
 - **Look for the tool call.** If the transcript shows no call to a pyvar tool, the answer did not come from pyvar. Ask Claude to show you the arguments it sent, and name pyvar in your request.
 - **Everything else in the reply is Claude's.** Commentary that the tool results do not contain comes from Claude's memory: check it before you act on it.
-- **Keyless calls are limited.** 5 a day, 15 in all, on 30 functions. If Claude reports that the allowance is spent, that is the reason; a key removes it.
+- **Keyless calls are limited.** {{ TRIAL_DAILY }} a day, {{ TRIAL_TOTAL }} in all, on 30 functions. If Claude reports that the allowance is spent, that is the reason; a key removes it.
 
 The data in this tutorial is synthetic and the page is not investment or regulatory advice.
 

@@ -119,7 +119,7 @@ The CET1 ratio falls from {{ cet1["cet1_ratio"] | .2%}} to **{{ floored["cet1_ra
 - **The minimum is the bare minimum.** The function compares with the Basel minimum. A bank's actual requirement adds buffers and any supervisory add-on, so "compliant" here is not "no capital problem".
 - **Look for the tool call.** If the transcript shows no call to a pyvar tool, the answer did not come from pyvar. Ask Claude to show you the arguments it sent.
 - **Everything else in the reply is Claude's.** Commentary and regulatory references that the tool results do not contain come from Claude's memory: check them against the rulebook.
-- **Free allowance.** With no key, the plugin works through an anonymous ticket (5 calls a day, 15 in all). This page needs four calls, and more if Claude has to retry.
+- **Free allowance.** With no key, the plugin works through an anonymous ticket ({{ TRIAL_DAILY }} calls a day, {{ TRIAL_TOTAL }} in all). This page needs four calls, and more if Claude has to retry.
 
 The data in this tutorial is synthetic and the page is not regulatory advice.
 

@@ -133,7 +133,7 @@ def _policies() -> dict[str, TierPolicy]:
         "trial": TierPolicy(
             name="trial",
             max_simulations=10_000,
-            daily_requests=5,
+            daily_requests=10,
             monthly_requests=None,
             monthly_simulations=None,
             assistant_group="free",

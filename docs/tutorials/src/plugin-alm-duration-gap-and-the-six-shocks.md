@@ -109,7 +109,7 @@ The sizes are the function's defaults, and the supervisor's calibration has move
 - **A shock is a decimal.** 1% is 0.01. A tool call that sends 1 has asked for a 100% rise.
 - **Look for the tool call.** If the transcript shows no call to a pyvar tool, the answer did not come from pyvar. Ask Claude to show you the arguments it sent.
 - **Everything else in the reply is Claude's.** Commentary and supervisory limits that the tool results do not contain come from Claude's memory: check them against your rulebook.
-- **Free allowance.** With no key, the plugin works through an anonymous ticket (5 calls a day, 15 in all). This page needs two calls, and more if Claude has to retry.
+- **Free allowance.** With no key, the plugin works through an anonymous ticket ({{ TRIAL_DAILY }} calls a day, {{ TRIAL_TOTAL }} in all). This page needs two calls, and more if Claude has to retry.
 
 The data in this tutorial is synthetic and the page is not regulatory advice.
 
