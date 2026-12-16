@@ -6,7 +6,7 @@ A current account can be withdrawn on demand, so by contract it is overnight mon
 
 **You will build** the chain from a balance history to a transfer price: how much of the balance is stable, how it runs off, how long it effectively lasts, and what a loan and a deposit earn against a transfer-pricing curve. The Python code makes 7 API calls; a free key allows 20 a day.
 
-**You need** a free pyvar API key ([how to get one](https://www.pyvar.com/guide-rest-api.html)), Python 3.10 or later, and:
+**You need** a free pyvar API key ([how to get one](https://www.pyvar.com/guide-rest-api.html)), Python 3.11 or later, and:
 
 ```bash
 pip install pyvar-client numpy

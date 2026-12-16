@@ -4,6 +4,7 @@ domain: alm
 level: intermediate
 minutes: 20
 calls: 7
+short: IRRBB: the six shocks
 summary: Build the six Basel rate shocks, measure the change in the economic value of equity against Tier 1 capital, and set it beside the 12-month net interest income effect.
 ---
 
@@ -18,7 +19,7 @@ Basel prescribes six standard rate shocks for the EVE test and an **outlier test
 
 **You will build** both measures for one balance sheet, with five pyvar functions: the shocks, the base EVE, the outlier test (at the standard and at a larger shock), and the NII effect in both directions. The Python code makes [[CALLS]] API calls; a free key allows {{ FREE_DAILY }} a day.
 
-**You need** a free pyvar API key ([how to get one](https://www.pyvar.com/guide-rest-api.html)), Python 3.10 or later, and:
+**You need** a free pyvar API key ([how to get one](https://www.pyvar.com/guide-rest-api.html)), Python 3.11 or later, and:
 
 ```bash
 pip install pyvar-client

@@ -4,6 +4,7 @@ domain: liquidity
 level: intermediate
 minutes: 20
 calls: 6
+short: Survival horizon under stress
 summary: Stress a bank's liquidity three ways, find the day the buffer runs out under a front-loaded run, and size the buffer that carries it through 30 days.
 ---
 
@@ -13,7 +14,7 @@ The LCR is a ratio at a point in time. A treasurer also needs the *path*: if the
 
 **You will build** three stress scenarios for one bank, the day-by-day survival horizon of the worst one, and the buffer that closes the gap, with five pyvar functions. The Python code makes [[CALLS]] API calls; a free key allows {{ FREE_DAILY }} a day.
 
-**You need** a free pyvar API key ([how to get one](https://www.pyvar.com/guide-rest-api.html)), Python 3.10 or later, and:
+**You need** a free pyvar API key ([how to get one](https://www.pyvar.com/guide-rest-api.html)), Python 3.11 or later, and:
 
 ```bash
 pip install pyvar-client

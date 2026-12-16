@@ -4,6 +4,7 @@ domain: alm
 level: intermediate
 minutes: 20
 calls: 7
+short: Deposits and transfer prices
 summary: Estimate how much of a deposit balance is stable, model its run-off, find its duration, and use that to price a loan and a deposit against a funds transfer pricing curve.
 ---
 
@@ -13,7 +14,7 @@ A current account can be withdrawn on demand, so by contract it is overnight mon
 
 **You will build** the chain from a balance history to a transfer price: how much of the balance is stable, how it runs off, how long it effectively lasts, and what a loan and a deposit earn against a transfer-pricing curve. The Python code makes [[CALLS]] API calls; a free key allows {{ FREE_DAILY }} a day.
 
-**You need** a free pyvar API key ([how to get one](https://www.pyvar.com/guide-rest-api.html)), Python 3.10 or later, and:
+**You need** a free pyvar API key ([how to get one](https://www.pyvar.com/guide-rest-api.html)), Python 3.11 or later, and:
 
 ```bash
 pip install pyvar-client numpy

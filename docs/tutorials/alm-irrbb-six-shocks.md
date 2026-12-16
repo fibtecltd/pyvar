@@ -11,7 +11,7 @@ Basel prescribes six standard rate shocks for the EVE test and an **outlier test
 
 **You will build** both measures for one balance sheet, with five pyvar functions: the shocks, the base EVE, the outlier test (at the standard and at a larger shock), and the NII effect in both directions. The Python code makes 7 API calls; a free key allows 20 a day.
 
-**You need** a free pyvar API key ([how to get one](https://www.pyvar.com/guide-rest-api.html)), Python 3.10 or later, and:
+**You need** a free pyvar API key ([how to get one](https://www.pyvar.com/guide-rest-api.html)), Python 3.11 or later, and:
 
 ```bash
 pip install pyvar-client

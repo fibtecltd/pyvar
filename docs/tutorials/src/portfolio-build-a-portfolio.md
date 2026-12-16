@@ -4,6 +4,7 @@ domain: portfolio
 level: intermediate
 minutes: 20
 calls: 7
+short: Build a portfolio
 summary: Compare equal-weight, minimum-variance, maximum-Sharpe and risk-parity portfolios on one five-asset universe, see how fragile the optimiser is, and add a view with Black-Litterman.
 ---
 
@@ -13,7 +14,7 @@ Portfolio construction asks one question, *how much of each asset?*, and there a
 
 **You will build** four portfolios from one universe of five asset classes, compare them, test how much one of them depends on a single forecast, and then show how a view can be blended in without starting from scratch. Six pyvar functions; the Python code makes [[CALLS]] API calls and a free key allows {{ FREE_DAILY }} a day.
 
-**You need** a free pyvar API key ([how to get one](https://www.pyvar.com/guide-rest-api.html)), Python 3.10 or later, and:
+**You need** a free pyvar API key ([how to get one](https://www.pyvar.com/guide-rest-api.html)), Python 3.11 or later, and:
 
 ```bash
 pip install pyvar-client numpy

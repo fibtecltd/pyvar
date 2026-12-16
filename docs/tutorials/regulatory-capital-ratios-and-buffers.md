@@ -6,7 +6,7 @@ A bank's capital position is a set of ratios compared with a stack of requiremen
 
 **You will build** the full position for one bank: the four Basel III ratios, the buffer stack, and the effect of the output floor, with seven pyvar functions. The Python code makes 9 API calls; a free key allows 20 a day.
 
-**You need** a free pyvar API key ([how to get one](https://www.pyvar.com/guide-rest-api.html)), Python 3.10 or later, and:
+**You need** a free pyvar API key ([how to get one](https://www.pyvar.com/guide-rest-api.html)), Python 3.11 or later, and:
 
 ```bash
 pip install pyvar-client

@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<link rel="icon" type="image/svg+xml" href="favicon.svg"/>
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"/>
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png"/>
+<link rel="apple-touch-icon" href="apple-touch-icon.png"/>
+<link rel="canonical" href="https://www.pyvar.com/tutorials.html"/>
+<title>Tutorials — pyvar.com · Fibtec</title>
+<meta name="description" content="16 task-based pyvar tutorials across eight risk domains, each run for real: the same call over REST, the Python client, a notebook and Claude Code."/>
+<meta property="og:type" content="article"/>
+<meta property="og:site_name" content="pyvar.com"/>
+<meta property="og:title" content="Tutorials — pyvar.com"/>
+<meta property="og:description" content="16 task-based pyvar tutorials across eight risk domains, each run for real: the same call over REST, the Python client, a notebook and Claude Code."/>
+<meta property="og:url" content="https://www.pyvar.com/tutorials.html"/>
+<meta property="og:image" content="https://www.pyvar.com/og-image.png"/>
+<meta property="og:image:type" content="image/png"/>
+<meta property="og:image:width" content="2400"/>
+<meta property="og:image:height" content="1260"/>
+<meta property="og:image:alt" content="pyvar.com: a dot-matrix VaR bell curve with the pyvar.com wordmark"/>
+<meta name="twitter:card" content="summary"/>
+<meta name="twitter:title" content="Tutorials — pyvar.com"/>
+<meta name="twitter:description" content="16 task-based pyvar tutorials across eight risk domains, each run for real: the same call over REST, the Python client, a notebook and Claude Code."/>
+<meta name="twitter:image" content="https://www.pyvar.com/apple-touch-icon.png"/>
+<link rel="stylesheet" href="pyvar.css"/>
+<style>
+.guide-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:1px;background:var(--border);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.guide-card{background:var(--bg2);padding:28px 26px;transition:background .15s;display:flex;flex-direction:column;height:100%}
+.guide-card:hover{background:var(--bg3)}
+.guide-eyebrow{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--green);margin-bottom:10px}
+.guide-title{font-family:var(--sans);font-size:19px;font-weight:600;color:var(--text);margin-bottom:10px;line-height:1.3}
+.guide-desc{font-size:13px;font-weight:300;color:var(--text2);line-height:1.6;flex:1}
+.guide-cta{margin-top:16px;font-family:var(--mono);font-size:11px;color:var(--blue)}
+@media(max-width:768px){.guide-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<script src="pyvar.js"></script>
+<script>document.write(buildNav('guides'))</script>
+<main>
+
+<section class="page-hero">
+  <div class="hero-scanlines"></div>
+  <div class="hero-grid-lines"></div>
+  <div class="container" style="position:relative;z-index:1">
+    <div class="reveal" style="font-family:var(--mono);font-size:11px;color:var(--dim)"><a href="/" style="color:var(--dim);text-decoration:none">Fibtec</a> · <a href="/" style="color:var(--dim);text-decoration:none">pyvar.com</a> · <a href="guides.html" style="color:var(--dim);text-decoration:none">Guides</a> · Tutorials</div>
+    <div style="max-width:720px;margin-top:16px">
+      <div style="font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--green);margin-bottom:16px">Documentation</div>
+      <h1 class="h1 reveal d1">16 tutorials, <em>eight domains.</em></h1>
+      <p class="body-lg reveal d2" style="margin:24px 0 0">Each one takes a job a risk team actually does, chains the pyvar functions it needs, and ends in something you could hand to a colleague. Every output on these pages was produced by running the code on the page, on synthetic data, and a build fails if a sentence stops being true of the numbers.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="guide-grid reveal">
+      <a href="tutorial-market-risk-daily-var-report.html" class="guide-card">
+        <div class="guide-eyebrow">Market risk · beginner · 15 min</div>
+        <div class="guide-title">Your daily VaR report: four methods, one book, and what drives the risk</div>
+        <div class="guide-desc">Measure the one-day 99% VaR of a five-asset book four ways, add Expected Shortfall, and find the position that drives the risk.</div>
+        <div class="guide-cta">6 API calls →</div>
+      </a>
+      <a href="tutorial-market-risk-stress-testing.html" class="guide-card">
+        <div class="guide-eyebrow">Market risk · beginner · 15 min</div>
+        <div class="guide-title">Stress testing a book: replay history, impose a scenario, ask what it would take to lose</div>
+        <div class="guide-desc">Replay every historical day against today&#x27;s book, apply a hypothetical crisis, and run a reverse stress test to find the most plausible scenario that costs a given amount.</div>
+        <div class="guide-cta">6 API calls →</div>
+      </a>
+      <a href="tutorial-credit-risk-ifrs9-ecl.html" class="guide-card">
+        <div class="guide-eyebrow">Credit risk · intermediate · 20 min</div>
+        <div class="guide-title">IFRS 9 expected credit loss for a loan book: stage it, measure it, weight the scenarios</div>
+        <div class="guide-desc">Classify three loans into IFRS 9 stages, compute the 12-month or lifetime ECL each stage requires, and weight a base and a downside scenario into one provision.</div>
+        <div class="guide-cta">11 API calls →</div>
+      </a>
+      <a href="tutorial-credit-risk-sa-vs-irb-capital.html" class="guide-card">
+        <div class="guide-eyebrow">Credit risk · intermediate · 20 min</div>
+        <div class="guide-title">Standardised or IRB? Credit risk capital for a corporate loan book</div>
+        <div class="guide-desc">Compute risk-weighted assets for three borrowers under the Basel standardised, foundation IRB and advanced IRB approaches, and see where the capital saving, if any, comes from.</div>
+        <div class="guide-cta">11 API calls →</div>
+      </a>
+      <a href="tutorial-liquidity-lcr-nsfr-monitor.html" class="guide-card">
+        <div class="guide-eyebrow">Liquidity risk · beginner · 20 min</div>
+        <div class="guide-title">Monitor your LCR and NSFR: from the balance sheet to two ratios</div>
+        <div class="guide-desc">Value the liquid-asset buffer by level, compute 30-day stressed outflows, and calculate the Basel III Liquidity Coverage Ratio and Net Stable Funding Ratio for one balance sheet.</div>
+        <div class="guide-cta">8 API calls →</div>
+      </a>
+      <a href="tutorial-liquidity-survival-horizon.html" class="guide-card">
+        <div class="guide-eyebrow">Liquidity risk · intermediate · 20 min</div>
+        <div class="guide-title">How long do we survive a run? Stress scenarios, survival horizon and buffer size</div>
+        <div class="guide-desc">Stress a bank&#x27;s liquidity three ways, find the day the buffer runs out under a front-loaded run, and size the buffer that carries it through 30 days.</div>
+        <div class="guide-cta">6 API calls →</div>
+      </a>
+      <a href="tutorial-operational-kri-and-sma.html" class="guide-card">
+        <div class="guide-eyebrow">Operational risk · beginner · 15 min</div>
+        <div class="guide-title">KRIs, early warning and SMA capital: the operational risk dashboard</div>
+        <div class="guide-desc">Classify four key risk indicators against their thresholds, spot the one that is drifting before it breaches, compute Basel&#x27;s standardised measurement approach capital and allocate it to business lines.</div>
+        <div class="guide-cta">8 API calls →</div>
+      </a>
+      <a href="tutorial-operational-loss-data-to-opvar.html" class="guide-card">
+        <div class="guide-eyebrow">Operational risk · intermediate · 20 min</div>
+        <div class="guide-title">From loss data to operational VaR: frequency, severity and the 99.9% tail</div>
+        <div class="guide-desc">Fit a frequency and a severity distribution to ten years of operational loss events, simulate the annual loss distribution and read off the 99.9% operational VaR, and see how noisy that tail is.</div>
+        <div class="guide-cta">5 API calls →</div>
+      </a>
+      <a href="tutorial-portfolio-build-a-portfolio.html" class="guide-card">
+        <div class="guide-eyebrow">Portfolio analytics · intermediate · 20 min</div>
+        <div class="guide-title">Build a portfolio: four ways to turn the same data into weights</div>
+        <div class="guide-desc">Compare equal-weight, minimum-variance, maximum-Sharpe and risk-parity portfolios on one five-asset universe, see how fragile the optimiser is, and add a view with Black-Litterman.</div>
+        <div class="guide-cta">7 API calls →</div>
+      </a>
+      <a href="tutorial-portfolio-judge-the-result.html" class="guide-card">
+        <div class="guide-eyebrow">Portfolio analytics · beginner · 15 min</div>
+        <div class="guide-title">Judge the result: Sharpe, drawdown, tracking error and where the outperformance came from</div>
+        <div class="guide-desc">Evaluate a fund against its benchmark with risk-adjusted return, downside risk, drawdown, tracking error and the information ratio, then split its active return into allocation and selection.</div>
+        <div class="guide-cta">9 API calls →</div>
+      </a>
+      <a href="tutorial-regulatory-capital-ratios-and-buffers.html" class="guide-card">
+        <div class="guide-eyebrow">Regulatory · intermediate · 20 min</div>
+        <div class="guide-title">Capital ratios, buffers and the output floor: where does the bank really stand?</div>
+        <div class="guide-desc">Compute the Basel III capital and leverage ratios, build the combined buffer requirement, and see how the Basel IV output floor can move a bank from comfortable to restricted.</div>
+        <div class="guide-cta">9 API calls →</div>
+      </a>
+      <a href="tutorial-regulatory-icaap-capital-assessment.html" class="guide-card">
+        <div class="guide-eyebrow">Regulatory · intermediate · 20 min</div>
+        <div class="guide-title">An ICAAP capital assessment: from Pillar 1 to the capital you should hold</div>
+        <div class="guide-desc">Stack Pillar 1, Pillar 2A, the combined buffer and a Pillar 2B stress buffer for one bank, and see at which layer its available capital runs out.</div>
+        <div class="guide-cta">5 API calls →</div>
+      </a>
+      <a href="tutorial-derivatives-curve-bond-and-swap.html" class="guide-card">
+        <div class="guide-eyebrow">Derivatives · intermediate · 20 min</div>
+        <div class="guide-title">A curve, a bond and a swap: from par rates to duration and a swap valuation</div>
+        <div class="guide-desc">Bootstrap a zero curve from par rates, price a bond and measure its duration and convexity, and value an interest rate swap off the same curve.</div>
+        <div class="guide-cta">7 API calls →</div>
+      </a>
+      <a href="tutorial-derivatives-option-pricing-and-greeks.html" class="guide-card">
+        <div class="guide-eyebrow">Derivatives · beginner · 20 min</div>
+        <div class="guide-title">Price an option and read its Greeks: Black-Scholes, Monte Carlo and early exercise</div>
+        <div class="guide-desc">Price a European option in closed form, read its Greeks and check them by bumping the inputs, cross-check with Monte Carlo, and price an American put that can be exercised early.</div>
+        <div class="guide-cta">10 API calls →</div>
+      </a>
+      <a href="tutorial-alm-deposits-and-ftp.html" class="guide-card">
+        <div class="guide-eyebrow">ALM · intermediate · 20 min</div>
+        <div class="guide-title">Deposits and transfer prices: how long is a current account, and what is it worth?</div>
+        <div class="guide-desc">Estimate how much of a deposit balance is stable, model its run-off, find its duration, and use that to price a loan and a deposit against a funds transfer pricing curve.</div>
+        <div class="guide-cta">7 API calls →</div>
+      </a>
+      <a href="tutorial-alm-irrbb-six-shocks.html" class="guide-card">
+        <div class="guide-eyebrow">ALM · intermediate · 20 min</div>
+        <div class="guide-title">IRRBB in practice: the six standard shocks, EVE and NII</div>
+        <div class="guide-desc">Build the six Basel rate shocks, measure the change in the economic value of equity against Tier 1 capital, and set it beside the 12-month net interest income effect.</div>
+        <div class="guide-cta">7 API calls →</div>
+      </a>
+    </div>
+    <p class="body-md reveal" style="margin:32px 0 0;max-width:760px">Every tutorial runs on a free API key: the longest makes 11 calls and a free key allows 20 a day. You will need Python 3.11 or later and <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">pip install pyvar-client</code>. The pages are built from <a href="https://github.com/fibtecltd/pyvar/tree/master/docs/tutorials" target="_blank" rel="noopener" style="color:var(--green)">docs/tutorials</a> by <a href="https://github.com/fibtecltd/pyvar/blob/master/scripts/generate_tutorials.py" target="_blank" rel="noopener" style="color:var(--green)">scripts/generate_tutorials.py</a>.</p>
+  </div>
+</section>
+
+<section class="section-dark" style="padding:56px 0;text-align:center">
+  <div class="container">
+    <div class="label reveal" style="justify-content:center">Keep going</div>
+    <h2 class="h2 reveal" style="margin-bottom:28px">The <em>official guides</em></h2>
+    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap" class="reveal">
+      <a href="guide-rest-api.html" class="btn-ghost">REST API guide →</a>
+      <a href="guide-pyvar-client.html" class="btn-ghost">Python SDK guide →</a>
+      <a href="guide-pyvar-jupyter.html" class="btn-ghost">Jupyter guide →</a>
+      <a href="guide-claude-plugins.html" class="btn-ghost">Claude Code plugins guide →</a>
+      <a href="https://github.com/fibtecltd/pyvar" target="_blank" rel="noopener" class="btn-green">GitHub ↗</a>
+    </div>
+  </div>
+</section>
+
+</main>
+<!-- site-links:start (generated by scripts/sync_portal_seo.py; edit the script, not this block) -->
+<nav class="site-links" aria-label="All pages">
+  <div class="container">
+    <div class="site-links-col"><span class="site-links-title">Start</span><a href="/">Home</a><a href="plugins.html">Claude Code plugins</a><a href="local.html">pyvar Local (offline)</a><a href="guides.html">All guides</a></div>
+    <div class="site-links-col"><span class="site-links-title">Domains</span><a href="domain-market-risk.html">Market Risk</a><a href="domain-credit-risk.html">Credit Risk</a><a href="domain-liquidity-risk.html">Liquidity Risk</a><a href="domain-operational-risk.html">Operational Risk</a><a href="domain-portfolio-analytics.html">Portfolio Analytics</a><a href="domain-regulatory.html">Regulatory &amp; Compliance</a><a href="domain-derivatives.html">Derivatives &amp; Pricing</a><a href="domain-alm.html">ALM &amp; Balance Sheet</a></div>
+    <div class="site-links-col"><span class="site-links-title">Guides</span><a href="guide-rest-api.html">REST API</a><a href="guide-pyvar-client.html">Python SDK</a><a href="guide-pyvar-jupyter.html">Jupyter</a><a href="guide-claude-plugins.html">Claude plugins guide</a><a href="guide-technical-deepdive.html">Compute engine</a></div>
+    <div class="site-links-col"><span class="site-links-title">Tutorials</span><a href="tutorials.html">All tutorials</a><a href="tutorial-market-risk-daily-var-report.html">Your daily VaR report</a><a href="tutorial-market-risk-stress-testing.html">Stress testing a book</a><a href="tutorial-credit-risk-ifrs9-ecl.html">IFRS 9 expected credit loss</a><a href="tutorial-credit-risk-sa-vs-irb-capital.html">Standardised or IRB capital</a><a href="tutorial-liquidity-lcr-nsfr-monitor.html">Monitor LCR and NSFR</a><a href="tutorial-liquidity-survival-horizon.html">Survival horizon under stress</a><a href="tutorial-operational-kri-and-sma.html">KRIs and SMA capital</a><a href="tutorial-operational-loss-data-to-opvar.html">Loss data to operational VaR</a><a href="tutorial-portfolio-build-a-portfolio.html">Build a portfolio</a><a href="tutorial-portfolio-judge-the-result.html">Judge the result</a><a href="tutorial-regulatory-capital-ratios-and-buffers.html">Capital ratios and buffers</a><a href="tutorial-regulatory-icaap-capital-assessment.html">An ICAAP capital assessment</a><a href="tutorial-derivatives-curve-bond-and-swap.html">A curve, a bond and a swap</a><a href="tutorial-derivatives-option-pricing-and-greeks.html">Option prices and Greeks</a><a href="tutorial-alm-deposits-and-ftp.html">Deposits and transfer prices</a><a href="tutorial-alm-irrbb-six-shocks.html">IRRBB: the six shocks</a></div>
+    <div class="site-links-col"><span class="site-links-title">Legal</span><a href="privacy.html">Privacy policy</a><a href="terms.html">Terms of service</a></div>
+  </div>
+</nav>
+<!-- site-links:end -->
+<script>document.write(buildFooter())</script>
+<script>
+initReveal(); initNav();
+</script>
+</body>
+</html>

@@ -4,6 +4,7 @@ domain: operational
 level: beginner
 minutes: 15
 calls: 8
+short: KRIs and SMA capital
 summary: Classify four key risk indicators against their thresholds, spot the one that is drifting before it breaches, compute Basel's standardised measurement approach capital and allocate it to business lines.
 ---
 
@@ -13,7 +14,7 @@ Operational risk has two clocks. **Key risk indicators (KRIs)** run on the short
 
 **You will build** the monthly operational risk page that shows both, with four pyvar functions: a red/amber/green classification of four KRIs, the trend of one, the SMA capital with and without the loss history, and the allocation of that capital to business lines. The Python code makes [[CALLS]] API calls; a free key allows {{ FREE_DAILY }} a day.
 
-**You need** a free pyvar API key ([how to get one](https://www.pyvar.com/guide-rest-api.html)), Python 3.10 or later, and:
+**You need** a free pyvar API key ([how to get one](https://www.pyvar.com/guide-rest-api.html)), Python 3.11 or later, and:
 
 ```bash
 pip install pyvar-client numpy

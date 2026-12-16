@@ -10,7 +10,7 @@ VaR describes a normal bad day. Stress testing asks about the abnormal ones, and
 
 **You will build** all three for a book with four risk factors, with three pyvar functions. The Python code makes 6 API calls; a free key allows 20 a day.
 
-**You need** a free pyvar API key ([how to get one](https://www.pyvar.com/guide-rest-api.html)), Python 3.10 or later, and:
+**You need** a free pyvar API key ([how to get one](https://www.pyvar.com/guide-rest-api.html)), Python 3.11 or later, and:
 
 ```bash
 pip install pyvar-client numpy

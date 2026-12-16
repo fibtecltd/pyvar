@@ -6,7 +6,7 @@ Every morning a risk team answers the same three questions about the book: *how 
 
 **You will build** a one-page report: the 99% one-day Value at Risk by four methods, the 97.5% Expected Shortfall that FRTB uses, and the contribution of each position to the total.
 
-**You need** a free pyvar API key ([how to get one](https://www.pyvar.com/guide-rest-api.html)), Python 3.10 or later, and two packages:
+**You need** a free pyvar API key ([how to get one](https://www.pyvar.com/guide-rest-api.html)), Python 3.11 or later, and two packages:
 
 ```bash
 pip install pyvar-client numpy

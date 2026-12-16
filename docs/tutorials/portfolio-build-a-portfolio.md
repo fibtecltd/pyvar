@@ -6,7 +6,7 @@ Portfolio construction asks one question, *how much of each asset?*, and there a
 
 **You will build** four portfolios from one universe of five asset classes, compare them, test how much one of them depends on a single forecast, and then show how a view can be blended in without starting from scratch. Six pyvar functions; the Python code makes 7 API calls and a free key allows 20 a day.
 
-**You need** a free pyvar API key ([how to get one](https://www.pyvar.com/guide-rest-api.html)), Python 3.10 or later, and:
+**You need** a free pyvar API key ([how to get one](https://www.pyvar.com/guide-rest-api.html)), Python 3.11 or later, and:
 
 ```bash
 pip install pyvar-client numpy

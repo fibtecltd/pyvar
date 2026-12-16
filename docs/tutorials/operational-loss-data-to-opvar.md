@@ -11,7 +11,7 @@ Simulating many years from the two gives an annual loss distribution, and the ca
 
 **You will build** that calculation from raw loss data, with five pyvar functions, and then look at how reliable the 99.9% number is. The Python code makes 5 API calls; a free key allows 20 a day.
 
-**You need** a free pyvar API key ([how to get one](https://www.pyvar.com/guide-rest-api.html)), Python 3.10 or later, and:
+**You need** a free pyvar API key ([how to get one](https://www.pyvar.com/guide-rest-api.html)), Python 3.11 or later, and:
 
 ```bash
 pip install pyvar-client numpy

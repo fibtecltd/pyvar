@@ -4,6 +4,7 @@ domain: liquidity
 level: beginner
 minutes: 20
 calls: 8
+short: Monitor LCR and NSFR
 summary: Value the liquid-asset buffer by level, compute 30-day stressed outflows, and calculate the Basel III Liquidity Coverage Ratio and Net Stable Funding Ratio for one balance sheet.
 ---
 
@@ -16,7 +17,7 @@ Basel III asks every bank two liquidity questions, and they are different questi
 
 **You will build** the monthly monitoring calculation for one balance sheet, from the raw balances to both ratios, with eight pyvar calls. The Python code makes [[CALLS]] API calls; a free key allows {{ FREE_DAILY }} a day.
 
-**You need** a free pyvar API key ([how to get one](https://www.pyvar.com/guide-rest-api.html)), Python 3.10 or later, and:
+**You need** a free pyvar API key ([how to get one](https://www.pyvar.com/guide-rest-api.html)), Python 3.11 or later, and:
 
 ```bash
 pip install pyvar-client

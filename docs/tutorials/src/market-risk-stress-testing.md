@@ -4,6 +4,7 @@ domain: market-risk
 level: beginner
 minutes: 15
 calls: 6
+short: Stress testing a book
 summary: Replay every historical day against today's book, apply a hypothetical crisis, and run a reverse stress test to find the most plausible scenario that costs a given amount.
 ---
 
@@ -17,7 +18,7 @@ VaR describes a normal bad day. Stress testing asks about the abnormal ones, and
 
 **You will build** all three for a book with four risk factors, with three pyvar functions. The Python code makes [[CALLS]] API calls; a free key allows {{ FREE_DAILY }} a day.
 
-**You need** a free pyvar API key ([how to get one](https://www.pyvar.com/guide-rest-api.html)), Python 3.10 or later, and:
+**You need** a free pyvar API key ([how to get one](https://www.pyvar.com/guide-rest-api.html)), Python 3.11 or later, and:
 
 ```bash
 pip install pyvar-client numpy

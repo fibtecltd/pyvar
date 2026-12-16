@@ -12,7 +12,7 @@ Then the figure is weighted across forward-looking economic scenarios. This tuto
 
 **You will build** the provision for a three-loan book with four pyvar functions. The Python code makes 11 API calls; a free key allows 20 a day.
 
-**You need** a free pyvar API key ([how to get one](https://www.pyvar.com/guide-rest-api.html)), Python 3.10 or later, and:
+**You need** a free pyvar API key ([how to get one](https://www.pyvar.com/guide-rest-api.html)), Python 3.11 or later, and:
 
 ```bash
 pip install pyvar-client

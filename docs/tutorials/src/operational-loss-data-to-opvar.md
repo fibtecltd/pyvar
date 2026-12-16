@@ -4,6 +4,7 @@ domain: operational
 level: intermediate
 minutes: 20
 calls: 5
+short: Loss data to operational VaR
 summary: Fit a frequency and a severity distribution to ten years of operational loss events, simulate the annual loss distribution and read off the 99.9% operational VaR, and see how noisy that tail is.
 ---
 
@@ -18,7 +19,7 @@ Simulating many years from the two gives an annual loss distribution, and the ca
 
 **You will build** that calculation from raw loss data, with five pyvar functions, and then look at how reliable the 99.9% number is. The Python code makes [[CALLS]] API calls; a free key allows {{ FREE_DAILY }} a day.
 
-**You need** a free pyvar API key ([how to get one](https://www.pyvar.com/guide-rest-api.html)), Python 3.10 or later, and:
+**You need** a free pyvar API key ([how to get one](https://www.pyvar.com/guide-rest-api.html)), Python 3.11 or later, and:
 
 ```bash
 pip install pyvar-client numpy

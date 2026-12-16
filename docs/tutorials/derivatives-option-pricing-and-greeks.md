@@ -6,7 +6,7 @@ An option has a price and a set of sensitivities: how much the price moves when 
 
 **You will build** a small option desk calculation: the closed-form price, the Greeks and a delta hedge, a Monte Carlo check, and an American put. Five pyvar functions; the Python code makes 10 API calls and a free key allows 20 a day.
 
-**You need** a free pyvar API key ([how to get one](https://www.pyvar.com/guide-rest-api.html)), Python 3.10 or later, and:
+**You need** a free pyvar API key ([how to get one](https://www.pyvar.com/guide-rest-api.html)), Python 3.11 or later, and:
 
 ```bash
 pip install pyvar-client

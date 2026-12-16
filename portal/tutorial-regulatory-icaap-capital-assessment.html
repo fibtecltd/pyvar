@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<link rel="icon" type="image/svg+xml" href="favicon.svg"/>
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"/>
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png"/>
+<link rel="apple-touch-icon" href="apple-touch-icon.png"/>
+<link rel="canonical" href="https://www.pyvar.com/tutorial-regulatory-icaap-capital-assessment.html"/>
+<title>An ICAAP capital assessment: from Pillar 1 to the capital you should hold — pyvar.com · Fibtec</title>
+<meta name="description" content="Stack Pillar 1, Pillar 2A, the combined buffer and a Pillar 2B stress buffer for one bank, and see at which layer its available capital runs out."/>
+<meta property="og:type" content="article"/>
+<meta property="og:site_name" content="pyvar.com"/>
+<meta property="og:title" content="An ICAAP capital assessment: from Pillar 1 to the capital you should hold — pyvar.com"/>
+<meta property="og:description" content="Stack Pillar 1, Pillar 2A, the combined buffer and a Pillar 2B stress buffer for one bank, and see at which layer its available capital runs out."/>
+<meta property="og:url" content="https://www.pyvar.com/tutorial-regulatory-icaap-capital-assessment.html"/>
+<meta property="og:image" content="https://www.pyvar.com/og-image.png"/>
+<meta property="og:image:type" content="image/png"/>
+<meta property="og:image:width" content="2400"/>
+<meta property="og:image:height" content="1260"/>
+<meta property="og:image:alt" content="pyvar.com: a dot-matrix VaR bell curve with the pyvar.com wordmark"/>
+<meta name="twitter:card" content="summary"/>
+<meta name="twitter:title" content="An ICAAP capital assessment: from Pillar 1 to the capital you should hold — pyvar.com"/>
+<meta name="twitter:description" content="Stack Pillar 1, Pillar 2A, the combined buffer and a Pillar 2B stress buffer for one bank, and see at which layer its available capital runs out."/>
+<meta name="twitter:image" content="https://www.pyvar.com/apple-touch-icon.png"/>
+<link rel="stylesheet" href="pyvar.css"/>
+</head>
+<body>
+<script src="pyvar.js"></script>
+<script>document.write(buildNav('guides'))</script>
+<main>
+
+<section class="page-hero">
+  <div class="hero-scanlines"></div>
+  <div class="hero-grid-lines"></div>
+  <div class="container" style="position:relative;z-index:1">
+    <div class="reveal" style="font-family:var(--mono);font-size:11px;color:var(--dim)"><a href="/" style="color:var(--dim);text-decoration:none">Fibtec</a> · <a href="/" style="color:var(--dim);text-decoration:none">pyvar.com</a> · <a href="guides.html" style="color:var(--dim);text-decoration:none">Guides</a> · <a href="tutorials.html" style="color:var(--dim);text-decoration:none">Tutorials</a></div>
+    <div style="margin-top:16px;max-width:820px">
+      <div style="font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--green);margin-bottom:16px"><a href="domain-regulatory.html" style="color:inherit;text-decoration:none">Regulatory</a> · tutorial</div>
+      <h1 class="h1 reveal d1" style="font-size:clamp(28px,4vw,44px)">An ICAAP capital assessment: from Pillar 1 to the capital you should hold</h1>
+      <p class="body-lg reveal d2" style="margin:24px 0 0">Stack Pillar 1, Pillar 2A, the combined buffer and a Pillar 2B stress buffer for one bank, and see at which layer its available capital runs out.</p>
+      <div class="reveal d2" style="margin-top:20px;font-family:var(--mono);font-size:11px;color:var(--dim)">Level: intermediate · 20 minutes · 5 API calls (a free key allows 20 a day)</div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="reveal" style="max-width:760px;margin:0 auto">
+<p class="body-md" style="margin:16px 0">The minimum capital rule is only the bottom layer. In the internal capital adequacy assessment process (ICAAP), a bank assesses the capital it needs for the risks the minimum does not capture, and the supervisor reviews that assessment (the SREP) and may add to it. The result is a stack of layers, each with a different consequence if the bank falls into it.</p>
+<p class="body-md" style="margin:16px 0"><strong>You will build</strong> the capital stack for one bank and find where its available capital runs out, with five pyvar functions. The Python code makes 5 API calls; a free key allows 20 a day.</p>
+<p class="body-md" style="margin:16px 0"><strong>You need</strong> a free pyvar API key (<a href="guide-rest-api.html" style="color:var(--green)">how to get one</a>), Python 3.11 or later, and:</p>
+<pre class="code-block" style="margin:20px 0">pip install pyvar-client
+export PYVAR_API_KEY=pyvar_...</pre>
+<p class="body-md" style="margin:16px 0">The bank is invented. The outputs on this page were produced by running exactly these blocks.</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">1. The inputs</h2>
+<p class="body-md" style="margin:16px 0">All amounts are in millions. Pillar 1 is the 8% minimum on RWA. The bank's own assessment adds capital for three risks the minimum does not cover, a supervisory stress test projects a peak loss of capital, and the buffers come from the combined requirement.</p>
+<pre class="code-block" style="margin:20px 0">from pyvar_client import Client
+
+M = 1_000_000
+rwa = 50_000 * M
+pillar1 = 0.08 * rwa
+pillar2_risks = {"Credit concentration": 600 * M, "Interest rate risk in the banking book": 450 * M, "Pension obligations": 300 * M}
+stress_depletion = 1_800 * M          # peak fall in CET1 in the supervisory stress scenario
+available_capital = 9_000 * M
+
+print(f"RWA {rwa / M:,.0f}   Pillar 1 (8%) {pillar1 / M:,.0f}   available capital {available_capital / M:,.0f}")
+for name, amount in pillar2_risks.items():
+    print(f"  add-on: {name:&lt;42}{amount / M:&gt;6,.0f}")
+print(f"Stress-test peak depletion: {stress_depletion / M:,.0f}")</pre>
+<pre class="code-block" style="margin:-8px 0 20px;border-left:3px solid var(--green)">RWA 50,000   Pillar 1 (8%) 4,000   available capital 9,000
+  add-on: Credit concentration                         600
+  add-on: Interest rate risk in the banking book       450
+  add-on: Pension obligations                          300
+Stress-test peak depletion: 1,800</pre>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">2. Pillar 2A and the supervisory requirement</h2>
+<p class="body-md" style="margin:16px 0">Pillar 2A adds capital for risks that Pillar 1 under- or un-covers. The SREP turns it into a total requirement.</p>
+<pre class="code-block" style="margin:20px 0">client = Client()  # reads PYVAR_API_KEY
+reg = client.regulatory
+
+p2a = reg.pillar_2a_capital(risk_addons=list(pillar2_risks.values()), risk_weighted_assets=rwa)
+srep = reg.srep_capital_add_on(
+    pillar1_requirement=pillar1, pillar2a_addon_ratio=p2a["pillar2a_ratio"], risk_weighted_assets=rwa
+)
+print(f"Pillar 2A:                 {p2a['pillar2a_capital'] / M:&gt;8,.0f}   {p2a['pillar2a_ratio']:.2%} of RWA   ({p2a['n_components']} components)")
+print(f"Total SREP requirement:    {srep['total_srep_requirement'] / M:&gt;8,.0f}   {srep['tscr_ratio']:.2%} of RWA")</pre>
+<pre class="code-block" style="margin:-8px 0 20px;border-left:3px solid var(--green)">Pillar 2A:                    1,350   2.70% of RWA   (3 components)
+Total SREP requirement:       5,350   10.70% of RWA</pre>
+<p class="body-md" style="margin:16px 0">The three add-ons total 1,350, which is 2.7% of RWA. Added to Pillar 1's 4,000, the total SREP requirement is 5,350, or 10.7% of RWA.</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">3. The buffers and the stress buffer</h2>
+<pre class="code-block" style="margin:20px 0"># the same buffer inputs as in the capital ratios tutorial: 2.5% conservation, 1.44% countercyclical, 1% systemic
+cbr = reg.combined_buffer_requirement(
+    capital_conservation_buffer_ratio=0.025, countercyclical_buffer_ratio=0.0144,
+    systemic_buffer_ratio=0.01, risk_weighted_assets=rwa,
+)
+p2b = reg.pillar_2b_stress_buffer(stressed_capital_depletion=stress_depletion, risk_weighted_assets=rwa)
+print(f"Combined buffer:           {cbr['combined_buffer_capital'] / M:&gt;8,.0f}   {cbr['combined_buffer_ratio']:.2%} of RWA")
+print(f"Pillar 2B stress buffer:   {p2b['pillar2b_buffer'] / M:&gt;8,.0f}   {p2b['buffer_ratio']:.2%} of RWA")</pre>
+<pre class="code-block" style="margin:-8px 0 20px;border-left:3px solid var(--green)">Combined buffer:              2,470   4.94% of RWA
+Pillar 2B stress buffer:      1,800   3.60% of RWA</pre>
+<p class="body-md" style="margin:16px 0">The combined buffer is 2,470 (4.94%): conservation, countercyclical and systemic. The Pillar 2B buffer is sized to the stress test: the bank should hold enough above its requirements to absorb the 1,800 of depletion the scenario projects, which is 3.6% of RWA.</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">4. The ICAAP view and the stack</h2>
+<p class="body-md" style="margin:16px 0"><code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">icaap_capital_assessment</code> aggregates Pillar 1 with the internally assessed risk components and compares the result with the available capital.</p>
+<pre class="code-block" style="margin:20px 0">icaap = reg.icaap_capital_assessment(
+    pillar1_capital=pillar1,
+    risk_capital_components=list(pillar2_risks.values()),
+    available_capital=available_capital,
+)
+print(f"ICAAP capital requirement: {icaap['total_capital_requirement'] / M:&gt;8,.0f}   (Pillar 1 {pillar1 / M:,.0f} + Pillar 2 {icaap['pillar2_capital'] / M:,.0f})")
+print(f"Available capital:         {icaap['available_capital'] / M:&gt;8,.0f}   surplus {icaap['capital_surplus'] / M:,.0f}   adequate: {icaap['adequate']}")
+
+layers = [
+    ("Pillar 1 + Pillar 2A", srep["total_srep_requirement"]),
+    ("+ combined buffer", cbr["combined_buffer_capital"]),
+    ("+ Pillar 2B stress buffer", p2b["pillar2b_buffer"]),
+]
+running = 0.0
+print()
+print(f"{'layer':&lt;28}{'amount':&gt;9}{'cumulative':&gt;12}{'headroom':&gt;10}")
+for name, amount in layers:
+    running += amount
+    print(f"{name:&lt;28}{amount / M:&gt;9,.0f}{running / M:&gt;12,.0f}{(available_capital - running) / M:&gt;10,.0f}")</pre>
+<pre class="code-block" style="margin:-8px 0 20px;border-left:3px solid var(--green)">ICAAP capital requirement:    5,350   (Pillar 1 4,000 + Pillar 2 1,350)
+Available capital:            9,000   surplus 3,650   adequate: True
+
+layer                          amount  cumulative  headroom
+Pillar 1 + Pillar 2A            5,350       5,350     3,650
++ combined buffer               2,470       7,820     1,180
++ Pillar 2B stress buffer       1,800       9,620      -620</pre>
+<p class="body-md" style="margin:16px 0">Against the ICAAP requirement of 5,350 the bank has a surplus of 3,650, and the function says capital is adequate. The ICAAP figure equals the SREP requirement from section 2, because both are Pillar 1 plus the same three add-ons.</p>
+<p class="body-md" style="margin:16px 0">The stack tells you more. The bank clears the buffers, with 1,180 of headroom after them, and runs out in the last layer: with the Pillar 2B stress buffer it is 620 short. The two shortfalls mean different things. Falling into the combined buffer restricts distributions by rule; falling short of a stress buffer is a conversation with the supervisor about where capital would be after the stress. How each layer is treated depends on your regime: in some jurisdictions the stress layer is guidance, not a hard requirement.</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">The same call from REST, a notebook and Claude Code</h2>
+<p class="body-md" style="margin:16px 0">Here is the Pillar 2A calculation from section 2 through the three other surfaces.</p>
+<pre class="code-block" style="margin:20px 0">p2a_params = {"risk_addons": [600 * M, 450 * M, 300 * M], "risk_weighted_assets": rwa}</pre>
+<h4 style="font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--green);margin:28px 0 10px">Over REST (curl)</h4>
+<pre class="code-block" style="margin:20px 0">curl -s -X POST https://www.pyvar.com/api/v1/regulatory/pillar_2a_capital \
+  -H "Authorization: Bearer $PYVAR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d @- &lt;&lt;'JSON'
+{
+  "risk_addons": [600000000, 450000000, 300000000],
+  "risk_weighted_assets": 50000000000
+}
+JSON</pre>
+<pre class="code-block" style="margin:20px 0">{
+  "pillar2a_capital": 1350000000.0,
+  "pillar2a_ratio": 0.027,
+  "n_components": 3
+}</pre>
+<h4 style="font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--green);margin:28px 0 10px">In a Jupyter notebook (pyvar-jupyter)</h4>
+<p class="body-md" style="margin:16px 0">Set <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">PYVAR_API_KEY</code> before you start the kernel, then load the extension in one cell and call the function in the next:</p>
+<pre class="code-block" style="margin:20px 0">%load_ext pyvar_jupyter</pre>
+<pre class="code-block" style="margin:20px 0">%%pyvar regulatory.pillar_2a_capital
+{
+  "risk_addons": [600000000, 450000000, 300000000],
+  "risk_weighted_assets": 50000000000
+}</pre>
+<p class="body-md" style="margin:16px 0">The result is the same object.</p>
+<h4 style="font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--green);margin:28px 0 10px">In Claude Code (the pyvar-mcp server or the plugin)</h4>
+<blockquote class="body-md" style="margin:16px 0;padding:12px 18px;border-left:3px solid var(--green);background:var(--bg2);color:var(--text2)">Using pyvar, what is the Pillar 2A capital for three risk add-ons of 600, 450 and 300 million on 50 billion of RWA?</blockquote>
+<p class="body-md" style="margin:16px 0">Claude calls the <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">pillar_2a_capital</code> tool with the same arguments (<code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">risk_addons</code>, <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">risk_weighted_assets</code>) and reads back the same result:</p>
+<pre class="code-block" style="margin:20px 0">{
+  "pillar2a_capital": 1350000000.0,
+  "pillar2a_ratio": 0.027,
+  "n_components": 3
+}</pre>
+<p class="body-md" style="margin:16px 0">All four surfaces were run for this page and returned identical numbers; the build fails if any one differs.</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">What to check before you rely on it</h2>
+<ul class="body-md" style="margin:16px 0 16px 22px;line-height:1.7"><li style="margin:6px 0"><strong>The layers are regime-specific.</strong> This tutorial follows the usual European and UK shape (Pillar 1, Pillar 2A, combined buffer, Pillar 2B or guidance). Which layers are requirements, which are guidance, and how they are ordered depends on your supervisor.</li><li style="margin:6px 0"><strong>Own funds composition.</strong> Each layer has rules on how much must be CET1. This tutorial compares total available capital with total layers; the composition test is separate.</li><li style="margin:6px 0"><strong>The add-ons are the point.</strong> The quality of an ICAAP is in how each Pillar 2 amount is derived: the risk-specific functions (<code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">irrbb_internal_model</code>, <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">credit_concentration_risk_hhi</code>, <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">oprisk_economic_capital</code>) are where that work lives.</li><li style="margin:6px 0"><strong>The stress depletion is an input.</strong> pyvar sizes the buffer from the depletion you give it; the stress test that produces it is your own or your supervisor's.</li><li style="margin:6px 0"><strong>Not advice.</strong> The bank is invented.</li></ul>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">Where to go next</h2>
+<ul class="body-md" style="margin:16px 0 16px 22px;line-height:1.7"><li style="margin:6px 0">The ratios and buffers that sit under this stack: <a href="tutorial-regulatory-capital-ratios-and-buffers.html" style="color:var(--green)">Capital ratios, buffers and the output floor</a>.</li><li style="margin:6px 0">The 30 regulatory functions are on the <a href="domain-regulatory.html" style="color:var(--green)">regulatory page</a>.</li><li style="margin:6px 0">Run the same functions from your own tools: the <a href="guide-rest-api.html" style="color:var(--green)">REST guide</a>, the <a href="guide-pyvar-client.html" style="color:var(--green)">client guide</a>, the <a href="guide-pyvar-jupyter.html" style="color:var(--green)">Jupyter guide</a> and the <a href="guide-claude-plugins.html" style="color:var(--green)">Claude plugins guide</a>.</li></ul>
+    </div>
+  </div>
+</section>
+
+<section class="section-dark" style="padding:56px 0;text-align:center">
+  <div class="container">
+    <div class="label reveal" style="justify-content:center">Keep going</div>
+    <h2 class="h2 reveal" style="margin-bottom:28px">More <em>tutorials</em></h2>
+    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap" class="reveal">
+      <a href="tutorial-regulatory-capital-ratios-and-buffers.html" class="btn-ghost">Capital ratios and buffers →</a>
+      <a href="tutorials.html" class="btn-ghost">All tutorials →</a>
+      <a href="guides.html" class="btn-ghost">Guides →</a>
+      <a href="https://github.com/fibtecltd/pyvar/blob/master/docs/tutorials/src/regulatory-icaap-capital-assessment.md" target="_blank" rel="noopener" class="btn-green">Source on GitHub ↗</a>
+    </div>
+  </div>
+</section>
+
+</main>
+<!-- site-links:start (generated by scripts/sync_portal_seo.py; edit the script, not this block) -->
+<nav class="site-links" aria-label="All pages">
+  <div class="container">
+    <div class="site-links-col"><span class="site-links-title">Start</span><a href="/">Home</a><a href="plugins.html">Claude Code plugins</a><a href="local.html">pyvar Local (offline)</a><a href="guides.html">All guides</a></div>
+    <div class="site-links-col"><span class="site-links-title">Domains</span><a href="domain-market-risk.html">Market Risk</a><a href="domain-credit-risk.html">Credit Risk</a><a href="domain-liquidity-risk.html">Liquidity Risk</a><a href="domain-operational-risk.html">Operational Risk</a><a href="domain-portfolio-analytics.html">Portfolio Analytics</a><a href="domain-regulatory.html">Regulatory &amp; Compliance</a><a href="domain-derivatives.html">Derivatives &amp; Pricing</a><a href="domain-alm.html">ALM &amp; Balance Sheet</a></div>
+    <div class="site-links-col"><span class="site-links-title">Guides</span><a href="guide-rest-api.html">REST API</a><a href="guide-pyvar-client.html">Python SDK</a><a href="guide-pyvar-jupyter.html">Jupyter</a><a href="guide-claude-plugins.html">Claude plugins guide</a><a href="guide-technical-deepdive.html">Compute engine</a></div>
+    <div class="site-links-col"><span class="site-links-title">Tutorials</span><a href="tutorials.html">All tutorials</a><a href="tutorial-market-risk-daily-var-report.html">Your daily VaR report</a><a href="tutorial-market-risk-stress-testing.html">Stress testing a book</a><a href="tutorial-credit-risk-ifrs9-ecl.html">IFRS 9 expected credit loss</a><a href="tutorial-credit-risk-sa-vs-irb-capital.html">Standardised or IRB capital</a><a href="tutorial-liquidity-lcr-nsfr-monitor.html">Monitor LCR and NSFR</a><a href="tutorial-liquidity-survival-horizon.html">Survival horizon under stress</a><a href="tutorial-operational-kri-and-sma.html">KRIs and SMA capital</a><a href="tutorial-operational-loss-data-to-opvar.html">Loss data to operational VaR</a><a href="tutorial-portfolio-build-a-portfolio.html">Build a portfolio</a><a href="tutorial-portfolio-judge-the-result.html">Judge the result</a><a href="tutorial-regulatory-capital-ratios-and-buffers.html">Capital ratios and buffers</a><a href="tutorial-regulatory-icaap-capital-assessment.html">An ICAAP capital assessment</a><a href="tutorial-derivatives-curve-bond-and-swap.html">A curve, a bond and a swap</a><a href="tutorial-derivatives-option-pricing-and-greeks.html">Option prices and Greeks</a><a href="tutorial-alm-deposits-and-ftp.html">Deposits and transfer prices</a><a href="tutorial-alm-irrbb-six-shocks.html">IRRBB: the six shocks</a></div>
+    <div class="site-links-col"><span class="site-links-title">Legal</span><a href="privacy.html">Privacy policy</a><a href="terms.html">Terms of service</a></div>
+  </div>
+</nav>
+<!-- site-links:end -->
+<script>document.write(buildFooter())</script>
+<script>
+initReveal(); initNav();
+</script>
+</body>
+</html>

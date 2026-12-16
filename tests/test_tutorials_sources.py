@@ -108,7 +108,7 @@ def test_there_are_tutorial_sources():
 @pytest.mark.parametrize("source", SOURCES, ids=lambda p: p.stem)
 def test_front_matter_is_complete_and_the_call_budget_fits_the_free_tier(source: Path):
     meta = _meta(source.read_text(encoding="utf-8"))
-    for key in ("title", "domain", "level", "minutes", "calls", "summary"):
+    for key in ("title", "domain", "level", "minutes", "calls", "short", "summary"):
         assert meta.get(key), f"{source.name}: front matter lacks `{key}`"
     assert meta["domain"] in NAMESPACE
     assert meta["level"] in {"beginner", "intermediate", "advanced"}
@@ -206,3 +206,28 @@ def test_the_index_lists_every_tutorial():
     index = (OUT_DIR / "README.md").read_text(encoding="utf-8")
     for source in SOURCES:
         assert f"]({source.name})" in index, f"{source.name} is not in docs/tutorials/README.md"
+
+
+def _minimum_python(pyproject: Path) -> tuple[int, int]:
+    found = re.search(r'requires-python\s*=\s*"[^"]*>=\s*(\d+)\.(\d+)', pyproject.read_text())
+    assert found, f"{pyproject}: no requires-python"
+    return int(found.group(1)), int(found.group(2))
+
+
+@pytest.mark.parametrize("source", SOURCES, ids=lambda p: p.stem)
+def test_the_python_version_a_tutorial_asks_for_is_what_the_packages_require(source: Path):
+    """The tutorials install pyvar-client (and the notebook and MCP packages): asking for an older Python
+    than they require sends a reader on 3.10 into a failed pip install. Found by reading the three
+    pyproject.toml files, not typed: the tutorial must name the highest of their minimums."""
+    wanted = max(
+        _minimum_python(ROOT / path)
+        for path in (
+            "pyvar-client/pyproject.toml",
+            "pyvar-jupyter/pyproject.toml",
+            "plugins/mcp/pyproject.toml",
+        )
+    )
+    text = source.read_text(encoding="utf-8")
+    claims = re.findall(r"Python (\d+)\.(\d+) or later", text)
+    assert claims, f"{source.name} does not say which Python it needs"
+    assert all((int(a), int(b)) == wanted for a, b in claims), (claims, wanted)

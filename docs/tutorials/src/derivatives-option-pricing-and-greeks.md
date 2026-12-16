@@ -4,6 +4,7 @@ domain: derivatives
 level: beginner
 minutes: 20
 calls: 10
+short: Option prices and Greeks
 summary: Price a European option in closed form, read its Greeks and check them by bumping the inputs, cross-check with Monte Carlo, and price an American put that can be exercised early.
 ---
 
@@ -13,7 +14,7 @@ An option has a price and a set of sensitivities: how much the price moves when 
 
 **You will build** a small option desk calculation: the closed-form price, the Greeks and a delta hedge, a Monte Carlo check, and an American put. Five pyvar functions; the Python code makes [[CALLS]] API calls and a free key allows {{ FREE_DAILY }} a day.
 
-**You need** a free pyvar API key ([how to get one](https://www.pyvar.com/guide-rest-api.html)), Python 3.10 or later, and:
+**You need** a free pyvar API key ([how to get one](https://www.pyvar.com/guide-rest-api.html)), Python 3.11 or later, and:
 
 ```bash
 pip install pyvar-client

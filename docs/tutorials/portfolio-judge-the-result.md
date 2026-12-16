@@ -6,7 +6,7 @@ A fund beat its benchmark. The questions an investment committee asks next are a
 
 **You will build** the standard performance review for one fund against its benchmark, over five years of monthly returns, using six pyvar functions. The Python code makes 9 API calls; a free key allows 20 a day.
 
-**You need** a free pyvar API key ([how to get one](https://www.pyvar.com/guide-rest-api.html)), Python 3.10 or later, and:
+**You need** a free pyvar API key ([how to get one](https://www.pyvar.com/guide-rest-api.html)), Python 3.11 or later, and:
 
 ```bash
 pip install pyvar-client numpy

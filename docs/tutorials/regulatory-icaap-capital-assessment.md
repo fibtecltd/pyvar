@@ -6,7 +6,7 @@ The minimum capital rule is only the bottom layer. In the internal capital adequ
 
 **You will build** the capital stack for one bank and find where its available capital runs out, with five pyvar functions. The Python code makes 5 API calls; a free key allows 20 a day.
 
-**You need** a free pyvar API key ([how to get one](https://www.pyvar.com/guide-rest-api.html)), Python 3.10 or later, and:
+**You need** a free pyvar API key ([how to get one](https://www.pyvar.com/guide-rest-api.html)), Python 3.11 or later, and:
 
 ```bash
 pip install pyvar-client

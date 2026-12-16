@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<link rel="icon" type="image/svg+xml" href="favicon.svg"/>
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"/>
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png"/>
+<link rel="apple-touch-icon" href="apple-touch-icon.png"/>
+<link rel="canonical" href="https://www.pyvar.com/tutorial-alm-deposits-and-ftp.html"/>
+<title>Deposits and transfer prices: how long is a current account, and what is it worth? — pyvar.com · Fibtec</title>
+<meta name="description" content="Estimate how much of a deposit balance is stable, model its run-off, find its duration, and use that to price a loan and a deposit against a funds transfer pricing curve."/>
+<meta property="og:type" content="article"/>
+<meta property="og:site_name" content="pyvar.com"/>
+<meta property="og:title" content="Deposits and transfer prices: how long is a current account, and what is it worth? — pyvar.com"/>
+<meta property="og:description" content="Estimate how much of a deposit balance is stable, model its run-off, find its duration, and use that to price a loan and a deposit against a funds transfer pricing curve."/>
+<meta property="og:url" content="https://www.pyvar.com/tutorial-alm-deposits-and-ftp.html"/>
+<meta property="og:image" content="https://www.pyvar.com/og-image.png"/>
+<meta property="og:image:type" content="image/png"/>
+<meta property="og:image:width" content="2400"/>
+<meta property="og:image:height" content="1260"/>
+<meta property="og:image:alt" content="pyvar.com: a dot-matrix VaR bell curve with the pyvar.com wordmark"/>
+<meta name="twitter:card" content="summary"/>
+<meta name="twitter:title" content="Deposits and transfer prices: how long is a current account, and what is it worth? — pyvar.com"/>
+<meta name="twitter:description" content="Estimate how much of a deposit balance is stable, model its run-off, find its duration, and use that to price a loan and a deposit against a funds transfer pricing curve."/>
+<meta name="twitter:image" content="https://www.pyvar.com/apple-touch-icon.png"/>
+<link rel="stylesheet" href="pyvar.css"/>
+</head>
+<body>
+<script src="pyvar.js"></script>
+<script>document.write(buildNav('guides'))</script>
+<main>
+
+<section class="page-hero">
+  <div class="hero-scanlines"></div>
+  <div class="hero-grid-lines"></div>
+  <div class="container" style="position:relative;z-index:1">
+    <div class="reveal" style="font-family:var(--mono);font-size:11px;color:var(--dim)"><a href="/" style="color:var(--dim);text-decoration:none">Fibtec</a> · <a href="/" style="color:var(--dim);text-decoration:none">pyvar.com</a> · <a href="guides.html" style="color:var(--dim);text-decoration:none">Guides</a> · <a href="tutorials.html" style="color:var(--dim);text-decoration:none">Tutorials</a></div>
+    <div style="margin-top:16px;max-width:820px">
+      <div style="font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--green);margin-bottom:16px"><a href="domain-alm.html" style="color:inherit;text-decoration:none">ALM</a> · tutorial</div>
+      <h1 class="h1 reveal d1" style="font-size:clamp(28px,4vw,44px)">Deposits and transfer prices: how long is a current account, and what is it worth?</h1>
+      <p class="body-lg reveal d2" style="margin:24px 0 0">Estimate how much of a deposit balance is stable, model its run-off, find its duration, and use that to price a loan and a deposit against a funds transfer pricing curve.</p>
+      <div class="reveal d2" style="margin-top:20px;font-family:var(--mono);font-size:11px;color:var(--dim)">Level: intermediate · 20 minutes · 7 API calls (a free key allows 20 a day)</div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="reveal" style="max-width:760px;margin:0 auto">
+<p class="body-md" style="margin:16px 0">A current account can be withdrawn on demand, so by contract it is overnight money. In practice most of the balance stays for years. How a bank treats that gap decides two things: the interest rate risk it reports (a long-lived deposit is long-term funding, not overnight) and the margin each business line is credited with (a deposit that funds long-term lending is worth more than the overnight rate).</p>
+<p class="body-md" style="margin:16px 0"><strong>You will build</strong> the chain from a balance history to a transfer price: how much of the balance is stable, how it runs off, how long it effectively lasts, and what a loan and a deposit earn against a transfer-pricing curve. The Python code makes 7 API calls; a free key allows 20 a day.</p>
+<p class="body-md" style="margin:16px 0"><strong>You need</strong> a free pyvar API key (<a href="guide-rest-api.html" style="color:var(--green)">how to get one</a>), Python 3.11 or later, and:</p>
+<pre class="code-block" style="margin:20px 0">pip install pyvar-client numpy
+export PYVAR_API_KEY=pyvar_...</pre>
+<p class="body-md" style="margin:16px 0">The balances are synthetic. The outputs on this page were produced by running exactly these blocks (numpy 2.4.6).</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">1. How much of the balance is stable?</h2>
+<p class="body-md" style="margin:16px 0">Three years of month-end balances for a pool of current accounts, in millions. They drift upward with a seasonal wobble and two sharp dips.</p>
+<pre class="code-block" style="margin:20px 0">import numpy as np
+from pyvar_client import Client
+
+client = Client()  # reads PYVAR_API_KEY
+alm = client.alm
+
+rng = np.random.default_rng(5)
+months = np.arange(36)
+balances = 1000 * (1 + 0.004 * months) + 25 * np.sin(2 * np.pi * months / 12) + rng.normal(0, 8, 36)
+balances[[14, 27]] -= 90       # two months with large withdrawals
+balances = balances.round(1)
+
+core_fraction = 0.70   # the core share this tutorial will assume in section 2
+stability = alm.non_maturity_deposit_stability(
+    balance_history=balances.tolist(), confidence_level=0.99
+)
+print(f"Latest balance:  {balances[-1]:&gt;10,.1f}m")
+print(f"Lowest balance:  {balances.min():&gt;10,.1f}m")
+print(f"Stable floor:    {stability['stable_balance']:&gt;10,.1f}m  ({stability['stable_fraction']:.1%})")
+print(f"Volatile part:   {stability['volatile_balance']:&gt;10,.1f}m")</pre>
+<pre class="code-block" style="margin:-8px 0 20px;border-left:3px solid var(--green)">Latest balance:     1,124.3m
+Lowest balance:       989.3m
+Stable floor:         990.8m  (88.1%)
+Volatile part:        133.5m</pre>
+<p class="body-md" style="margin:16px 0">The function looks at how the balance has behaved and returns a stable floor at 99% confidence: 990.8m of 1,124.3m, or 88%. That is the data-driven view. Many banks then split the book into <strong>core</strong> (stable, sticky) and <strong>non-core</strong> deposits with a judgemental split, usually more cautious than the history alone supports. That is the next step, with a core fraction of 70%.</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">2. Core and non-core run-off</h2>
+<p class="body-md" style="margin:16px 0"><code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">behavioural_modelling_nmds</code> takes your core fraction and the annual run-off of each part and projects the balance forward.</p>
+<pre class="code-block" style="margin:20px 0">total = 1000_000_000
+nmd = alm.behavioural_modelling_nmds(
+    total_balance=total, core_fraction=core_fraction,
+    core_runoff_rate=0.05, non_core_runoff_rate=0.50, horizon_years=5,
+)
+print(f"Core balance:      {nmd['core_balance']:&gt;14,.0f}")
+print(f"Non-core balance:  {nmd['non_core_balance']:&gt;14,.0f}")
+print(f"Surviving after 5 years: {nmd['surviving_balance']:&gt;14,.0f}  ({nmd['surviving_balance'] / total:.1%})")</pre>
+<pre class="code-block" style="margin:-8px 0 20px;border-left:3px solid var(--green)">Core balance:         700,000,000
+Non-core balance:     300,000,000
+Surviving after 5 years:    569,786,048  (57.0%)</pre>
+<p class="body-md" style="margin:16px 0">Of 1,000,000,000, 700,000,000 is treated as core. With 5% of the core and 50% of the non-core running off each year, 57.0% is still on the books after five years: mostly core deposits. The split and the run-off rates are your behavioural assumptions, and a supervisor will ask for the evidence behind them; section 1 is one source of it.</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">3. How long is the core, effectively?</h2>
+<p class="body-md" style="margin:16px 0">A core deposit that decays by 5% a year is a stream of funding that fades gradually. <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">core_deposit_duration</code> values that stream as a decaying annuity and returns its effective duration, the number to use when you need a maturity for the pool.</p>
+<pre class="code-block" style="margin:20px 0">duration = alm.core_deposit_duration(
+    core_balance=nmd["core_balance"], decay_rate=0.05, discount_rate=0.03
+)
+print(f"Effective duration of the core:        {duration['core_deposit_duration']:&gt;6.2f} years")
+print(f"Closed form, no truncation:            {duration['closed_form_duration']:&gt;6.2f} years")
+print(f"Present value of the core funding:     {duration['present_value']:&gt;14,.0f}")</pre>
+<pre class="code-block" style="margin:-8px 0 20px;border-left:3px solid var(--green)">Effective duration of the core:          9.55 years
+Closed form, no truncation:             12.50 years
+Present value of the core funding:        396,486,332</pre>
+<p class="body-md" style="margin:16px 0">The core behaves like funding of about 9.5 years, not overnight. The function also returns the closed-form value of 12.5 years, which assumes the stream runs for ever; the first figure cuts the run-off off at 30 years by default (<code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">max_years</code>), which is why it is lower. Use the truncated one unless you have a reason to be more generous.</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">4. The transfer pricing curve</h2>
+<p class="body-md" style="margin:16px 0">Funds transfer pricing (FTP) gives each business a fair price for the money it uses or supplies. The curve is a base funding rate by tenor plus a term liquidity spread.</p>
+<pre class="code-block" style="margin:20px 0">tenors = [1, 2, 3, 5, 7, 10]
+ftp_curve = alm.ftp_curve_construction(
+    tenors=tenors,
+    base_curve=[0.030, 0.031, 0.032, 0.034, 0.035, 0.036],
+    liquidity_spreads=[0.001, 0.0015, 0.002, 0.003, 0.0035, 0.004],
+)
+for tenor, rate in zip(ftp_curve["tenors"], ftp_curve["ftp_curve"]):
+    print(f"{tenor:&gt;4.0f} years   {rate:.2%}")
+
+def ftp_at(years):
+    """The curve's rate at a tenor between its points (linear interpolation)."""
+    return float(np.interp(years, ftp_curve["tenors"], ftp_curve["ftp_curve"]))</pre>
+<pre class="code-block" style="margin:-8px 0 20px;border-left:3px solid var(--green)">   1 years   3.10%
+   2 years   3.25%
+   3 years   3.40%
+   5 years   3.70%
+   7 years   3.85%
+  10 years   4.00%</pre>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">5. Price a loan and a deposit</h2>
+<p class="body-md" style="margin:16px 0">A 5-year loan is priced at the 5-year point of the curve. The deposit is priced at the point that matches how long it actually lasts: its effective duration from section 3, not overnight.</p>
+<pre class="code-block" style="margin:20px 0">loan_ftp = ftp_at(5)
+loan = alm.funds_transfer_pricing_ftp(
+    notional=1_000_000, customer_rate=0.055, ftp_rate=loan_ftp, is_asset=True
+)
+
+deposit_ftp = ftp_at(duration["core_deposit_duration"])
+deposit = alm.funds_transfer_pricing_ftp(
+    notional=1_000_000, customer_rate=0.010, ftp_rate=deposit_ftp, is_asset=False
+)
+overnight = alm.funds_transfer_pricing_ftp(
+    notional=1_000_000, customer_rate=0.010, ftp_rate=ftp_at(1), is_asset=False
+)
+
+print(f"{'':&lt;34}{'customer':&gt;9}{'transfer':&gt;9}{'margin':&gt;10}")
+print(f"{'5-year loan, per 1,000,000':&lt;34}{0.055:&gt;9.2%}{loan_ftp:&gt;9.2%}{loan['commercial_margin']:&gt;10,.0f}")
+print(f"{'Deposit, priced at its duration':&lt;34}{0.010:&gt;9.2%}{deposit_ftp:&gt;9.2%}{deposit['commercial_margin']:&gt;10,.0f}")
+print(f"{'Deposit, priced at 1 year':&lt;34}{0.010:&gt;9.2%}{ftp_at(1):&gt;9.2%}{overnight['commercial_margin']:&gt;10,.0f}")</pre>
+<pre class="code-block" style="margin:-8px 0 20px;border-left:3px solid var(--green)">                                   customer transfer    margin
+5-year loan, per 1,000,000            5.50%    3.70%    18,000
+Deposit, priced at its duration       1.00%    3.98%    29,774
+Deposit, priced at 1 year             1.00%    3.10%    21,000</pre>
+<p class="body-md" style="margin:16px 0">The loan earns 18,000 a year over its transfer price per million lent (5.5% less 3.70%). The deposit pays 1.0% against a transfer price of 3.98% at its duration, a margin of 29,774 per million, against 21,000 if it were priced at the short end of the curve. The difference, 8,774 per million a year, is the value the behavioural model gives the deposit-gathering business, and it is entirely a consequence of the core fraction and the decay rate you chose.</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">The same call from REST, a notebook and Claude Code</h2>
+<p class="body-md" style="margin:16px 0">Here is the deposit's transfer pricing from section 5 through the three other surfaces.</p>
+<pre class="code-block" style="margin:20px 0">deposit_params = {
+    "notional": 1_000_000, "customer_rate": 0.010, "ftp_rate": deposit_ftp, "is_asset": False,
+}</pre>
+<h4 style="font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--green);margin:28px 0 10px">Over REST (curl)</h4>
+<pre class="code-block" style="margin:20px 0">curl -s -X POST https://www.pyvar.com/api/v1/alm/funds_transfer_pricing_ftp \
+  -H "Authorization: Bearer $PYVAR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d @- &lt;&lt;'JSON'
+{
+  "notional": 1000000,
+  "customer_rate": 0.01,
+  "ftp_rate": 0.039774325,
+  "is_asset": false
+}
+JSON</pre>
+<pre class="code-block" style="margin:20px 0">{
+  "commercial_margin": 29774.325,
+  "funding_value": 39774.325,
+  "total_spread": 29774.325
+}</pre>
+<h4 style="font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--green);margin:28px 0 10px">In a Jupyter notebook (pyvar-jupyter)</h4>
+<p class="body-md" style="margin:16px 0">Set <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">PYVAR_API_KEY</code> before you start the kernel, then load the extension in one cell and call the function in the next:</p>
+<pre class="code-block" style="margin:20px 0">%load_ext pyvar_jupyter</pre>
+<pre class="code-block" style="margin:20px 0">%%pyvar alm.funds_transfer_pricing_ftp
+{
+  "notional": 1000000,
+  "customer_rate": 0.01,
+  "ftp_rate": 0.039774325,
+  "is_asset": false
+}</pre>
+<p class="body-md" style="margin:16px 0">The result is the same object.</p>
+<h4 style="font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--green);margin:28px 0 10px">In Claude Code (the pyvar-mcp server or the plugin)</h4>
+<blockquote class="body-md" style="margin:16px 0;padding:12px 18px;border-left:3px solid var(--green);background:var(--bg2);color:var(--text2)">Using pyvar, what are the commercial margin and funding value of a 1,000,000 deposit that pays the customer 1.0% when the transfer rate is 3.98%?</blockquote>
+<p class="body-md" style="margin:16px 0">Claude calls the <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">funds_transfer_pricing_ftp</code> tool with the same arguments (<code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">notional</code>, <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">customer_rate</code>, <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">ftp_rate</code>, <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">is_asset</code>) and reads back the same result:</p>
+<pre class="code-block" style="margin:20px 0">{
+  "commercial_margin": 29774.325,
+  "funding_value": 39774.325,
+  "total_spread": 29774.325
+}</pre>
+<p class="body-md" style="margin:16px 0">All four surfaces were run for this page and returned identical numbers; the build fails if any one differs.</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">What to check before you rely on it</h2>
+<ul class="body-md" style="margin:16px 0 16px 22px;line-height:1.7"><li style="margin:6px 0"><strong>Behaviour, not contract.</strong> The core fraction, the run-off rates and the decay rate are assumptions. A supervisor will want back-testing evidence; for IRRBB, the standardised framework sets caps on how much of the balance may be treated as core and on its average maturity. Check yours against it.</li><li style="margin:6px 0"><strong>Rate sensitivity.</strong> A deposit that does not follow market rates one for one (a "beta" below one) changes the NII picture, which is covered in <a href="tutorial-alm-irrbb-six-shocks.html" style="color:var(--green)">IRRBB in practice</a>.</li><li style="margin:6px 0"><strong>One curve.</strong> The FTP curve here mixes a base curve and a liquidity spread you supplied. Real FTP policies add further charges (liquidity buffer, contingent liquidity) and are agreed with the businesses.</li><li style="margin:6px 0"><strong>Not advice.</strong> The balances and rates are synthetic.</li></ul>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">Where to go next</h2>
+<ul class="body-md" style="margin:16px 0 16px 22px;line-height:1.7"><li style="margin:6px 0">The interest rate risk that these deposits feed into: <a href="tutorial-alm-irrbb-six-shocks.html" style="color:var(--green)">IRRBB in practice</a>.</li><li style="margin:6px 0">The 33 ALM functions are on the <a href="domain-alm.html" style="color:var(--green)">ALM page</a>.</li><li style="margin:6px 0">Run the same functions from your own tools: the <a href="guide-rest-api.html" style="color:var(--green)">REST guide</a>, the <a href="guide-pyvar-client.html" style="color:var(--green)">client guide</a>, the <a href="guide-pyvar-jupyter.html" style="color:var(--green)">Jupyter guide</a> and the <a href="guide-claude-plugins.html" style="color:var(--green)">Claude plugins guide</a>.</li></ul>
+    </div>
+  </div>
+</section>
+
+<section class="section-dark" style="padding:56px 0;text-align:center">
+  <div class="container">
+    <div class="label reveal" style="justify-content:center">Keep going</div>
+    <h2 class="h2 reveal" style="margin-bottom:28px">More <em>tutorials</em></h2>
+    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap" class="reveal">
+      <a href="tutorial-alm-irrbb-six-shocks.html" class="btn-ghost">IRRBB: the six shocks →</a>
+      <a href="tutorials.html" class="btn-ghost">All tutorials →</a>
+      <a href="guides.html" class="btn-ghost">Guides →</a>
+      <a href="https://github.com/fibtecltd/pyvar/blob/master/docs/tutorials/src/alm-deposits-and-ftp.md" target="_blank" rel="noopener" class="btn-green">Source on GitHub ↗</a>
+    </div>
+  </div>
+</section>
+
+</main>
+<!-- site-links:start (generated by scripts/sync_portal_seo.py; edit the script, not this block) -->
+<nav class="site-links" aria-label="All pages">
+  <div class="container">
+    <div class="site-links-col"><span class="site-links-title">Start</span><a href="/">Home</a><a href="plugins.html">Claude Code plugins</a><a href="local.html">pyvar Local (offline)</a><a href="guides.html">All guides</a></div>
+    <div class="site-links-col"><span class="site-links-title">Domains</span><a href="domain-market-risk.html">Market Risk</a><a href="domain-credit-risk.html">Credit Risk</a><a href="domain-liquidity-risk.html">Liquidity Risk</a><a href="domain-operational-risk.html">Operational Risk</a><a href="domain-portfolio-analytics.html">Portfolio Analytics</a><a href="domain-regulatory.html">Regulatory &amp; Compliance</a><a href="domain-derivatives.html">Derivatives &amp; Pricing</a><a href="domain-alm.html">ALM &amp; Balance Sheet</a></div>
+    <div class="site-links-col"><span class="site-links-title">Guides</span><a href="guide-rest-api.html">REST API</a><a href="guide-pyvar-client.html">Python SDK</a><a href="guide-pyvar-jupyter.html">Jupyter</a><a href="guide-claude-plugins.html">Claude plugins guide</a><a href="guide-technical-deepdive.html">Compute engine</a></div>
+    <div class="site-links-col"><span class="site-links-title">Tutorials</span><a href="tutorials.html">All tutorials</a><a href="tutorial-market-risk-daily-var-report.html">Your daily VaR report</a><a href="tutorial-market-risk-stress-testing.html">Stress testing a book</a><a href="tutorial-credit-risk-ifrs9-ecl.html">IFRS 9 expected credit loss</a><a href="tutorial-credit-risk-sa-vs-irb-capital.html">Standardised or IRB capital</a><a href="tutorial-liquidity-lcr-nsfr-monitor.html">Monitor LCR and NSFR</a><a href="tutorial-liquidity-survival-horizon.html">Survival horizon under stress</a><a href="tutorial-operational-kri-and-sma.html">KRIs and SMA capital</a><a href="tutorial-operational-loss-data-to-opvar.html">Loss data to operational VaR</a><a href="tutorial-portfolio-build-a-portfolio.html">Build a portfolio</a><a href="tutorial-portfolio-judge-the-result.html">Judge the result</a><a href="tutorial-regulatory-capital-ratios-and-buffers.html">Capital ratios and buffers</a><a href="tutorial-regulatory-icaap-capital-assessment.html">An ICAAP capital assessment</a><a href="tutorial-derivatives-curve-bond-and-swap.html">A curve, a bond and a swap</a><a href="tutorial-derivatives-option-pricing-and-greeks.html">Option prices and Greeks</a><a href="tutorial-alm-deposits-and-ftp.html">Deposits and transfer prices</a><a href="tutorial-alm-irrbb-six-shocks.html">IRRBB: the six shocks</a></div>
+    <div class="site-links-col"><span class="site-links-title">Legal</span><a href="privacy.html">Privacy policy</a><a href="terms.html">Terms of service</a></div>
+  </div>
+</nav>
+<!-- site-links:end -->
+<script>document.write(buildFooter())</script>
+<script>
+initReveal(); initNav();
+</script>
+</body>
+</html>

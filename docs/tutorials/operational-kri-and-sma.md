@@ -6,7 +6,7 @@ Operational risk has two clocks. **Key risk indicators (KRIs)** run on the short
 
 **You will build** the monthly operational risk page that shows both, with four pyvar functions: a red/amber/green classification of four KRIs, the trend of one, the SMA capital with and without the loss history, and the allocation of that capital to business lines. The Python code makes 8 API calls; a free key allows 20 a day.
 
-**You need** a free pyvar API key ([how to get one](https://www.pyvar.com/guide-rest-api.html)), Python 3.10 or later, and:
+**You need** a free pyvar API key ([how to get one](https://www.pyvar.com/guide-rest-api.html)), Python 3.11 or later, and:
 
 ```bash
 pip install pyvar-client numpy

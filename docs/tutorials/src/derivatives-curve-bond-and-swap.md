@@ -4,6 +4,7 @@ domain: derivatives
 level: intermediate
 minutes: 20
 calls: 7
+short: A curve, a bond and a swap
 summary: Bootstrap a zero curve from par rates, price a bond and measure its duration and convexity, and value an interest rate swap off the same curve.
 ---
 
@@ -13,7 +14,7 @@ Almost everything on a rates desk starts from a curve. Quoted par rates are turn
 
 **You will build** a zero curve, the price and risk of a 5-year bond, and the value of a 5-year swap, with six pyvar functions. The Python code makes [[CALLS]] API calls; a free key allows {{ FREE_DAILY }} a day.
 
-**You need** a free pyvar API key ([how to get one](https://www.pyvar.com/guide-rest-api.html)), Python 3.10 or later, and:
+**You need** a free pyvar API key ([how to get one](https://www.pyvar.com/guide-rest-api.html)), Python 3.11 or later, and:
 
 ```bash
 pip install pyvar-client numpy

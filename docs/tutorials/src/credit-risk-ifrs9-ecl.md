@@ -4,6 +4,7 @@ domain: credit-risk
 level: intermediate
 minutes: 20
 calls: 11
+short: IFRS 9 expected credit loss
 summary: Classify three loans into IFRS 9 stages, compute the 12-month or lifetime ECL each stage requires, and weight a base and a downside scenario into one provision.
 ---
 
@@ -19,7 +20,7 @@ Then the figure is weighted across forward-looking economic scenarios. This tuto
 
 **You will build** the provision for a three-loan book with four pyvar functions. The Python code makes [[CALLS]] API calls; a free key allows {{ FREE_DAILY }} a day.
 
-**You need** a free pyvar API key ([how to get one](https://www.pyvar.com/guide-rest-api.html)), Python 3.10 or later, and:
+**You need** a free pyvar API key ([how to get one](https://www.pyvar.com/guide-rest-api.html)), Python 3.11 or later, and:
 
 ```bash
 pip install pyvar-client

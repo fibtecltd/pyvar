@@ -6,7 +6,7 @@ The LCR is a ratio at a point in time. A treasurer also needs the *path*: if the
 
 **You will build** three stress scenarios for one bank, the day-by-day survival horizon of the worst one, and the buffer that closes the gap, with five pyvar functions. The Python code makes 6 API calls; a free key allows 20 a day.
 
-**You need** a free pyvar API key ([how to get one](https://www.pyvar.com/guide-rest-api.html)), Python 3.10 or later, and:
+**You need** a free pyvar API key ([how to get one](https://www.pyvar.com/guide-rest-api.html)), Python 3.11 or later, and:
 
 ```bash
 pip install pyvar-client

@@ -4,6 +4,7 @@ domain: regulatory
 level: intermediate
 minutes: 20
 calls: 5
+short: An ICAAP capital assessment
 summary: Stack Pillar 1, Pillar 2A, the combined buffer and a Pillar 2B stress buffer for one bank, and see at which layer its available capital runs out.
 ---
 
@@ -13,7 +14,7 @@ The minimum capital rule is only the bottom layer. In the internal capital adequ
 
 **You will build** the capital stack for one bank and find where its available capital runs out, with five pyvar functions. The Python code makes [[CALLS]] API calls; a free key allows {{ FREE_DAILY }} a day.
 
-**You need** a free pyvar API key ([how to get one](https://www.pyvar.com/guide-rest-api.html)), Python 3.10 or later, and:
+**You need** a free pyvar API key ([how to get one](https://www.pyvar.com/guide-rest-api.html)), Python 3.11 or later, and:
 
 ```bash
 pip install pyvar-client
