@@ -130,7 +130,7 @@ def fill(text: str, ns: dict[str, Any]) -> str:
     """Replace `{{ expr | spec }}` with the value of expr in the tutorial's namespace."""
 
     def one(match: re.Match[str]) -> str:
-        value = eval(match.group(1), ns)  # noqa: S307 -- our own tutorial sources, never user input
+        value = eval(match.group(1), ns)  # nosec B307 -- our own tutorial sources, never user input
         spec = match.group(2)
         return format(value, spec.strip()) if spec else str(value)
 
@@ -315,13 +315,17 @@ def build(source: Path, base_url: str, token: str) -> tuple[str, dict[str, str]]
                 out.append(f"```python\n{code}```\n\n")
                 captured = io.StringIO()
                 with contextlib.redirect_stdout(captured):
-                    exec(compile(code, source.name, "exec"), ns)  # noqa: S102 -- our own sources
+                    exec(
+                        compile(code, source.name, "exec"), ns
+                    )  # nosec B102 -- runs this repo's own tutorial sources, never user input
                 printed = captured.getvalue().rstrip("\n")
                 if printed:
                     out.append(f"```text\n{printed}\n```")
             elif lang == "python" and "check" in flags:
                 # a hidden assertion about the prose that follows; it is run but never shown
-                exec(compile(code, source.name, "exec"), ns)  # noqa: S102 -- our own sources
+                exec(
+                    compile(code, source.name, "exec"), ns
+                )  # nosec B102 -- runs this repo's own tutorial sources, never user input
             elif lang == "surfaces":
                 counting[0] = False  # the surfaces re-run a call the tutorial already counted
                 try:
