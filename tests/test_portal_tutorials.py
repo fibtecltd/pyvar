@@ -67,9 +67,12 @@ def test_the_free_tier_limit_on_the_pages_is_the_apis():
 @pytest.mark.parametrize("name", sorted(RENDERED))
 def test_no_markdown_or_template_text_is_left_in_a_page(name: str):
     text = (PORTAL / name).read_text(encoding="utf-8")
-    body = re.sub(r"<pre\b.*?</pre>", "", text, flags=re.DOTALL)
-    body = re.sub(r"<code\b.*?</code>", "", body, flags=re.DOTALL)
-    visible = re.sub(r"<[^>]+>", " ", re.sub(r"<script\b.*?</script>", "", body, flags=re.DOTALL))
+    # tag names in any case: this only reads text to look for leftovers, it sanitises nothing
+    flags = re.DOTALL | re.IGNORECASE
+    body = re.sub(r"<pre\b.*?</pre\s*>", "", text, flags=flags)
+    body = re.sub(r"<code\b.*?</code\s*>", "", body, flags=flags)
+    body = re.sub(r"<script\b.*?</script\s*>", "", body, flags=flags)
+    visible = re.sub(r"<[^>]+>", " ", body)
     assert "{{" not in text and "[[CALLS]]" not in text
     assert ".md)" not in visible and "](" not in visible, "a Markdown link was not converted"
     assert not re.search(r"(?m)^\s*#{1,4} \S", visible), "a Markdown heading was not converted"
