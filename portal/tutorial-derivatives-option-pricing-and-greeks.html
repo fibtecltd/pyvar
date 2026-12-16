@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<link rel="icon" type="image/svg+xml" href="favicon.svg"/>
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"/>
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png"/>
+<link rel="apple-touch-icon" href="apple-touch-icon.png"/>
+<link rel="canonical" href="https://www.pyvar.com/tutorial-derivatives-option-pricing-and-greeks.html"/>
+<title>Price an option and read its Greeks: Black-Scholes, Monte Carlo and early exercise — pyvar.com · Fibtec</title>
+<meta name="description" content="Price a European option in closed form, read its Greeks and check them by bumping the inputs, cross-check with Monte Carlo, and price an American put that can be exercised early."/>
+<meta property="og:type" content="article"/>
+<meta property="og:site_name" content="pyvar.com"/>
+<meta property="og:title" content="Price an option and read its Greeks: Black-Scholes, Monte Carlo and early exercise — pyvar.com"/>
+<meta property="og:description" content="Price a European option in closed form, read its Greeks and check them by bumping the inputs, cross-check with Monte Carlo, and price an American put that can be exercised early."/>
+<meta property="og:url" content="https://www.pyvar.com/tutorial-derivatives-option-pricing-and-greeks.html"/>
+<meta property="og:image" content="https://www.pyvar.com/og-image.png"/>
+<meta property="og:image:type" content="image/png"/>
+<meta property="og:image:width" content="2400"/>
+<meta property="og:image:height" content="1260"/>
+<meta property="og:image:alt" content="pyvar.com: a dot-matrix VaR bell curve with the pyvar.com wordmark"/>
+<meta name="twitter:card" content="summary"/>
+<meta name="twitter:title" content="Price an option and read its Greeks: Black-Scholes, Monte Carlo and early exercise — pyvar.com"/>
+<meta name="twitter:description" content="Price a European option in closed form, read its Greeks and check them by bumping the inputs, cross-check with Monte Carlo, and price an American put that can be exercised early."/>
+<meta name="twitter:image" content="https://www.pyvar.com/apple-touch-icon.png"/>
+<link rel="stylesheet" href="pyvar.css"/>
+</head>
+<body>
+<script src="pyvar.js"></script>
+<script>document.write(buildNav('guides'))</script>
+<main>
+
+<section class="page-hero">
+  <div class="hero-scanlines"></div>
+  <div class="hero-grid-lines"></div>
+  <div class="container" style="position:relative;z-index:1">
+    <div class="reveal" style="font-family:var(--mono);font-size:11px;color:var(--dim)"><a href="/" style="color:var(--dim);text-decoration:none">Fibtec</a> · <a href="/" style="color:var(--dim);text-decoration:none">pyvar.com</a> · <a href="guides.html" style="color:var(--dim);text-decoration:none">Guides</a> · <a href="tutorials.html" style="color:var(--dim);text-decoration:none">Tutorials</a></div>
+    <div style="margin-top:16px;max-width:820px">
+      <div style="font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--green);margin-bottom:16px"><a href="domain-derivatives.html" style="color:inherit;text-decoration:none">Derivatives</a> · tutorial</div>
+      <h1 class="h1 reveal d1" style="font-size:clamp(28px,4vw,44px)">Price an option and read its Greeks: Black-Scholes, Monte Carlo and early exercise</h1>
+      <p class="body-lg reveal d2" style="margin:24px 0 0">Price a European option in closed form, read its Greeks and check them by bumping the inputs, cross-check with Monte Carlo, and price an American put that can be exercised early.</p>
+      <div class="reveal d2" style="margin-top:20px;font-family:var(--mono);font-size:11px;color:var(--dim)">Level: beginner · 20 minutes · 10 API calls (a free key allows 20 a day)</div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="reveal" style="max-width:760px;margin:0 auto">
+<p class="body-md" style="margin:16px 0">An option has a price and a set of sensitivities: how much the price moves when the underlying, the volatility, time or the interest rate moves. The sensitivities (the <strong>Greeks</strong>) are what a trader hedges and a risk manager limits. This tutorial prices one option three ways and then shows what the Greeks mean by checking them against re-pricing.</p>
+<p class="body-md" style="margin:16px 0"><strong>You will build</strong> a small option desk calculation: the closed-form price, the Greeks and a delta hedge, a Monte Carlo check, and an American put. Five pyvar functions; the Python code makes 10 API calls and a free key allows 20 a day.</p>
+<p class="body-md" style="margin:16px 0"><strong>You need</strong> a free pyvar API key (<a href="guide-rest-api.html" style="color:var(--green)">how to get one</a>), Python 3.11 or later, and:</p>
+<pre class="code-block" style="margin:20px 0">pip install pyvar-client
+export PYVAR_API_KEY=pyvar_...</pre>
+<p class="body-md" style="margin:16px 0">The market data is invented. The outputs on this page were produced by running exactly these blocks.</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">1. The option</h2>
+<p class="body-md" style="margin:16px 0">A one-year at-the-money option on a stock at 100, with a 4% continuously compounded rate and 25% volatility.</p>
+<pre class="code-block" style="margin:20px 0">import math
+from pyvar_client import Client
+
+client = Client()  # reads PYVAR_API_KEY
+dv = client.derivatives
+
+contract = dict(spot=100, strike=100, rate=0.04, sigma=0.25, tau=1.0)
+
+call = dv.black_scholes_european_option(**contract, option_type="call")
+put = dv.black_scholes_european_option(**contract, option_type="put")
+print(f"European call: {call['price']:.4f}")
+print(f"European put:  {put['price']:.4f}")</pre>
+<pre class="code-block" style="margin:-8px 0 20px;border-left:3px solid var(--green)">European call: 11.8370
+European put:  7.9160</pre>
+<p class="body-md" style="margin:16px 0">The call is worth 11.84 and the put 7.92. The call is dearer because the rate makes the forward price higher than the spot. Their difference, 3.9211, is not a coincidence: put-call parity says it must equal <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">spot - strike x exp(-rate x time)</code>, which is 3.9211. If a price you are given breaks it, one of the inputs is wrong.</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">2. The Greeks</h2>
+<pre class="code-block" style="margin:20px 0">greeks = dv.black_scholes_greeks(**contract, option_type="call")
+for name in ("delta", "gamma", "vega", "theta", "rho"):
+    print(f"{name:&lt;6}{greeks[name]:&gt;10.4f}")</pre>
+<pre class="code-block" style="margin:-8px 0 20px;border-left:3px solid var(--green)">delta     0.6122
+gamma     0.0153
+vega     38.3065
+theta    -6.7635
+rho      49.3807</pre>
+<p class="body-md" style="margin:16px 0">What each number means, and the unit it comes in:</p>
+<ul class="body-md" style="margin:16px 0 16px 22px;line-height:1.7"><li style="margin:6px 0"><strong>Delta</strong>, 0.612: the call gains about 0.61 for each 1 the stock rises.</li><li style="margin:6px 0"><strong>Gamma</strong>, 0.0153: how much delta itself changes for a 1 rise in the stock.</li><li style="margin:6px 0"><strong>Vega</strong>, 38.3: the change in price for a change of <strong>1.00</strong> in volatility, so a one-percentage-point rise adds about 0.383.</li><li style="margin:6px 0"><strong>Theta</strong>, -6.76: the change in price per <strong>year</strong> that passes, so about -0.019 a day.</li><li style="margin:6px 0"><strong>Rho</strong>, 49.4: the change in price for a change of <strong>1.00</strong> in the rate, so a one-point rise in rates adds about 0.494.</li></ul>
+<p class="body-md" style="margin:16px 0">Units are where Greeks go wrong in practice. The cheapest way to be sure what you have is to bump the input and re-price. Do that for each Greek: the stock (delta and gamma), volatility (vega), one day of time (theta) and the rate (rho).</p>
+<pre class="code-block" style="margin:20px 0">spot_up = dv.black_scholes_european_option(**{**contract, "spot": 101}, option_type="call")
+vol_up = dv.black_scholes_european_option(**{**contract, "sigma": 0.26}, option_type="call")
+one_day = dv.black_scholes_european_option(**{**contract, "tau": 1 - 1 / 365}, option_type="call")
+rate_up = dv.black_scholes_european_option(**{**contract, "rate": 0.05}, option_type="call")
+
+actual_move = spot_up["price"] - call["price"]
+print(f"Stock 100 -&gt; 101:      price moves {actual_move:+.4f}; delta says {greeks['delta']:+.4f}; delta + gamma/2 says {greeks['delta'] + greeks['gamma'] / 2:+.4f}")
+print(f"Volatility 25% -&gt; 26%: price moves {vol_up['price'] - call['price']:+.4f}; vega / 100 says {greeks['vega'] / 100:+.4f}")
+print(f"One day passes:        price moves {one_day['price'] - call['price']:+.4f}; theta / 365 says {greeks['theta'] / 365:+.4f}")
+print(f"Rate 4% -&gt; 5%:         price moves {rate_up['price'] - call['price']:+.4f}; rho / 100 says {greeks['rho'] / 100:+.4f}")</pre>
+<pre class="code-block" style="margin:-8px 0 20px;border-left:3px solid var(--green)">Stock 100 -&gt; 101:      price moves +0.6198; delta says +0.6122; delta + gamma/2 says +0.6198
+Volatility 25% -&gt; 26%: price moves +0.3831; vega / 100 says +0.3831
+One day passes:        price moves -0.0185; theta / 365 says -0.0185
+Rate 4% -&gt; 5%:         price moves +0.4990; rho / 100 says +0.4938</pre>
+<p class="body-md" style="margin:16px 0">A 1 rise in the stock moves the price by 0.6198: more than delta alone (0.6122), and almost exactly delta plus half of gamma (0.6198). That is gamma at work: the delta grows as the stock rises. A one-point rise in volatility moves the price by 0.3831, which matches vega divided by 100. One day of time decay costs 0.0185, which matches theta divided by 365, and a one-point rise in the rate adds 0.4990, close to rho divided by 100 (the small difference is rho's own curvature). So these Greeks are per 1.00 of volatility and rate, and per year of time.</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">3. A delta hedge, and what it misses</h2>
+<p class="body-md" style="margin:16px 0">Suppose the desk sold 10,000 of these calls. Delta says to buy 6,122 shares against them. If the stock then moves up by 1:</p>
+<pre class="code-block" style="margin:20px 0">contracts = 10_000
+shares = greeks["delta"] * contracts
+option_pnl = -contracts * actual_move       # short the calls
+stock_pnl = shares * 1.0                    # long the shares, stock +1
+print(f"Shares bought as the hedge: {shares:,.0f}")
+print(f"Loss on the short calls:    {option_pnl:&gt;10,.0f}")
+print(f"Gain on the shares:         {stock_pnl:&gt;10,.0f}")
+print(f"Hedged result:              {option_pnl + stock_pnl:&gt;10,.0f}")</pre>
+<pre class="code-block" style="margin:-8px 0 20px;border-left:3px solid var(--green)">Shares bought as the hedge: 6,122
+Loss on the short calls:        -6,198
+Gain on the shares:              6,122
+Hedged result:                     -76</pre>
+<p class="body-md" style="margin:16px 0">The hedge covers all but 76 of the 6,198 loss on the options. The remainder is the gamma: the desk is short gamma, so a move in either direction costs it something, and the bigger the move the more it costs. That is the risk a delta hedge does not remove, and why desks watch gamma and vega separately.</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">4. A second opinion by Monte Carlo</h2>
+<p class="body-md" style="margin:16px 0">Monte Carlo prices the same option by simulating the stock and averaging the payoff, and tells you how uncertain the answer is.</p>
+<pre class="code-block" style="margin:20px 0">mc = dv.monte_carlo_option_pricer(**contract, n_simulations=100_000, option_type="call", seed=7)
+error = (mc["price"] - call["price"]) / mc["std_error"]
+print(f"Monte Carlo: {mc['price']:.4f} +/- {mc['std_error']:.4f} ({mc['n_simulations']:,} paths)")
+print(f"Black-Scholes: {call['price']:.4f}   difference {mc['price'] - call['price']:+.4f} = {error:+.1f} standard errors")</pre>
+<pre class="code-block" style="margin:-8px 0 20px;border-left:3px solid var(--green)">Monte Carlo: 11.7814 +/- 0.0573 (100,000 paths)
+Black-Scholes: 11.8370   difference -0.0556 = -1.0 standard errors</pre>
+<p class="body-md" style="margin:16px 0">The simulation lands within 1.0 standard error of the closed form (11.7814 against 11.8370), which is the agreement you expect from an unbiased estimate. Monte Carlo is slower and noisier for a plain option, but it does not need a formula, which is why it is the tool for the exotic payoffs where none exists.</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">5. An American put</h2>
+<p class="body-md" style="margin:16px 0">An American option can be exercised at any time. For a put that matters: with a positive interest rate, receiving the strike early is worth something. There is no closed form; <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">american_option_lsm</code> uses the Longstaff-Schwartz Monte Carlo method, and a binomial tree gives an independent answer.</p>
+<pre class="code-block" style="margin:20px 0">american = dv.american_option_lsm(
+    **contract, option_type="put", n_simulations=50_000, n_steps=50, seed=7, greeks=True
+)
+tree = dv.binomial_tree_option_pricer(**contract, option_type="put", style="american", n_steps=500)
+premium = american["price"] - put["price"]
+print(f"European put (Black-Scholes):      {put['price']:.4f}")
+print(f"American put (Longstaff-Schwartz): {american['price']:.4f}   delta {american['delta']:.3f}")
+print(f"American put (binomial tree):      {tree['price']:.4f}")
+print(f"Early-exercise premium:            {premium:.4f}")</pre>
+<pre class="code-block" style="margin:-8px 0 20px;border-left:3px solid var(--green)">European put (Black-Scholes):      7.9160
+American put (Longstaff-Schwartz): 8.3127   delta -0.415
+American put (binomial tree):      8.3108
+Early-exercise premium:            0.3967</pre>
+<p class="body-md" style="margin:16px 0">The American put is worth 8.31, 0.40 more than the European put, and the two independent methods agree to within 0.002. That 0.40 is the value of the right to exercise early. The put's delta is -0.415: negative, as it should be for a put, and with <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">greeks=True</code> the function returns all five Greeks by bump-and-reprice.</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">The same call from REST, a notebook and Claude Code</h2>
+<p class="body-md" style="margin:16px 0">Here is the Greeks calculation from section 2 through the three other surfaces.</p>
+<pre class="code-block" style="margin:20px 0">greeks_params = {**contract, "option_type": "call"}</pre>
+<h4 style="font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--green);margin:28px 0 10px">Over REST (curl)</h4>
+<pre class="code-block" style="margin:20px 0">curl -s -X POST https://www.pyvar.com/api/v1/derivatives/black_scholes_greeks \
+  -H "Authorization: Bearer $PYVAR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d @- &lt;&lt;'JSON'
+{
+  "spot": 100,
+  "strike": 100,
+  "rate": 0.04,
+  "sigma": 0.25,
+  "tau": 1.0,
+  "option_type": "call"
+}
+JSON</pre>
+<pre class="code-block" style="margin:20px 0">{
+  "delta": 0.61217793,
+  "gamma": 0.01532259,
+  "vega": 38.30648308,
+  "theta": -6.76354024,
+  "rho": 49.38074646
+}</pre>
+<h4 style="font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--green);margin:28px 0 10px">In a Jupyter notebook (pyvar-jupyter)</h4>
+<p class="body-md" style="margin:16px 0">Set <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">PYVAR_API_KEY</code> before you start the kernel, then load the extension in one cell and call the function in the next:</p>
+<pre class="code-block" style="margin:20px 0">%load_ext pyvar_jupyter</pre>
+<pre class="code-block" style="margin:20px 0">%%pyvar derivatives.black_scholes_greeks
+{
+  "spot": 100,
+  "strike": 100,
+  "rate": 0.04,
+  "sigma": 0.25,
+  "tau": 1.0,
+  "option_type": "call"
+}</pre>
+<p class="body-md" style="margin:16px 0">The result is the same object.</p>
+<h4 style="font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--green);margin:28px 0 10px">In Claude Code (the pyvar-mcp server or the plugin)</h4>
+<blockquote class="body-md" style="margin:16px 0;padding:12px 18px;border-left:3px solid var(--green);background:var(--bg2);color:var(--text2)">Using pyvar, what are the Black-Scholes Greeks of a one-year at-the-money call with a 100 spot and strike, 4% rate and 25% volatility?</blockquote>
+<p class="body-md" style="margin:16px 0">Claude calls the <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">black_scholes_greeks</code> tool with the same arguments (<code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">spot</code>, <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">strike</code>, <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">rate</code>, <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">sigma</code>, <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">tau</code>, <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">option_type</code>) and reads back the same result:</p>
+<pre class="code-block" style="margin:20px 0">{
+  "delta": 0.61217793,
+  "gamma": 0.01532259,
+  "vega": 38.30648308,
+  "theta": -6.76354024,
+  "rho": 49.38074646
+}</pre>
+<p class="body-md" style="margin:16px 0">All four surfaces were run for this page and returned identical numbers; the build fails if any one differs.</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">What to check before you rely on it</h2>
+<ul class="body-md" style="margin:16px 0 16px 22px;line-height:1.7"><li style="margin:6px 0"><strong>Black-Scholes assumptions.</strong> One constant volatility, continuous trading, no jumps. Real options trade at different implied volatilities by strike and maturity (the smile); see <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">volatility_surface_implied_vol</code>, <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">sabr_volatility_model</code> and the other model functions for that.</li><li style="margin:6px 0"><strong>Greek units.</strong> Vega and rho are per 1.00, theta is per year here. Divide before you compare with a trading system that quotes per point or per day.</li><li style="margin:6px 0"><strong>Monte Carlo is noisy.</strong> Report the standard error, fix the seed, and use enough paths. The American function's error depends on the number of paths and exercise dates too.</li><li style="margin:6px 0"><strong>Dividends.</strong> Both pricing functions take a continuous <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">div_yield</code>; discrete dividends need a different treatment.</li><li style="margin:6px 0"><strong>Not advice.</strong> The market data is invented.</li></ul>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">Where to go next</h2>
+<ul class="body-md" style="margin:16px 0 16px 22px;line-height:1.7"><li style="margin:6px 0">Price the rates side: <a href="tutorial-derivatives-curve-bond-and-swap.html" style="color:var(--green)">A curve, a bond and a swap</a>.</li><li style="margin:6px 0">The 62 derivatives functions are on the <a href="domain-derivatives.html" style="color:var(--green)">derivatives page</a>.</li><li style="margin:6px 0">Run the same functions from your own tools: the <a href="guide-rest-api.html" style="color:var(--green)">REST guide</a>, the <a href="guide-pyvar-client.html" style="color:var(--green)">client guide</a>, the <a href="guide-pyvar-jupyter.html" style="color:var(--green)">Jupyter guide</a> and the <a href="guide-claude-plugins.html" style="color:var(--green)">Claude plugins guide</a>.</li></ul>
+    </div>
+  </div>
+</section>
+
+<section class="section-dark" style="padding:56px 0;text-align:center">
+  <div class="container">
+    <div class="label reveal" style="justify-content:center">Keep going</div>
+    <h2 class="h2 reveal" style="margin-bottom:28px">More <em>tutorials</em></h2>
+    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap" class="reveal">
+      <a href="tutorial-derivatives-curve-bond-and-swap.html" class="btn-ghost">A curve, a bond and a swap →</a>
+      <a href="tutorials.html" class="btn-ghost">All tutorials →</a>
+      <a href="guides.html" class="btn-ghost">Guides →</a>
+      <a href="https://github.com/fibtecltd/pyvar/blob/master/docs/tutorials/src/derivatives-option-pricing-and-greeks.md" target="_blank" rel="noopener" class="btn-green">Source on GitHub ↗</a>
+    </div>
+  </div>
+</section>
+
+</main>
+<!-- site-links:start (generated by scripts/sync_portal_seo.py; edit the script, not this block) -->
+<nav class="site-links" aria-label="All pages">
+  <div class="container">
+    <div class="site-links-col"><span class="site-links-title">Start</span><a href="/">Home</a><a href="plugins.html">Claude Code plugins</a><a href="local.html">pyvar Local (offline)</a><a href="guides.html">All guides</a></div>
+    <div class="site-links-col"><span class="site-links-title">Domains</span><a href="domain-market-risk.html">Market Risk</a><a href="domain-credit-risk.html">Credit Risk</a><a href="domain-liquidity-risk.html">Liquidity Risk</a><a href="domain-operational-risk.html">Operational Risk</a><a href="domain-portfolio-analytics.html">Portfolio Analytics</a><a href="domain-regulatory.html">Regulatory &amp; Compliance</a><a href="domain-derivatives.html">Derivatives &amp; Pricing</a><a href="domain-alm.html">ALM &amp; Balance Sheet</a></div>
+    <div class="site-links-col"><span class="site-links-title">Guides</span><a href="guide-rest-api.html">REST API</a><a href="guide-pyvar-client.html">Python SDK</a><a href="guide-pyvar-jupyter.html">Jupyter</a><a href="guide-claude-plugins.html">Claude plugins guide</a><a href="guide-technical-deepdive.html">Compute engine</a></div>
+    <div class="site-links-col"><span class="site-links-title">Tutorials</span><a href="tutorials.html">All tutorials</a><a href="tutorial-market-risk-daily-var-report.html">Your daily VaR report</a><a href="tutorial-market-risk-stress-testing.html">Stress testing a book</a><a href="tutorial-credit-risk-ifrs9-ecl.html">IFRS 9 expected credit loss</a><a href="tutorial-credit-risk-sa-vs-irb-capital.html">Standardised or IRB capital</a><a href="tutorial-liquidity-lcr-nsfr-monitor.html">Monitor LCR and NSFR</a><a href="tutorial-liquidity-survival-horizon.html">Survival horizon under stress</a><a href="tutorial-operational-kri-and-sma.html">KRIs and SMA capital</a><a href="tutorial-operational-loss-data-to-opvar.html">Loss data to operational VaR</a><a href="tutorial-portfolio-build-a-portfolio.html">Build a portfolio</a><a href="tutorial-portfolio-judge-the-result.html">Judge the result</a><a href="tutorial-regulatory-capital-ratios-and-buffers.html">Capital ratios and buffers</a><a href="tutorial-regulatory-icaap-capital-assessment.html">An ICAAP capital assessment</a><a href="tutorial-derivatives-curve-bond-and-swap.html">A curve, a bond and a swap</a><a href="tutorial-derivatives-option-pricing-and-greeks.html">Option prices and Greeks</a><a href="tutorial-alm-deposits-and-ftp.html">Deposits and transfer prices</a><a href="tutorial-alm-irrbb-six-shocks.html">IRRBB: the six shocks</a></div>
+    <div class="site-links-col"><span class="site-links-title">Legal</span><a href="privacy.html">Privacy policy</a><a href="terms.html">Terms of service</a></div>
+  </div>
+</nav>
+<!-- site-links:end -->
+<script>document.write(buildFooter())</script>
+<script>
+initReveal(); initNav();
+</script>
+</body>
+</html>

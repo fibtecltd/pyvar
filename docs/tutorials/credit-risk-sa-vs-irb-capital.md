@@ -12,7 +12,7 @@ The question a credit risk team asks before investing in an internal model is: *
 
 **You will build** a side-by-side capital comparison with five pyvar functions. The Python code makes 11 API calls; a free key allows 20 a day.
 
-**You need** a free pyvar API key ([how to get one](https://www.pyvar.com/guide-rest-api.html)), Python 3.10 or later, and:
+**You need** a free pyvar API key ([how to get one](https://www.pyvar.com/guide-rest-api.html)), Python 3.11 or later, and:
 
 ```bash
 pip install pyvar-client

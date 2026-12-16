@@ -6,7 +6,19 @@ Task-based walk-throughs: each one takes a job a risk team actually does, chains
 
 | Tutorial | Domain | Level | Time |
 |---|---|---|---|
+| [Deposits and transfer prices: how long is a current account, and what is it worth?](alm-deposits-and-ftp.md) | alm | intermediate | 20 min |
+| [IRRBB in practice: the six standard shocks, EVE and NII](alm-irrbb-six-shocks.md) | alm | intermediate | 20 min |
 | [IFRS 9 expected credit loss for a loan book: stage it, measure it, weight the scenarios](credit-risk-ifrs9-ecl.md) | credit-risk | intermediate | 20 min |
 | [Standardised or IRB? Credit risk capital for a corporate loan book](credit-risk-sa-vs-irb-capital.md) | credit-risk | intermediate | 20 min |
+| [A curve, a bond and a swap: from par rates to duration and a swap valuation](derivatives-curve-bond-and-swap.md) | derivatives | intermediate | 20 min |
+| [Price an option and read its Greeks: Black-Scholes, Monte Carlo and early exercise](derivatives-option-pricing-and-greeks.md) | derivatives | beginner | 20 min |
+| [Monitor your LCR and NSFR: from the balance sheet to two ratios](liquidity-lcr-nsfr-monitor.md) | liquidity | beginner | 20 min |
+| [How long do we survive a run? Stress scenarios, survival horizon and buffer size](liquidity-survival-horizon.md) | liquidity | intermediate | 20 min |
 | [Your daily VaR report: four methods, one book, and what drives the risk](market-risk-daily-var-report.md) | market-risk | beginner | 15 min |
 | [Stress testing a book: replay history, impose a scenario, ask what it would take to lose](market-risk-stress-testing.md) | market-risk | beginner | 15 min |
+| [KRIs, early warning and SMA capital: the operational risk dashboard](operational-kri-and-sma.md) | operational | beginner | 15 min |
+| [From loss data to operational VaR: frequency, severity and the 99.9% tail](operational-loss-data-to-opvar.md) | operational | intermediate | 20 min |
+| [Build a portfolio: four ways to turn the same data into weights](portfolio-build-a-portfolio.md) | portfolio | intermediate | 20 min |
+| [Judge the result: Sharpe, drawdown, tracking error and where the outperformance came from](portfolio-judge-the-result.md) | portfolio | beginner | 15 min |
+| [Capital ratios, buffers and the output floor: where does the bank really stand?](regulatory-capital-ratios-and-buffers.md) | regulatory | intermediate | 20 min |
+| [An ICAAP capital assessment: from Pillar 1 to the capital you should hold](regulatory-icaap-capital-assessment.md) | regulatory | intermediate | 20 min |

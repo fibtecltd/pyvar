@@ -81,6 +81,40 @@ GROUPS: list[tuple[str, list[tuple[str, str]]]] = [
         [("privacy.html", "Privacy policy"), ("terms.html", "Terms of service")],
     ),
 ]
+
+
+# The tutorials are generated pages (scripts/generate_portal_tutorials.py) built from docs/tutorials/src;
+# their names and short labels come from there, so a new tutorial needs no edit to this list.
+TUTORIAL_SRC = ROOT / "docs" / "tutorials" / "src"
+TUTORIAL_DOMAIN_ORDER = (
+    "market-risk",
+    "credit-risk",
+    "liquidity",
+    "operational",
+    "portfolio",
+    "regulatory",
+    "derivatives",
+    "alm",
+)
+
+
+def tutorial_group() -> tuple[str, list[tuple[str, str]]]:
+    rows: list[tuple[int, str, str]] = []
+    for src in sorted(TUTORIAL_SRC.glob("*.md")):
+        front = re.match(r"\A---\n(.*?)\n---\n", src.read_text(encoding="utf-8"), re.DOTALL)
+        if not front:
+            raise ValueError(f"{src.name} has no front matter")
+        meta = {
+            k.strip(): v.strip()
+            for k, _, v in (ln.partition(":") for ln in front.group(1).splitlines())
+        }
+        rows.append((TUTORIAL_DOMAIN_ORDER.index(meta["domain"]), src.stem, meta["short"]))
+    items = [("tutorials.html", "All tutorials")]
+    items += [(f"tutorial-{stem}.html", short) for _, stem, short in sorted(rows)]
+    return ("Tutorials", items)
+
+
+GROUPS.insert(len(GROUPS) - 1, tutorial_group())  # before Legal
 PAGES = [name for _, items in GROUPS for name, _ in items]
 
 

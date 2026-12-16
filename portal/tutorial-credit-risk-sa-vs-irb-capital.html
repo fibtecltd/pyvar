@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<link rel="icon" type="image/svg+xml" href="favicon.svg"/>
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"/>
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png"/>
+<link rel="apple-touch-icon" href="apple-touch-icon.png"/>
+<link rel="canonical" href="https://www.pyvar.com/tutorial-credit-risk-sa-vs-irb-capital.html"/>
+<title>Standardised or IRB? Credit risk capital for a corporate loan book — pyvar.com · Fibtec</title>
+<meta name="description" content="Compute risk-weighted assets for three borrowers under the Basel standardised, foundation IRB and advanced IRB approaches, and see where the capital saving, if any, comes from."/>
+<meta property="og:type" content="article"/>
+<meta property="og:site_name" content="pyvar.com"/>
+<meta property="og:title" content="Standardised or IRB? Credit risk capital for a corporate loan book — pyvar.com"/>
+<meta property="og:description" content="Compute risk-weighted assets for three borrowers under the Basel standardised, foundation IRB and advanced IRB approaches, and see where the capital saving, if any, comes from."/>
+<meta property="og:url" content="https://www.pyvar.com/tutorial-credit-risk-sa-vs-irb-capital.html"/>
+<meta property="og:image" content="https://www.pyvar.com/og-image.png"/>
+<meta property="og:image:type" content="image/png"/>
+<meta property="og:image:width" content="2400"/>
+<meta property="og:image:height" content="1260"/>
+<meta property="og:image:alt" content="pyvar.com: a dot-matrix VaR bell curve with the pyvar.com wordmark"/>
+<meta name="twitter:card" content="summary"/>
+<meta name="twitter:title" content="Standardised or IRB? Credit risk capital for a corporate loan book — pyvar.com"/>
+<meta name="twitter:description" content="Compute risk-weighted assets for three borrowers under the Basel standardised, foundation IRB and advanced IRB approaches, and see where the capital saving, if any, comes from."/>
+<meta name="twitter:image" content="https://www.pyvar.com/apple-touch-icon.png"/>
+<link rel="stylesheet" href="pyvar.css"/>
+</head>
+<body>
+<script src="pyvar.js"></script>
+<script>document.write(buildNav('guides'))</script>
+<main>
+
+<section class="page-hero">
+  <div class="hero-scanlines"></div>
+  <div class="hero-grid-lines"></div>
+  <div class="container" style="position:relative;z-index:1">
+    <div class="reveal" style="font-family:var(--mono);font-size:11px;color:var(--dim)"><a href="/" style="color:var(--dim);text-decoration:none">Fibtec</a> · <a href="/" style="color:var(--dim);text-decoration:none">pyvar.com</a> · <a href="guides.html" style="color:var(--dim);text-decoration:none">Guides</a> · <a href="tutorials.html" style="color:var(--dim);text-decoration:none">Tutorials</a></div>
+    <div style="margin-top:16px;max-width:820px">
+      <div style="font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--green);margin-bottom:16px"><a href="domain-credit-risk.html" style="color:inherit;text-decoration:none">Credit risk</a> · tutorial</div>
+      <h1 class="h1 reveal d1" style="font-size:clamp(28px,4vw,44px)">Standardised or IRB? Credit risk capital for a corporate loan book</h1>
+      <p class="body-lg reveal d2" style="margin:24px 0 0">Compute risk-weighted assets for three borrowers under the Basel standardised, foundation IRB and advanced IRB approaches, and see where the capital saving, if any, comes from.</p>
+      <div class="reveal d2" style="margin-top:20px;font-family:var(--mono);font-size:11px;color:var(--dim)">Level: intermediate · 20 minutes · 11 API calls (a free key allows 20 a day)</div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="reveal" style="max-width:760px;margin:0 auto">
+<p class="body-md" style="margin:16px 0">A bank holds capital against its loans, and the amount depends on how the bank is allowed to measure risk. Basel offers three routes for corporate loans:</p>
+<ul class="body-md" style="margin:16px 0 16px 22px;line-height:1.7"><li style="margin:6px 0"><strong>Standardised approach (SA):</strong> the regulator fixes a risk weight from the borrower's rating. Simple, and the same for everyone.</li><li style="margin:6px 0"><strong>Foundation IRB (F-IRB):</strong> the bank estimates the borrower's probability of default (PD); the regulator fixes the loss given default (LGD).</li><li style="margin:6px 0"><strong>Advanced IRB (A-IRB):</strong> the bank estimates PD, LGD and exposure itself.</li></ul>
+<p class="body-md" style="margin:16px 0">The question a credit risk team asks before investing in an internal model is: <em>for our book, how much would it change the capital?</em> This tutorial answers it for three borrowers.</p>
+<p class="body-md" style="margin:16px 0"><strong>You will build</strong> a side-by-side capital comparison with five pyvar functions. The Python code makes 11 API calls; a free key allows 20 a day.</p>
+<p class="body-md" style="margin:16px 0"><strong>You need</strong> a free pyvar API key (<a href="guide-rest-api.html" style="color:var(--green)">how to get one</a>), Python 3.11 or later, and:</p>
+<pre class="code-block" style="margin:20px 0">pip install pyvar-client
+export PYVAR_API_KEY=pyvar_...</pre>
+<p class="body-md" style="margin:16px 0">The borrowers are invented. The outputs on this page were produced by running exactly these blocks.</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">1. The book</h2>
+<p class="body-md" style="margin:16px 0">Three borrowers, from strong to weak. The <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">sa_risk_weight</code> is what the standardised approach would assign; the values here are illustrative, so take yours from your regulator's table for the borrower's rating. </p>
+<pre class="code-block" style="margin:20px 0">from pyvar_client import Client
+
+book = [
+    {"name": "A: investment grade", "ead": 10_000_000, "pd": 0.002, "maturity": 3.0, "sa_risk_weight": 0.50},
+    {"name": "B: mid-market",       "ead":  5_000_000, "pd": 0.015, "maturity": 2.5, "sa_risk_weight": 1.00},
+    {"name": "C: leveraged",        "ead":  2_000_000, "pd": 0.060, "maturity": 4.0, "sa_risk_weight": 1.50},
+]
+long_run_lgd = 0.30   # the bank's own long-run average LGD for this kind of lending
+
+for b in book:
+    print(f"{b['name']:&lt;22} exposure {b['ead']:&gt;11,}   PD {b['pd']:&gt;5.1%}   maturity {b['maturity']} years")</pre>
+<pre class="code-block" style="margin:-8px 0 20px;border-left:3px solid var(--green)">A: investment grade    exposure  10,000,000   PD  0.2%   maturity 3.0 years
+B: mid-market          exposure   5,000,000   PD  1.5%   maturity 2.5 years
+C: leveraged           exposure   2,000,000   PD  6.0%   maturity 4.0 years</pre>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">2. Standardised approach</h2>
+<p class="body-md" style="margin:16px 0">The standardised RWA is the exposure, less any eligible collateral, times the risk weight. The borrowers here have no collateral; the function takes it as <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">credit_risk_mitigation</code>.</p>
+<pre class="code-block" style="margin:20px 0">client = Client()  # reads PYVAR_API_KEY
+
+for b in book:
+    b["sa"] = client.credit_risk.basel_standardised_approach_rwa(
+        ead=b["ead"], risk_weight=b["sa_risk_weight"]
+    )
+    print(f"{b['name']:&lt;22} RWA {b['sa']['rwa']:&gt;12,.0f}   capital {b['sa']['capital_required']:&gt;10,.0f}")</pre>
+<pre class="code-block" style="margin:-8px 0 20px;border-left:3px solid var(--green)">A: investment grade    RWA    5,000,000   capital    400,000
+B: mid-market          RWA    5,000,000   capital    400,000
+C: leveraged           RWA    3,000,000   capital    240,000</pre>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">3. Foundation IRB</h2>
+<p class="body-md" style="margin:16px 0">For F-IRB you supply the PD and the maturity; pyvar applies the supervisory LGD (45% for senior unsecured) and the Basel formula, which depends on the PD through an asset correlation and a maturity adjustment.</p>
+<pre class="code-block" style="margin:20px 0">for b in book:
+    b["firb"] = client.credit_risk.irb_foundation_approach_capital(
+        pd=b["pd"], ead=b["ead"], maturity=b["maturity"]
+    )
+    print(f"{b['name']:&lt;22} RWA {b['firb']['rwa']:&gt;12,.0f}   risk weight {b['firb']['risk_weight']:&gt;6.1%}   "
+          f"correlation {b['firb']['correlation']:.3f}")</pre>
+<pre class="code-block" style="margin:-8px 0 20px;border-left:3px solid var(--green)">A: investment grade    RWA    4,851,747   risk weight  48.5%   correlation 0.229
+B: mid-market          RWA    5,279,654   risk weight 105.6%   correlation 0.177
+C: leveraged           RWA    3,548,195   risk weight 177.4%   correlation 0.126</pre>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">4. Advanced IRB, with a downturn LGD</h2>
+<p class="body-md" style="margin:16px 0">A-IRB lets the bank use its own LGD, but the LGD must reflect a downturn, not the long-run average. <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">downturn_lgd_adjustment</code> applies a multiplier and a regulatory floor.</p>
+<pre class="code-block" style="margin:20px 0">downturn = client.credit_risk.downturn_lgd_adjustment(
+    lgd_long_run=long_run_lgd, downturn_multiplier=1.2, floor=0.05
+)
+print(f"Long-run LGD {downturn['lgd_long_run']:.0%} -&gt; downturn LGD {downturn['lgd_downturn']:.0%}")
+
+for b in book:
+    b["airb"] = client.credit_risk.irb_advanced_approach_capital(
+        pd=b["pd"], lgd=downturn["lgd_downturn"], ead=b["ead"], maturity=b["maturity"]
+    )
+    print(f"{b['name']:&lt;22} RWA {b['airb']['rwa']:&gt;12,.0f}   risk weight {b['airb']['risk_weight']:&gt;6.1%}")</pre>
+<pre class="code-block" style="margin:-8px 0 20px;border-left:3px solid var(--green)">Long-run LGD 30% -&gt; downturn LGD 36%
+A: investment grade    RWA    3,881,398   risk weight  38.8%
+B: mid-market          RWA    4,223,723   risk weight  84.5%
+C: leveraged           RWA    2,838,556   risk weight 141.9%</pre>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">5. The comparison</h2>
+<pre class="code-block" style="margin:20px 0">print(f"{'':&lt;22}{'SA':&gt;12}{'F-IRB':&gt;12}{'A-IRB':&gt;12}")
+for b in book:
+    print(f"{b['name']:&lt;22}{b['sa']['rwa']:&gt;12,.0f}{b['firb']['rwa']:&gt;12,.0f}{b['airb']['rwa']:&gt;12,.0f}")
+totals = {k: sum(b[k]["rwa"] for b in book) for k in ("sa", "firb", "airb")}
+capital = {k: sum(b[k]["capital_required"] for b in book) for k in totals}
+print(f"{'Total RWA':&lt;22}{totals['sa']:&gt;12,.0f}{totals['firb']:&gt;12,.0f}{totals['airb']:&gt;12,.0f}")
+print(f"{'Capital':&lt;22}{capital['sa']:&gt;12,.0f}{capital['firb']:&gt;12,.0f}{capital['airb']:&gt;12,.0f}")
+print(f"{'vs standardised':&lt;22}{'':&gt;12}{capital['firb'] / capital['sa'] - 1:&gt;12.1%}{capital['airb'] / capital['sa'] - 1:&gt;12.1%}")</pre>
+<pre class="code-block" style="margin:-8px 0 20px;border-left:3px solid var(--green)">                                SA       F-IRB       A-IRB
+A: investment grade      5,000,000   4,851,747   3,881,398
+B: mid-market            5,000,000   5,279,654   4,223,723
+C: leveraged             3,000,000   3,548,195   2,838,556
+Total RWA               13,000,000  13,679,596  10,943,677
+Capital                  1,040,000   1,094,368     875,494
+vs standardised                           5.2%      -15.8%</pre>
+<p class="body-md" style="margin:16px 0">Read the table by column and by row.</p>
+<p class="body-md" style="margin:16px 0"><strong>By row.</strong> Only the strongest borrower, A, is cheaper under foundation IRB than under the standardised approach (4,851,747 against 5,000,000); borrowers B and C are dearer (5,279,654 against 5,000,000, and 3,548,195 against 3,000,000). On these numbers the PD-driven formula with a 45% supervisory LGD beats the standardised weight only for the borrower with the lowest PD.</p>
+<p class="body-md" style="margin:16px 0"><strong>By column.</strong> Foundation IRB on this book needs 5.2% <em>more</em> capital than the standardised approach, not less. Advanced IRB needs 15.8% <em>less</em>. The only difference between those two columns is the LGD: the bank's 36% downturn LGD against the supervisory 45%, so every A-IRB figure is the F-IRB figure times 0.80.</p>
+<p class="body-md" style="margin:16px 0">So on these inputs the saving does not come from having an internal PD model; it comes from having an LGD estimate lower than the supervisory one. One of the questions behind "should we go IRB" is therefore whether the bank can defend that LGD.</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">The same call from REST, a notebook and Claude Code</h2>
+<p class="body-md" style="margin:16px 0">Here is the foundation IRB calculation for borrower B through the three other surfaces.</p>
+<pre class="code-block" style="margin:20px 0">firb_params = {"pd": 0.015, "ead": 5_000_000, "maturity": 2.5}
+firb_b = client.credit_risk.irb_foundation_approach_capital(**firb_params)
+print(f"RWA {firb_b['rwa']:,.0f}, capital {firb_b['capital_required']:,.0f}")</pre>
+<pre class="code-block" style="margin:-8px 0 20px;border-left:3px solid var(--green)">RWA 5,279,654, capital 422,372</pre>
+<h4 style="font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--green);margin:28px 0 10px">Over REST (curl)</h4>
+<pre class="code-block" style="margin:20px 0">curl -s -X POST https://www.pyvar.com/api/v1/credit-risk/irb_foundation_approach_capital \
+  -H "Authorization: Bearer $PYVAR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d @- &lt;&lt;'JSON'
+{
+  "pd": 0.015,
+  "ead": 5000000,
+  "maturity": 2.5
+}
+JSON</pre>
+<pre class="code-block" style="margin:20px 0">{
+  "rwa": 5279654.191228,
+  "capital_required": 422372.335298,
+  "risk_weight": 1.0559308382,
+  "correlation": 0.1766839863,
+  "maturity_adjustment": 1.2228853628,
+  "lgd_used": 0.45
+}</pre>
+<h4 style="font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--green);margin:28px 0 10px">In a Jupyter notebook (pyvar-jupyter)</h4>
+<p class="body-md" style="margin:16px 0">Set <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">PYVAR_API_KEY</code> before you start the kernel, then load the extension in one cell and call the function in the next:</p>
+<pre class="code-block" style="margin:20px 0">%load_ext pyvar_jupyter</pre>
+<pre class="code-block" style="margin:20px 0">%%pyvar credit_risk.irb_foundation_approach_capital
+{
+  "pd": 0.015,
+  "ead": 5000000,
+  "maturity": 2.5
+}</pre>
+<p class="body-md" style="margin:16px 0">The result is the same object; this page shows only <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">rwa</code>, <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">capital_required</code>, <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">risk_weight</code>, <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">correlation</code>, <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">maturity_adjustment</code>, <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">lgd_used</code>.</p>
+<h4 style="font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--green);margin:28px 0 10px">In Claude Code (the pyvar-mcp server or the plugin)</h4>
+<blockquote class="body-md" style="margin:16px 0;padding:12px 18px;border-left:3px solid var(--green);background:var(--bg2);color:var(--text2)">Using pyvar, what is the foundation IRB capital requirement for a 5,000,000 senior unsecured corporate exposure with a 1.5% PD and a 2.5 year effective maturity?</blockquote>
+<p class="body-md" style="margin:16px 0">Claude calls the <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">irb_foundation_approach_capital</code> tool with the same arguments (<code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">pd</code>, <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">ead</code>, <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">maturity</code>) and reads back the same result:</p>
+<pre class="code-block" style="margin:20px 0">{
+  "rwa": 5279654.191228,
+  "capital_required": 422372.335298,
+  "risk_weight": 1.0559308382,
+  "correlation": 0.1766839863,
+  "maturity_adjustment": 1.2228853628,
+  "lgd_used": 0.45
+}</pre>
+<p class="body-md" style="margin:16px 0">All four surfaces were run for this page and returned identical numbers; the build fails if any one differs.</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">What to check before you rely on it</h2>
+<ul class="body-md" style="margin:16px 0 16px 22px;line-height:1.7"><li style="margin:6px 0"><strong>The risk weights are inputs.</strong> pyvar applies the weight you give it; it does not look up a rating. Use your regulator's table for the borrower's rating and jurisdiction.</li><li style="margin:6px 0"><strong>Collateral.</strong> The standardised function deducts collateral through <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">credit_risk_mitigation</code>; the IRB functions have no such input, because in IRB collateral enters through the LGD you supply. Compare like with like.</li><li style="margin:6px 0"><strong>Output floors and portfolio rules.</strong> These functions compute the capital for one exposure. Basel's output floor, and national rules, apply at the level of the whole bank: see the regulatory domain for <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">output floor</code> functions.</li><li style="margin:6px 0"><strong>Retail, SME and specialised lending</strong> have their own formulas and correlation adjustments: <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">irb_advanced_approach_capital</code> takes a <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">correlation</code> override, and <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">sme_correlation_factor_basel</code> computes the SME factor.</li><li style="margin:6px 0"><strong>Not advice.</strong> The borrowers are invented, and capital decisions belong to your risk function and your supervisor.</li></ul>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">Where to go next</h2>
+<ul class="body-md" style="margin:16px 0 16px 22px;line-height:1.7"><li style="margin:6px 0">Provisions for the same kind of loans: <a href="tutorial-credit-risk-ifrs9-ecl.html" style="color:var(--green)">IFRS 9 expected credit loss</a>.</li><li style="margin:6px 0">The 55 credit-risk functions are on the <a href="domain-credit-risk.html" style="color:var(--green)">credit risk page</a>, and the capital functions that sit above them on the <a href="domain-regulatory.html" style="color:var(--green)">regulatory page</a>.</li><li style="margin:6px 0">Run the same functions from your own tools: the <a href="guide-rest-api.html" style="color:var(--green)">REST guide</a>, the <a href="guide-pyvar-client.html" style="color:var(--green)">client guide</a>, the <a href="guide-pyvar-jupyter.html" style="color:var(--green)">Jupyter guide</a> and the <a href="guide-claude-plugins.html" style="color:var(--green)">Claude plugins guide</a>.</li></ul>
+    </div>
+  </div>
+</section>
+
+<section class="section-dark" style="padding:56px 0;text-align:center">
+  <div class="container">
+    <div class="label reveal" style="justify-content:center">Keep going</div>
+    <h2 class="h2 reveal" style="margin-bottom:28px">More <em>tutorials</em></h2>
+    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap" class="reveal">
+      <a href="tutorial-credit-risk-ifrs9-ecl.html" class="btn-ghost">IFRS 9 expected credit loss →</a>
+      <a href="tutorials.html" class="btn-ghost">All tutorials →</a>
+      <a href="guides.html" class="btn-ghost">Guides →</a>
+      <a href="https://github.com/fibtecltd/pyvar/blob/master/docs/tutorials/src/credit-risk-sa-vs-irb-capital.md" target="_blank" rel="noopener" class="btn-green">Source on GitHub ↗</a>
+    </div>
+  </div>
+</section>
+
+</main>
+<!-- site-links:start (generated by scripts/sync_portal_seo.py; edit the script, not this block) -->
+<nav class="site-links" aria-label="All pages">
+  <div class="container">
+    <div class="site-links-col"><span class="site-links-title">Start</span><a href="/">Home</a><a href="plugins.html">Claude Code plugins</a><a href="local.html">pyvar Local (offline)</a><a href="guides.html">All guides</a></div>
+    <div class="site-links-col"><span class="site-links-title">Domains</span><a href="domain-market-risk.html">Market Risk</a><a href="domain-credit-risk.html">Credit Risk</a><a href="domain-liquidity-risk.html">Liquidity Risk</a><a href="domain-operational-risk.html">Operational Risk</a><a href="domain-portfolio-analytics.html">Portfolio Analytics</a><a href="domain-regulatory.html">Regulatory &amp; Compliance</a><a href="domain-derivatives.html">Derivatives &amp; Pricing</a><a href="domain-alm.html">ALM &amp; Balance Sheet</a></div>
+    <div class="site-links-col"><span class="site-links-title">Guides</span><a href="guide-rest-api.html">REST API</a><a href="guide-pyvar-client.html">Python SDK</a><a href="guide-pyvar-jupyter.html">Jupyter</a><a href="guide-claude-plugins.html">Claude plugins guide</a><a href="guide-technical-deepdive.html">Compute engine</a></div>
+    <div class="site-links-col"><span class="site-links-title">Tutorials</span><a href="tutorials.html">All tutorials</a><a href="tutorial-market-risk-daily-var-report.html">Your daily VaR report</a><a href="tutorial-market-risk-stress-testing.html">Stress testing a book</a><a href="tutorial-credit-risk-ifrs9-ecl.html">IFRS 9 expected credit loss</a><a href="tutorial-credit-risk-sa-vs-irb-capital.html">Standardised or IRB capital</a><a href="tutorial-liquidity-lcr-nsfr-monitor.html">Monitor LCR and NSFR</a><a href="tutorial-liquidity-survival-horizon.html">Survival horizon under stress</a><a href="tutorial-operational-kri-and-sma.html">KRIs and SMA capital</a><a href="tutorial-operational-loss-data-to-opvar.html">Loss data to operational VaR</a><a href="tutorial-portfolio-build-a-portfolio.html">Build a portfolio</a><a href="tutorial-portfolio-judge-the-result.html">Judge the result</a><a href="tutorial-regulatory-capital-ratios-and-buffers.html">Capital ratios and buffers</a><a href="tutorial-regulatory-icaap-capital-assessment.html">An ICAAP capital assessment</a><a href="tutorial-derivatives-curve-bond-and-swap.html">A curve, a bond and a swap</a><a href="tutorial-derivatives-option-pricing-and-greeks.html">Option prices and Greeks</a><a href="tutorial-alm-deposits-and-ftp.html">Deposits and transfer prices</a><a href="tutorial-alm-irrbb-six-shocks.html">IRRBB: the six shocks</a></div>
+    <div class="site-links-col"><span class="site-links-title">Legal</span><a href="privacy.html">Privacy policy</a><a href="terms.html">Terms of service</a></div>
+  </div>
+</nav>
+<!-- site-links:end -->
+<script>document.write(buildFooter())</script>
+<script>
+initReveal(); initNav();
+</script>
+</body>
+</html>

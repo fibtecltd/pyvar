@@ -57,6 +57,17 @@ SRC_DIR = ROOT / "docs" / "tutorials" / "src"
 OUT_DIR = ROOT / "docs" / "tutorials"
 FUNCTIONS = {f["name"]: f for f in json.loads((ROOT / "portal" / "functions.json").read_text())}
 PUBLIC_HOST = "https://www.pyvar.com"
+# the catalogue's domain key -> the attribute of pyvar_client.Client (and the notebook magic's domain)
+CLIENT_NAMESPACE = {
+    "market-risk": "market_risk",
+    "credit-risk": "credit_risk",
+    "liquidity": "liquidity_risk",
+    "operational": "operational_risk",
+    "portfolio": "portfolio",
+    "alm": "alm",
+    "derivatives": "derivatives",
+    "regulatory": "regulatory",
+}
 
 _BLOCK = re.compile(r"^```([A-Za-z0-9_+-]*)([^\n]*)\n(.*?)^```[ \t]*$", re.MULTILINE | re.DOTALL)
 _TEMPLATE = re.compile(r"\{\{\s*(.+?)\s*(?:\|\s*([^|}]*?))?\s*\}\}")
@@ -162,7 +173,7 @@ class Surfaces:
         """The cell magic: `%%pyvar domain.function` with the request body as JSON in the cell."""
         from pyvar_jupyter._magics import PyvarMagics
 
-        line = f"{domain.replace('-', '_')}.{function}"
+        line = f"{CLIENT_NAMESPACE[domain]}.{function}"
         env = {"PYVAR_API_KEY": self.token, "PYVAR_API_BASE_URL": self.base_url}
         with patch.dict(os.environ, env):
             out = PyvarMagics(shell=None).pyvar(line, cell=json.dumps(params))

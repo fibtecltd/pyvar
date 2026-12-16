@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<link rel="icon" type="image/svg+xml" href="favicon.svg"/>
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"/>
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png"/>
+<link rel="apple-touch-icon" href="apple-touch-icon.png"/>
+<link rel="canonical" href="https://www.pyvar.com/tutorial-market-risk-daily-var-report.html"/>
+<title>Your daily VaR report: four methods, one book, and what drives the risk — pyvar.com · Fibtec</title>
+<meta name="description" content="Measure the one-day 99% VaR of a five-asset book four ways, add Expected Shortfall, and find the position that drives the risk."/>
+<meta property="og:type" content="article"/>
+<meta property="og:site_name" content="pyvar.com"/>
+<meta property="og:title" content="Your daily VaR report: four methods, one book, and what drives the risk — pyvar.com"/>
+<meta property="og:description" content="Measure the one-day 99% VaR of a five-asset book four ways, add Expected Shortfall, and find the position that drives the risk."/>
+<meta property="og:url" content="https://www.pyvar.com/tutorial-market-risk-daily-var-report.html"/>
+<meta property="og:image" content="https://www.pyvar.com/og-image.png"/>
+<meta property="og:image:type" content="image/png"/>
+<meta property="og:image:width" content="2400"/>
+<meta property="og:image:height" content="1260"/>
+<meta property="og:image:alt" content="pyvar.com: a dot-matrix VaR bell curve with the pyvar.com wordmark"/>
+<meta name="twitter:card" content="summary"/>
+<meta name="twitter:title" content="Your daily VaR report: four methods, one book, and what drives the risk — pyvar.com"/>
+<meta name="twitter:description" content="Measure the one-day 99% VaR of a five-asset book four ways, add Expected Shortfall, and find the position that drives the risk."/>
+<meta name="twitter:image" content="https://www.pyvar.com/apple-touch-icon.png"/>
+<link rel="stylesheet" href="pyvar.css"/>
+</head>
+<body>
+<script src="pyvar.js"></script>
+<script>document.write(buildNav('guides'))</script>
+<main>
+
+<section class="page-hero">
+  <div class="hero-scanlines"></div>
+  <div class="hero-grid-lines"></div>
+  <div class="container" style="position:relative;z-index:1">
+    <div class="reveal" style="font-family:var(--mono);font-size:11px;color:var(--dim)"><a href="/" style="color:var(--dim);text-decoration:none">Fibtec</a> · <a href="/" style="color:var(--dim);text-decoration:none">pyvar.com</a> · <a href="guides.html" style="color:var(--dim);text-decoration:none">Guides</a> · <a href="tutorials.html" style="color:var(--dim);text-decoration:none">Tutorials</a></div>
+    <div style="margin-top:16px;max-width:820px">
+      <div style="font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--green);margin-bottom:16px"><a href="domain-market-risk.html" style="color:inherit;text-decoration:none">Market risk</a> · tutorial</div>
+      <h1 class="h1 reveal d1" style="font-size:clamp(28px,4vw,44px)">Your daily VaR report: four methods, one book, and what drives the risk</h1>
+      <p class="body-lg reveal d2" style="margin:24px 0 0">Measure the one-day 99% VaR of a five-asset book four ways, add Expected Shortfall, and find the position that drives the risk.</p>
+      <div class="reveal d2" style="margin-top:20px;font-family:var(--mono);font-size:11px;color:var(--dim)">Level: beginner · 15 minutes · 6 API calls (a free key allows 20 a day)</div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="reveal" style="max-width:760px;margin:0 auto">
+<p class="body-md" style="margin:16px 0">Every morning a risk team answers the same three questions about the book: <em>how much could we lose in a bad day, how sure are we of that number, and what is it made of?</em> In this tutorial you will answer all three for a 10,000,000 multi-asset book with six pyvar functions and a few dozen lines of Python.</p>
+<p class="body-md" style="margin:16px 0"><strong>You will build</strong> a one-page report: the 99% one-day Value at Risk by four methods, the 97.5% Expected Shortfall that FRTB uses, and the contribution of each position to the total.</p>
+<p class="body-md" style="margin:16px 0"><strong>You need</strong> a free pyvar API key (<a href="guide-rest-api.html" style="color:var(--green)">how to get one</a>), Python 3.11 or later, and two packages:</p>
+<pre class="code-block" style="margin:20px 0">pip install pyvar-client numpy
+export PYVAR_API_KEY=pyvar_...</pre>
+<p class="body-md" style="margin:16px 0">Everything below uses synthetic data generated in the code, so you can run it as it stands. The Python code makes 6 API calls; a free key allows 20 a day, so you can run the whole page and still have calls left to experiment. The outputs on this page were produced by running exactly these blocks (numpy 2.4.6).</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">1. The book</h2>
+<p class="body-md" style="margin:16px 0">The book holds five positions. The weights are shares of the 10,000,000 market value, the volatilities are daily, and the correlation matrix is the usual shape: equities and commodities move together, rates move against equities.</p>
+<pre class="code-block" style="margin:20px 0">import numpy as np
+from pyvar_client import Client
+
+assets = ["Equities", "Credit", "Rates", "FX", "Commodities"]
+weights = np.array([0.40, 0.20, 0.25, 0.10, 0.05])
+daily_vol = np.array([0.012, 0.005, 0.004, 0.006, 0.015])
+corr = np.array([
+    [ 1.00, 0.45, -0.20, 0.10,  0.30],
+    [ 0.45, 1.00,  0.25, 0.05,  0.15],
+    [-0.20, 0.25,  1.00, -0.10, -0.05],
+    [ 0.10, 0.05, -0.10, 1.00,  0.20],
+    [ 0.30, 0.15, -0.05, 0.20,  1.00],
+])
+book_value = 10_000_000
+
+# Three years of daily returns with fat tails (Student-t, 5 degrees of freedom).
+rng = np.random.default_rng(2026)
+n_days, dof = 750, 5
+true_cov = np.outer(daily_vol, daily_vol) * corr
+shocks = rng.standard_normal((n_days, 5)) @ np.linalg.cholesky(true_cov).T
+shocks *= np.sqrt((dof - 2) / rng.chisquare(dof, n_days))[:, None]
+
+asset_returns = shocks                      # one row per day, one column per asset
+book_returns = asset_returns @ weights      # the book's daily return
+sample_cov = np.cov(asset_returns, rowvar=False)
+
+print(f"{n_days} days, worst day {book_returns.min():.2%}, best day {book_returns.max():.2%}")</pre>
+<pre class="code-block" style="margin:-8px 0 20px;border-left:3px solid var(--green)">750 days, worst day -2.45%, best day 2.62%</pre>
+<p class="body-md" style="margin:16px 0">A negative return is a loss. pyvar reports VaR as a positive number: the loss you should not exceed on 99 days out of 100.</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">2. VaR the historical way</h2>
+<p class="body-md" style="margin:16px 0">Historical simulation is the simplest method: sort the book's past returns and read off the 1% worst day.</p>
+<pre class="code-block" style="margin:20px 0">client = Client()  # reads PYVAR_API_KEY
+
+hist = client.market_risk.historical_simulation_var(
+    returns=book_returns.tolist(),
+    portfolio_value=book_value,
+    confidence_level=0.99,
+)
+tail_days = int((book_returns &lt;= -hist["var_pct"]).sum())
+print(f"Historical VaR 99%: {hist['var_abs']:,.0f} ({hist['var_pct']:.2%} of the book)")
+print(f"Days at or beyond it: {tail_days} of {hist['n_obs']}")</pre>
+<pre class="code-block" style="margin:-8px 0 20px;border-left:3px solid var(--green)">Historical VaR 99%: 167,276 (1.67% of the book)
+Days at or beyond it: 8 of 750</pre>
+<p class="body-md" style="margin:16px 0">The 99% VaR is 167,276, a loss of 1.67% of the book. It rests on the 8 worst days of 750: a 1% tail of a three-year sample is a handful of observations, which is why a single bad week moves it.</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">3. The same question, three other ways</h2>
+<p class="body-md" style="margin:16px 0">pyvar has a function for each common method. They all answer "what is the 99% one-day loss", and they disagree for a reason you can see.</p>
+<pre class="code-block" style="margin:20px 0">param = client.market_risk.parametric_delta_normal_var(
+    weights=weights.tolist(),
+    cov_matrix=sample_cov.tolist(),
+    portfolio_value=book_value,
+    confidence_level=0.99,
+)
+cornish = client.market_risk.cornish_fisher_var(
+    returns=book_returns.tolist(), portfolio_value=book_value, confidence_level=0.99
+)
+fhs = client.market_risk.filtered_historical_simulation_var(
+    returns=book_returns.tolist(), portfolio_value=book_value, confidence_level=0.99
+)
+
+report = {
+    "Parametric (normal)": param,
+    "Cornish-Fisher": cornish,
+    "Filtered historical": fhs,
+    "Historical": hist,
+}
+for name, r in report.items():
+    print(f"{name:&lt;22}{r['var_abs']:&gt;12,.0f}   {r['var_pct']:.2%}")</pre>
+<pre class="code-block" style="margin:-8px 0 20px;border-left:3px solid var(--green)">Parametric (normal)        133,134   1.33%
+Cornish-Fisher             147,298   1.47%
+Filtered historical        163,151   1.63%
+Historical                 167,276   1.67%</pre>
+<p class="body-md" style="margin:16px 0">The parametric method assumes returns are normal and uses only the covariance matrix, so it gives the lowest figure, 133,134. These returns are not normal: the sample has skewness -0.23 and excess kurtosis 1.79, so the tail is fatter than a bell curve. Cornish-Fisher corrects the normal quantile for exactly those two numbers and moves the VaR to 147,298. Filtered historical simulation rescales past returns by current volatility and gives 163,151, and plain historical simulation, which makes no distributional assumption at all, gives 167,276.</p>
+<p class="body-md" style="margin:16px 0">None of the four is the right answer; the spread between them (26% from lowest to highest here) is the model risk in the number, and a report should show it rather than hide it.</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">4. Expected Shortfall, the FRTB measure</h2>
+<p class="body-md" style="margin:16px 0">VaR says where the tail starts. Expected Shortfall says how bad it is once you are in it: the average loss on the days beyond the threshold. FRTB's internal-models approach uses it at 97.5%.</p>
+<pre class="code-block" style="margin:20px 0">es = client.market_risk.historical_expected_shortfall(
+    returns=book_returns.tolist(), portfolio_value=book_value, confidence_level=0.975
+)
+print(f"Expected Shortfall 97.5%: {es['es_abs']:,.0f} ({es['es_pct']:.2%})")
+print(f"VaR 97.5% on the same days: {es['var_pct'] * book_value:,.0f}")
+print(f"Tail days averaged: {es['n_tail']}")</pre>
+<pre class="code-block" style="margin:-8px 0 20px;border-left:3px solid var(--green)">Expected Shortfall 97.5%: 166,934 (1.67%)
+VaR 97.5% on the same days: 127,155
+Tail days averaged: 19</pre>
+<p class="body-md" style="margin:16px 0">On the 19 worst days the book lost 166,934 on average, 1.31 times the 97.5% VaR of 127,155. Expected Shortfall is a mean over the tail, not a quantile, which is why it responds to how severe the worst days are and VaR does not.</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">5. What is the risk made of?</h2>
+<p class="body-md" style="margin:16px 0">A total is not enough for a limit or a hedge decision: you need to know which position to look at. Component VaR splits the parametric VaR by Euler allocation, so the parts add up to the whole.</p>
+<pre class="code-block" style="margin:20px 0">cv_params = {
+    "weights": weights.tolist(),
+    "cov_matrix": sample_cov.round(10).tolist(),
+    "portfolio_value": book_value,
+    "confidence_level": 0.99,
+}
+cv = client.market_risk.component_var(**cv_params)
+
+for name, w, part in zip(assets, weights, cv["component_abs"]):
+    print(f"{name:&lt;12} weight {w:&gt;4.0%}   risk {part:&gt;10,.0f}   share {part / cv['var_abs']:&gt;5.1%}")
+print(f"{'Total':&lt;12} {'':&gt;12}   risk {sum(cv['component_abs']):&gt;10,.0f}   VaR {cv['var_abs']:,.0f}")</pre>
+<pre class="code-block" style="margin:-8px 0 20px;border-left:3px solid var(--green)">Equities     weight  40%   risk    104,984   share 78.9%
+Credit       weight  20%   risk     17,423   share 13.1%
+Rates        weight  25%   risk      1,874   share  1.4%
+FX           weight  10%   risk      2,234   share  1.7%
+Commodities  weight   5%   risk      6,617   share  5.0%
+Total                       risk    133,134   VaR 133,134</pre>
+<p class="body-md" style="margin:16px 0">Equities are 40% of the book and 79% of the risk. Rates are 25% of the book and 1% of the risk, because they are low-volatility and negatively correlated with equities. The five components sum to 133,134, the parametric VaR, so nothing is double counted.</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">6. The report</h2>
+<p class="body-md" style="margin:16px 0">Put the pieces together and compare each figure with a limit. Here the desk limit is 150,000.</p>
+<pre class="code-block" style="margin:20px 0">limit = 150_000
+print(f"{'Measure':&lt;26}{'Amount':&gt;12}   Limit {limit:,}")
+for name, r in report.items():
+    status = "within" if r["var_abs"] &lt;= limit else "BREACH"
+    print(f"VaR 99% {name:&lt;18}{r['var_abs']:&gt;12,.0f}   {status}")
+print(f"{'ES 97.5%':&lt;26}{es['es_abs']:&gt;12,.0f}   (information, no limit)")</pre>
+<pre class="code-block" style="margin:-8px 0 20px;border-left:3px solid var(--green)">Measure                         Amount   Limit 150,000
+VaR 99% Parametric (normal)     133,134   within
+VaR 99% Cornish-Fisher         147,298   within
+VaR 99% Filtered historical     163,151   BREACH
+VaR 99% Historical             167,276   BREACH
+ES 97.5%                       166,934   (information, no limit)</pre>
+<p class="body-md" style="margin:16px 0">2 of the four methods say the book is inside its limit and 2 say it is not. That is the useful result: a limit written against one method hides what the others show, so decide which method the limit is defined on and report the others beside it.</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">The same call from REST, a notebook and Claude Code</h2>
+<p class="body-md" style="margin:16px 0">Every call above is one POST to one endpoint. Here is the component VaR from section 5 through the three other surfaces: curl, a Jupyter notebook with <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">pyvar-jupyter</code>, and Claude Code with the pyvar MCP server.</p>
+<h4 style="font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--green);margin:28px 0 10px">Over REST (curl)</h4>
+<pre class="code-block" style="margin:20px 0">curl -s -X POST https://www.pyvar.com/api/v1/market-risk/component_var \
+  -H "Authorization: Bearer $PYVAR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d @- &lt;&lt;'JSON'
+{
+  "weights": [0.4, 0.2, 0.25, 0.1, 0.05],
+  "cov_matrix": [
+    [0.0001419968, 3.39412e-05, -7.0527e-06, 4.8938e-06, 4.50516e-05],
+    [3.39412e-05, 2.85057e-05, 6.1355e-06, 7.601e-07, 1.08697e-05],
+    [-7.0527e-06, 6.1355e-06, 1.5501e-05, -2.8705e-06, -2.9964e-06],
+    [4.8938e-06, 7.601e-07, -2.8705e-06, 3.092e-05, 2.02599e-05],
+    [4.50516e-05, 1.08697e-05, -2.9964e-06, 2.02599e-05, 0.0002217026]
+  ],
+  "portfolio_value": 10000000,
+  "confidence_level": 0.99
+}
+JSON</pre>
+<pre class="code-block" style="margin:20px 0">{
+  "component_abs": [104984.16, 17423.44, 1874.38, 2234.5, 6617.14],
+  "var_abs": 133133.61,
+  "var_pct": 0.01331336
+}</pre>
+<h4 style="font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--green);margin:28px 0 10px">In a Jupyter notebook (pyvar-jupyter)</h4>
+<p class="body-md" style="margin:16px 0">Set <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">PYVAR_API_KEY</code> before you start the kernel, then load the extension in one cell and call the function in the next:</p>
+<pre class="code-block" style="margin:20px 0">%load_ext pyvar_jupyter</pre>
+<pre class="code-block" style="margin:20px 0">%%pyvar market_risk.component_var
+{
+  "weights": [0.4, 0.2, 0.25, 0.1, 0.05],
+  "cov_matrix": [
+    [0.0001419968, 3.39412e-05, -7.0527e-06, 4.8938e-06, 4.50516e-05],
+    [3.39412e-05, 2.85057e-05, 6.1355e-06, 7.601e-07, 1.08697e-05],
+    [-7.0527e-06, 6.1355e-06, 1.5501e-05, -2.8705e-06, -2.9964e-06],
+    [4.8938e-06, 7.601e-07, -2.8705e-06, 3.092e-05, 2.02599e-05],
+    [4.50516e-05, 1.08697e-05, -2.9964e-06, 2.02599e-05, 0.0002217026]
+  ],
+  "portfolio_value": 10000000,
+  "confidence_level": 0.99
+}</pre>
+<p class="body-md" style="margin:16px 0">The result is the same object; this page shows only <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">component_abs</code>, <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">var_abs</code>, <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">var_pct</code>.</p>
+<h4 style="font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--green);margin:28px 0 10px">In Claude Code (the pyvar-mcp server or the plugin)</h4>
+<blockquote class="body-md" style="margin:16px 0;padding:12px 18px;border-left:3px solid var(--green);background:var(--bg2);color:var(--text2)">Using pyvar, compute the 99% component VaR for a 10,000,000 book with these weights and this covariance matrix, and tell me which position drives the risk.</blockquote>
+<p class="body-md" style="margin:16px 0">Claude calls the <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">component_var</code> tool with the same arguments (<code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">weights</code>, <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">cov_matrix</code>, <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">portfolio_value</code>, <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">confidence_level</code>) and reads back the same result:</p>
+<pre class="code-block" style="margin:20px 0">{
+  "component_abs": [104984.16, 17423.44, 1874.38, 2234.5, 6617.14],
+  "var_abs": 133133.61,
+  "var_pct": 0.01331336
+}</pre>
+<p class="body-md" style="margin:16px 0">All four surfaces were run for this page and returned identical numbers; the build fails if any one differs.</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">What to check before you rely on it</h2>
+<ul class="body-md" style="margin:16px 0 16px 22px;line-height:1.7"><li style="margin:6px 0"><strong>The data here is synthetic.</strong> The sizes of the numbers mean nothing for your book; the method does. Replace <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">book_returns</code> and <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">sample_cov</code> with your own history.</li><li style="margin:6px 0"><strong>One day, one book.</strong> These are one-day VaRs. For a longer horizon the parametric function takes <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">horizon_days</code> and scales by the square root of time; that scaling is an assumption you should be able to defend.</li><li style="margin:6px 0"><strong>Backtest the number.</strong> A VaR you have not backtested is an opinion. The Basel traffic-light, Kupiec and Christoffersen tests are in the same domain: see the backtesting example in the <a href="https://github.com/fibtecltd/pyvar/blob/master/docs/plugin-examples.md" target="_blank" rel="noopener" style="color:var(--green)">plugin examples</a>.</li><li style="margin:6px 0"><strong>Digits depend on numpy.</strong> The random draws come from numpy's generator; a different numpy version can change them, and with them the last digits on this page.</li><li style="margin:6px 0"><strong>Not advice.</strong> pyvar computes the figures; deciding limits and capital is yours.</li></ul>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">Where to go next</h2>
+<ul class="body-md" style="margin:16px 0 16px 22px;line-height:1.7"><li style="margin:6px 0">Stress the same book: <a href="tutorial-market-risk-stress-testing.html" style="color:var(--green)">Stress testing</a>.</li><li style="margin:6px 0">Run the same functions from your own tools: the <a href="guide-rest-api.html" style="color:var(--green)">REST guide</a>, the <a href="guide-pyvar-client.html" style="color:var(--green)">client guide</a>, the <a href="guide-pyvar-jupyter.html" style="color:var(--green)">Jupyter guide</a> and the <a href="guide-claude-plugins.html" style="color:var(--green)">Claude plugins guide</a>.</li><li style="margin:6px 0">Browse the 71 market-risk functions on the <a href="domain-market-risk.html" style="color:var(--green)">market risk page</a>.</li></ul>
+    </div>
+  </div>
+</section>
+
+<section class="section-dark" style="padding:56px 0;text-align:center">
+  <div class="container">
+    <div class="label reveal" style="justify-content:center">Keep going</div>
+    <h2 class="h2 reveal" style="margin-bottom:28px">More <em>tutorials</em></h2>
+    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap" class="reveal">
+      <a href="tutorial-market-risk-stress-testing.html" class="btn-ghost">Stress testing a book →</a>
+      <a href="tutorials.html" class="btn-ghost">All tutorials →</a>
+      <a href="guides.html" class="btn-ghost">Guides →</a>
+      <a href="https://github.com/fibtecltd/pyvar/blob/master/docs/tutorials/src/market-risk-daily-var-report.md" target="_blank" rel="noopener" class="btn-green">Source on GitHub ↗</a>
+    </div>
+  </div>
+</section>
+
+</main>
+<!-- site-links:start (generated by scripts/sync_portal_seo.py; edit the script, not this block) -->
+<nav class="site-links" aria-label="All pages">
+  <div class="container">
+    <div class="site-links-col"><span class="site-links-title">Start</span><a href="/">Home</a><a href="plugins.html">Claude Code plugins</a><a href="local.html">pyvar Local (offline)</a><a href="guides.html">All guides</a></div>
+    <div class="site-links-col"><span class="site-links-title">Domains</span><a href="domain-market-risk.html">Market Risk</a><a href="domain-credit-risk.html">Credit Risk</a><a href="domain-liquidity-risk.html">Liquidity Risk</a><a href="domain-operational-risk.html">Operational Risk</a><a href="domain-portfolio-analytics.html">Portfolio Analytics</a><a href="domain-regulatory.html">Regulatory &amp; Compliance</a><a href="domain-derivatives.html">Derivatives &amp; Pricing</a><a href="domain-alm.html">ALM &amp; Balance Sheet</a></div>
+    <div class="site-links-col"><span class="site-links-title">Guides</span><a href="guide-rest-api.html">REST API</a><a href="guide-pyvar-client.html">Python SDK</a><a href="guide-pyvar-jupyter.html">Jupyter</a><a href="guide-claude-plugins.html">Claude plugins guide</a><a href="guide-technical-deepdive.html">Compute engine</a></div>
+    <div class="site-links-col"><span class="site-links-title">Tutorials</span><a href="tutorials.html">All tutorials</a><a href="tutorial-market-risk-daily-var-report.html">Your daily VaR report</a><a href="tutorial-market-risk-stress-testing.html">Stress testing a book</a><a href="tutorial-credit-risk-ifrs9-ecl.html">IFRS 9 expected credit loss</a><a href="tutorial-credit-risk-sa-vs-irb-capital.html">Standardised or IRB capital</a><a href="tutorial-liquidity-lcr-nsfr-monitor.html">Monitor LCR and NSFR</a><a href="tutorial-liquidity-survival-horizon.html">Survival horizon under stress</a><a href="tutorial-operational-kri-and-sma.html">KRIs and SMA capital</a><a href="tutorial-operational-loss-data-to-opvar.html">Loss data to operational VaR</a><a href="tutorial-portfolio-build-a-portfolio.html">Build a portfolio</a><a href="tutorial-portfolio-judge-the-result.html">Judge the result</a><a href="tutorial-regulatory-capital-ratios-and-buffers.html">Capital ratios and buffers</a><a href="tutorial-regulatory-icaap-capital-assessment.html">An ICAAP capital assessment</a><a href="tutorial-derivatives-curve-bond-and-swap.html">A curve, a bond and a swap</a><a href="tutorial-derivatives-option-pricing-and-greeks.html">Option prices and Greeks</a><a href="tutorial-alm-deposits-and-ftp.html">Deposits and transfer prices</a><a href="tutorial-alm-irrbb-six-shocks.html">IRRBB: the six shocks</a></div>
+    <div class="site-links-col"><span class="site-links-title">Legal</span><a href="privacy.html">Privacy policy</a><a href="terms.html">Terms of service</a></div>
+  </div>
+</nav>
+<!-- site-links:end -->
+<script>document.write(buildFooter())</script>
+<script>
+initReveal(); initNav();
+</script>
+</body>
+</html>
