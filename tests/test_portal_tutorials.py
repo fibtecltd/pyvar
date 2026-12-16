@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import re
 import sys
+from html.parser import HTMLParser
 from pathlib import Path
 
 import pytest
@@ -35,6 +36,39 @@ ROWS = gen.read_tutorials()
 STEMS = {r["stem"] for r in ROWS}
 PAGES = [gen.page_name(r["stem"]) for r in ROWS]
 RENDERED = gen.rendered()
+
+
+class _Visible(HTMLParser):
+    """The text a reader sees: everything outside <pre>, <code>, <script> and <style>.
+
+    A real HTML parser rather than regular expressions, so tag names in any case and odd end tags
+    are handled as a browser handles them."""
+
+    SKIP = {"pre", "code", "script", "style"}
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.depth = 0
+        self.parts: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag in self.SKIP:
+            self.depth += 1
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in self.SKIP and self.depth:
+            self.depth -= 1
+
+    def handle_data(self, data: str) -> None:
+        if not self.depth:
+            self.parts.append(data)
+
+
+def _visible_text(page: str) -> str:
+    parser = _Visible()
+    parser.feed(page)
+    parser.close()
+    return "\n".join(parser.parts)
 
 
 def test_there_is_a_portal_page_for_every_tutorial_and_an_index():
@@ -67,12 +101,7 @@ def test_the_free_tier_limit_on_the_pages_is_the_apis():
 @pytest.mark.parametrize("name", sorted(RENDERED))
 def test_no_markdown_or_template_text_is_left_in_a_page(name: str):
     text = (PORTAL / name).read_text(encoding="utf-8")
-    # tag names in any case: this only reads text to look for leftovers, it sanitises nothing
-    flags = re.DOTALL | re.IGNORECASE
-    body = re.sub(r"<pre\b.*?</pre\s*>", "", text, flags=flags)
-    body = re.sub(r"<code\b.*?</code\s*>", "", body, flags=flags)
-    body = re.sub(r"<script\b.*?</script\s*>", "", body, flags=flags)
-    visible = re.sub(r"<[^>]+>", " ", body)
+    visible = _visible_text(text)
     assert "{{" not in text and "[[CALLS]]" not in text
     assert ".md)" not in visible and "](" not in visible, "a Markdown link was not converted"
     assert not re.search(r"(?m)^\s*#{1,4} \S", visible), "a Markdown heading was not converted"
@@ -194,3 +223,13 @@ def test_a_link_in_prose_is_visible_against_the_pages_inherited_link_colour():
     """The global `a` rule inherits its colour, so an inline link with no style looks like plain text."""
     html = gen.inline("see [the guide](https://www.pyvar.com/guide-rest-api.html)", STEMS)
     assert gen.LINK_STYLE in html
+
+
+def test_the_visible_text_reader_skips_code_and_scripts_in_any_case_and_keeps_prose():
+    page = (
+        "<p>kept **bold**</p><PRE>skipped **a**</PRE><Code>skipped [x](y.md)</Code>"
+        "<SCRIPT>skipped ](</SCRIPT foo><style>p{}</style><p>kept [link](a.md)</p>"
+    )
+    text = _visible_text(page)
+    assert "kept **bold**" in text and "kept [link](a.md)" in text
+    assert "skipped" not in text and "p{}" not in text
