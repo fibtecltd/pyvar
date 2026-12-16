@@ -110,6 +110,12 @@ def test_front_matter_is_complete_and_the_call_budget_fits_the_free_tier(source:
     meta = _meta(source.read_text(encoding="utf-8"))
     for key in ("title", "domain", "level", "minutes", "calls", "short", "summary"):
         assert meta.get(key), f"{source.name}: front matter lacks `{key}`"
+    assert meta.get("kind", "domain") in {"domain", "plugin"}
+    if meta.get("kind") == "plugin":
+        assert meta.get("plugin", "").startswith("pyvar-"), f"{source.name}: no `plugin` named"
+        assert source.name.startswith(
+            "plugin-"
+        ), "a plugin tutorial's file name starts with plugin-"
     assert meta["domain"] in NAMESPACE
     assert meta["level"] in {"beginner", "intermediate", "advanced"}
     free_daily = get_settings().rate_limit_free_daily
@@ -121,11 +127,14 @@ def test_front_matter_is_complete_and_the_call_budget_fits_the_free_tier(source:
 @pytest.mark.parametrize("source", SOURCES, ids=lambda p: p.stem)
 def test_every_call_names_a_real_function_with_real_parameters(source: Path):
     text = source.read_text(encoding="utf-8")
-    domain = _meta(text)["domain"]
+    meta = _meta(text)
+    domain = meta["domain"]
     # one page is one namespace of code: an alias such as `reg = client.regulatory` is defined in an
-    # early block and used in later ones, so the blocks are parsed together
+    # early block and used in later ones, so the blocks are parsed together. A plugin page makes its
+    # client calls in hidden `check` blocks (the reader's calls are Claude's), so those count too.
+    kinds = {"run", "check"} if meta.get("kind") == "plugin" else {"run"}
     page_code = "\n".join(
-        code for lang, flags, code in _blocks(text) if lang == "python" and "run" in flags
+        code for lang, flags, code in _blocks(text) if lang == "python" and kinds & set(flags)
     )
     calls = _client_calls(page_code)
     for namespace, function, kwargs, splat in calls:
@@ -147,22 +156,49 @@ def test_every_call_names_a_real_function_with_real_parameters(source: Path):
 @pytest.mark.parametrize("source", SOURCES, ids=lambda p: p.stem)
 def test_each_surfaces_block_names_a_real_function_and_variables_the_page_defines(source: Path):
     text = source.read_text(encoding="utf-8")
-    code = "\n".join(c for lang, flags, c in _blocks(text) if lang == "python" and "run" in flags)
-    specs = [json.loads(c) for lang, _, c in _blocks(text) if lang == "surfaces"]
-    assert (
-        specs
-    ), f"{source.name} has no surfaces block: every tutorial shows REST, notebook and Claude"
+    plugin = _meta(text).get("kind") == "plugin"
+    kinds = {"run", "check"} if plugin else {"run"}
+    code = "\n".join(
+        c for lang, flags, c in _blocks(text) if lang == "python" and kinds & set(flags)
+    )
+    # a domain page shows one call on every surface; a plugin page shows the call Claude makes
+    wanted = "claude" if plugin else "surfaces"
+    specs = [json.loads(c) for lang, _, c in _blocks(text) if lang == wanted]
+    assert specs, f"{source.name} has no {wanted} block"
     for spec in specs:
+        if (
+            "tool" in spec
+        ):  # a pyvar-mcp tool that is not a risk function, e.g. list_pyvar_functions
+            assert spec["tool"] == "list_pyvar_functions" and spec["store"].isidentifier()
+            continue
         function = FUNCTIONS.get(spec["function"])
-        assert function, f"surfaces names an unknown function `{spec['function']}`"
-        assert spec["domain"] == function["domain"], "surfaces domain does not match the catalogue"
+        assert function, f"{wanted} names an unknown function `{spec['function']}`"
+        assert spec["domain"] == function["domain"], f"{wanted} domain does not match the catalogue"
         for key in ("params", "result"):
             name = spec[key]
             assert re.search(
                 rf"^{re.escape(name)}\s*=", code, re.MULTILINE
-            ), f"{source.name}: surfaces `{key}` is `{name}`, which no run block assigns"
-        assert spec["prompt"].strip()
-        assert len(spec["prompt"]) < 400
+            ), f"{source.name}: {wanted} `{key}` is `{name}`, which no code block assigns"
+        if not plugin:
+            assert spec["prompt"].strip()
+            assert len(spec["prompt"]) < 400
+
+
+@pytest.mark.parametrize(
+    "source",
+    [p for p in SOURCES if p.name.startswith("plugin-")],
+    ids=lambda p: p.stem,
+)
+def test_a_plugin_page_asks_for_pyvar_by_name_and_says_to_look_for_the_tool_call(source: Path):
+    """What a real Claude Code run showed (docs/plan-tutorials.md): asked a question it can answer from the
+    file, Claude answers itself and never calls pyvar. Every plugin page names pyvar in its request and
+    tells the reader where to see that a tool was called."""
+    text = BLOCK.sub("", source.read_text(encoding="utf-8"))
+    prompts = [line[2:] for line in text.splitlines() if line.startswith("> ")]
+    assert prompts, f"{source.name} shows no request to type"
+    assert any("pyvar" in line.lower() for line in prompts[:1]), "the first request must name pyvar"
+    assert "tool call" in text.lower(), "the page must say to look for the tool call"
+    assert "/plugin install" in source.read_text(encoding="utf-8")
 
 
 @pytest.mark.parametrize("source", SOURCES, ids=lambda p: p.stem)
@@ -229,5 +265,52 @@ def test_the_python_version_a_tutorial_asks_for_is_what_the_packages_require(sou
     )
     text = source.read_text(encoding="utf-8")
     claims = re.findall(r"Python (\d+)\.(\d+) or later", text)
+    reader_runs_python = any(
+        lang == "python" and "run" in flags for lang, flags, _ in _blocks(text)
+    )
+    if not reader_runs_python and not claims:
+        return  # a plugin page whose reader only types into Claude Code needs no Python
     assert claims, f"{source.name} does not say which Python it needs"
     assert all((int(a), int(b)) == wanted for a, b in claims), (claims, wanted)
+
+
+IMAGE = re.compile(r"!\[([^\]]*)\]\(([^)\s]+)\)")
+
+
+@pytest.mark.parametrize(
+    "source",
+    [p for p in SOURCES if p.name.startswith("plugin-")],
+    ids=lambda p: p.stem,
+)
+def test_a_plugin_pages_screenshots_exist_are_described_and_stay_small(source: Path):
+    """The screenshots are real Claude Code sessions (docs/plan-tutorials.md says how they were made); each
+    needs alt text a reader who cannot see it can use, and a file that is not oversized."""
+    text = BLOCK.sub("", source.read_text(encoding="utf-8"))
+    images = IMAGE.findall(text)
+    assert images, f"{source.name} has no screenshot"
+    assert any(
+        path.endswith("-1-answer.png") for _, path in images
+    ), "no screenshot of the first reply"
+    for alt, path in images:
+        file = (SRC_DIR.parent / path).resolve()
+        assert file.is_file(), f"{source.name}: {path} does not exist"
+        assert path.startswith("img/") and path.startswith(f"img/{source.stem}-"), path
+        assert len(alt) >= 60, f"{source.name}: the alt text of {path} is too short to describe it"
+        assert (
+            file.stat().st_size < 400_000
+        ), f"{path} is {file.stat().st_size} bytes: scale it down"
+
+
+@pytest.mark.parametrize(
+    "source",
+    [p for p in SOURCES if p.name.startswith("plugin-")],
+    ids=lambda p: p.stem,
+)
+def test_a_plugin_page_reads_the_keyless_limits_from_the_lane_and_does_not_repeat_them(
+    source: Path,
+):
+    """The no-sign-up lane's numbers change by decision (they were doubled on 2026-12-16); a page that typed them
+    would go stale, so it uses {{ TRIAL_DAILY }} and {{ TRIAL_TOTAL }}, which the generator reads from config.
+    """
+    text = BLOCK.sub("", source.read_text(encoding="utf-8"))
+    assert not re.search(r"\b\d+ (calls )?a day, \d+ in all", text), source.name

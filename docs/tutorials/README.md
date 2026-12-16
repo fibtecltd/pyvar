@@ -22,3 +22,19 @@ Task-based walk-throughs: each one takes a job a risk team actually does, chains
 | [Judge the result: Sharpe, drawdown, tracking error and where the outperformance came from](portfolio-judge-the-result.md) | portfolio | beginner | 15 min |
 | [Capital ratios, buffers and the output floor: where does the bank really stand?](regulatory-capital-ratios-and-buffers.md) | regulatory | intermediate | 20 min |
 | [An ICAAP capital assessment: from Pillar 1 to the capital you should hold](regulatory-icaap-capital-assessment.md) | regulatory | intermediate | 20 min |
+
+## From Claude Code
+
+The same jobs, asked for in plain English with the pyvar plugins installed: each page shows the request, the tool call Claude makes and the result it reads back, run for real through the pyvar-mcp server.
+
+| Tutorial | Domain | Level | Time |
+|---|---|---|---|
+| [Ask Claude Code about interest rate risk in the banking book: duration gap and the six shocks with the ALM plugin](plugin-alm-duration-gap-and-the-six-shocks.md) | alm | beginner | 10 min |
+| [Ask Claude Code about a borrower: an Altman Z-score and an IFRS 9 provision with the credit-risk plugin](plugin-credit-risk-borrower-and-provision.md) | credit-risk | beginner | 10 min |
+| [Ask Claude Code to price an option and read its Greeks with the derivatives plugin](plugin-derivatives-price-a-call-and-read-its-greeks.md) | derivatives | beginner | 10 min |
+| [Ask Claude Code how long the liquidity buffer lasts: survival horizon and buffer size with the liquidity-risk plugin](plugin-liquidity-how-long-does-the-buffer-last.md) | liquidity | beginner | 10 min |
+| [Ask Claude Code for a VaR and what drives it: the market-risk plugin](plugin-market-risk-var-and-drivers.md) | market-risk | beginner | 10 min |
+| [Browse the pyvar catalogue from Claude Code: the pyvar-mcp plugin, with and without a key](plugin-mcp-browse-and-call.md) | liquidity | beginner | 10 min |
+| [Ask Claude Code for operational risk capital and a KRI status with the operational-risk plugin](plugin-operational-risk-sma-capital-and-a-kri.md) | operational | beginner | 10 min |
+| [Ask Claude Code for portfolio weights: a mean-variance optimisation with the portfolio-analytics plugin](plugin-portfolio-three-funds-and-their-weights.md) | portfolio | beginner | 10 min |
+| [Ask Claude Code where a bank stands: capital ratios and the output floor with the regulatory plugin](plugin-regulatory-where-does-the-bank-stand.md) | regulatory | beginner | 10 min |

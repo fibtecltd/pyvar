@@ -136,18 +136,18 @@ def test_status_reports_the_switches_and_the_budgets(ctl, capsys) -> None:
     fake.data.update({lane.KEY_ON: "1", lane.KEY_ATTACK: "1", lane.KEY_STRIKES: "2"})
     fake.ttls[lane.KEY_ATTACK] = 3 * 3600
     fake.data[f"{lane.PREFIX_DAY}compute:{lane.utc_date(NOW)}"] = "340"
-    # 36 units of debt in the compute bucket: 64 of 100 available
-    fake.data[lane.KEY_COMPUTE] = str(int(NOW * 1000) + 36 * 36_000)
+    # 36 units of debt in the compute bucket: 164 of 200 available (a unit is 18 s)
+    fake.data[lane.KEY_COMPUTE] = str(int(NOW * 1000) + 36 * 18_000)
     assert _run(ctl, "status", "--json") == 0
     info = json.loads(capsys.readouterr().out)
     assert info["on"] and info["attack"] and not info["paused"]
     assert info["pow_bits"] == 24
-    assert info["compute_units_available"] == 64
-    assert (info["compute_units_today"], info["compute_daily_cap"]) == (340, 2500)
-    assert info["tickets_available"] == 20 and info["breaker_strikes"] == 2
+    assert info["compute_units_available"] == 164
+    assert (info["compute_units_today"], info["compute_daily_cap"]) == (340, 5000)
+    assert info["tickets_available"] == 40 and info["breaker_strikes"] == 2
     assert _run(ctl, "status") == 0
     text = capsys.readouterr().out
-    assert "ON (clears itself in 3 h 0 min)" in text and "64/100 units" in text
+    assert "ON (clears itself in 3 h 0 min)" in text and "164/200 units" in text
 
 
 def test_a_closed_lane_says_what_every_caller_is_told(ctl, capsys) -> None:

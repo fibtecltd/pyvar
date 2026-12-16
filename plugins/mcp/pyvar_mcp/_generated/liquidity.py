@@ -42,8 +42,18 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "available_stable_funding_asf_calc",
         "input_schema": {
             "properties": {
-                "asf_factors": {"type": "object"},
-                "funding_amounts": {"type": "object"},
+                "asf_factors": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "funding_amounts": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": ["funding_amounts", "asf_factors"],
             "type": "object",
@@ -59,9 +69,19 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "cash_flow_ladder_1_year",
         "input_schema": {
             "properties": {
-                "bucket_inflows": {"type": "object"},
-                "bucket_outflows": {"type": "object"},
-                "buckets": {"type": "object"},
+                "bucket_inflows": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "bucket_outflows": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "buckets": {"items": {"type": "string"}, "type": "array"},
                 "opening_balance": {"default": 0.0, "type": "number"},
             },
             "required": ["bucket_inflows", "bucket_outflows"],
@@ -82,8 +102,18 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "cash_flow_ladder_30_day",
         "input_schema": {
             "properties": {
-                "daily_inflows": {"type": "object"},
-                "daily_outflows": {"type": "object"},
+                "daily_inflows": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "daily_outflows": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "opening_balance": {"default": 0.0, "type": "number"},
             },
             "required": ["daily_inflows", "daily_outflows"],
@@ -103,9 +133,24 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "central_bank_facility_eligibility",
         "input_schema": {
             "properties": {
-                "asset_ratings": {"type": "object"},
-                "asset_values": {"type": "object"},
-                "cb_haircuts": {"type": "object"},
+                "asset_ratings": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "asset_values": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "cb_haircuts": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "min_rating": {"type": "integer"},
             },
             "required": ["asset_ratings", "min_rating", "asset_values", "cb_haircuts"],
@@ -125,9 +170,24 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "collateral_availability_analysis",
         "input_schema": {
             "properties": {
-                "already_pledged": {"type": "object"},
-                "collateral_values": {"type": "object"},
-                "haircuts": {"type": "object"},
+                "already_pledged": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "collateral_values": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "haircuts": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": ["collateral_values", "haircuts"],
             "type": "object",
@@ -170,13 +230,33 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "combined_stress_scenario",
         "input_schema": {
             "properties": {
-                "hqla_by_level": {"type": "object"},
+                "hqla_by_level": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "inflows": {"default": 0.0, "type": "number"},
-                "market_haircuts": {"type": "object"},
+                "market_haircuts": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "retail_deposits": {"type": "number"},
-                "retail_deposits_by_category": {"type": "object"},
+                "retail_deposits_by_category": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "retail_runoff": {"default": 0.15, "type": "number"},
-                "retail_runoff_rates": {"type": "object"},
+                "retail_runoff_rates": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "wholesale_funding": {"type": "number"},
                 "wholesale_runoff": {"default": 1.0, "type": "number"},
             },
@@ -208,7 +288,10 @@ FUNCTIONS: list[dict[str, Any]] = [
         "domain": "liquidity",
         "function_name": "contingency_funding_plan_trigger",
         "input_schema": {
-            "properties": {"metrics": {"type": "object"}, "thresholds": {"type": "object"}},
+            "properties": {
+                "metrics": {"additionalProperties": True, "type": "object"},
+                "thresholds": {"additionalProperties": True, "type": "object"},
+            },
             "required": ["metrics", "thresholds"],
             "type": "object",
         },
@@ -229,9 +312,24 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "contingent_liquidity_risk",
         "input_schema": {
             "properties": {
-                "ccf": {"type": "object"},
-                "commitment_amounts": {"type": "object"},
-                "draw_probabilities": {"type": "object"},
+                "ccf": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "commitment_amounts": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "draw_probabilities": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": ["commitment_amounts", "draw_probabilities"],
             "type": "object",
@@ -282,7 +380,12 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "deposit_stability_classification",
         "input_schema": {
             "properties": {
-                "deposit_features": {"type": "object"},
+                "deposit_features": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "stable_threshold": {"default": 0.5, "type": "number"},
             },
             "required": ["deposit_features"],
@@ -307,9 +410,9 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "early_warning_indicator_liquidity",
         "input_schema": {
             "properties": {
-                "directions": {"type": "object"},
-                "indicators": {"type": "object"},
-                "thresholds": {"type": "object"},
+                "directions": {"additionalProperties": True, "type": "object"},
+                "indicators": {"additionalProperties": True, "type": "object"},
+                "thresholds": {"additionalProperties": True, "type": "object"},
             },
             "required": ["indicators", "thresholds"],
             "type": "object",
@@ -326,8 +429,18 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "funding_cost_analysis",
         "input_schema": {
             "properties": {
-                "funding_amounts": {"type": "object"},
-                "funding_rates": {"type": "object"},
+                "funding_amounts": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "funding_rates": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": ["funding_amounts", "funding_rates"],
             "type": "object",
@@ -344,8 +457,18 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "funding_tenor_analysis",
         "input_schema": {
             "properties": {
-                "funding_amounts": {"type": "object"},
-                "tenors_days": {"type": "object"},
+                "funding_amounts": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "tenors_days": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": ["funding_amounts", "tenors_days"],
             "type": "object",
@@ -362,8 +485,8 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "fx_liquidity_risk_by_currency",
         "input_schema": {
             "properties": {
-                "inflows_by_ccy": {"type": "object"},
-                "outflows_by_ccy": {"type": "object"},
+                "inflows_by_ccy": {"additionalProperties": True, "type": "object"},
+                "outflows_by_ccy": {"additionalProperties": True, "type": "object"},
             },
             "required": ["inflows_by_ccy", "outflows_by_ccy"],
             "type": "object",
@@ -383,7 +506,20 @@ FUNCTIONS: list[dict[str, Any]] = [
         "domain": "liquidity",
         "function_name": "hqla_level_1_asset_classifier",
         "input_schema": {
-            "properties": {"asset_values": {"type": "object"}, "haircuts": {"type": "object"}},
+            "properties": {
+                "asset_values": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "haircuts": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+            },
             "required": ["asset_values"],
             "type": "object",
         },
@@ -402,7 +538,12 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "hqla_level_2a_asset_classifier",
         "input_schema": {
             "properties": {
-                "asset_values": {"type": "object"},
+                "asset_values": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "haircut": {"default": 0.15, "type": "number"},
             },
             "required": ["asset_values"],
@@ -424,7 +565,12 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "hqla_level_2b_asset_classifier",
         "input_schema": {
             "properties": {
-                "asset_values": {"type": "object"},
+                "asset_values": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "haircut": {"default": 0.25, "type": "number"},
             },
             "required": ["asset_values"],
@@ -488,7 +634,7 @@ FUNCTIONS: list[dict[str, Any]] = [
         "domain": "liquidity",
         "function_name": "ilaap_stress_testing_framework",
         "input_schema": {
-            "properties": {"scenarios": {"type": "object"}},
+            "properties": {"scenarios": {"additionalProperties": True, "type": "object"}},
             "required": ["scenarios"],
             "type": "object",
         },
@@ -512,9 +658,19 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "intraday_liquidity_monitor",
         "input_schema": {
             "properties": {
-                "net_flows": {"type": "object"},
+                "net_flows": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "opening_balance": {"type": "number"},
-                "timestamps": {"type": "object"},
+                "timestamps": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": ["timestamps", "net_flows", "opening_balance"],
             "type": "object",
@@ -543,7 +699,12 @@ FUNCTIONS: list[dict[str, Any]] = [
             "properties": {
                 "delay_factor": {"default": 0.5, "type": "number"},
                 "inflow_delay_shock": {"default": 0.0, "type": "number"},
-                "net_flows": {"type": "object"},
+                "net_flows": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "opening_balance": {"type": "number"},
             },
             "required": ["net_flows", "opening_balance"],
@@ -560,7 +721,7 @@ FUNCTIONS: list[dict[str, Any]] = [
         "domain": "liquidity",
         "function_name": "intragroup_liquidity_flow",
         "input_schema": {
-            "properties": {"entity_positions": {"type": "object"}},
+            "properties": {"entity_positions": {"additionalProperties": True, "type": "object"}},
             "required": ["entity_positions"],
             "type": "object",
         },
@@ -577,7 +738,12 @@ FUNCTIONS: list[dict[str, Any]] = [
         "input_schema": {
             "properties": {
                 "confidence_buffer": {"default": 0.0, "type": "number"},
-                "stressed_net_outflows": {"type": "object"},
+                "stressed_net_outflows": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": ["stressed_net_outflows"],
             "type": "object",
@@ -627,9 +793,19 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "liquidity_gap_analysis",
         "input_schema": {
             "properties": {
-                "asset_maturities": {"type": "object"},
-                "buckets": {"type": "object"},
-                "liability_maturities": {"type": "object"},
+                "asset_maturities": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "buckets": {"items": {"type": "string"}, "type": "array"},
+                "liability_maturities": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": ["asset_maturities", "liability_maturities"],
             "type": "object",
@@ -672,7 +848,20 @@ FUNCTIONS: list[dict[str, Any]] = [
         "domain": "liquidity",
         "function_name": "liquidity_scorecard_aggregation",
         "input_schema": {
-            "properties": {"scores": {"type": "object"}, "weights": {"type": "object"}},
+            "properties": {
+                "scores": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "weights": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+            },
             "required": ["scores", "weights"],
             "type": "object",
         },
@@ -688,10 +877,20 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "liquidity_stress_scenario",
         "input_schema": {
             "properties": {
-                "balances": {"type": "object"},
+                "balances": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "hqla": {"type": "number"},
                 "inflows": {"default": 0.0, "type": "number"},
-                "runoff_rates": {"type": "object"},
+                "runoff_rates": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": ["balances", "runoff_rates", "hqla"],
             "type": "object",
@@ -749,7 +948,7 @@ FUNCTIONS: list[dict[str, Any]] = [
                 "confidence_level": {"default": 0.99, "type": "number"},
                 "n_simulations": {"default": 100000, "type": "integer"},
                 "outflow_vol": {"type": "number"},
-                "seed": {"default": 42, "type": "object"},
+                "seed": {"default": 42, "type": "integer"},
             },
             "required": ["base_outflow", "outflow_vol"],
             "type": "object",
@@ -767,8 +966,18 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "market_wide_stress_scenario",
         "input_schema": {
             "properties": {
-                "hqla_by_level": {"type": "object"},
-                "market_haircuts": {"type": "object"},
+                "hqla_by_level": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "market_haircuts": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "outflow": {"type": "number"},
             },
             "required": ["hqla_by_level", "market_haircuts", "outflow"],
@@ -806,9 +1015,24 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "repo_market_stress_haircut",
         "input_schema": {
             "properties": {
-                "base_haircuts": {"type": "object"},
-                "collateral_values": {"type": "object"},
-                "stress_multipliers": {"type": "object"},
+                "base_haircuts": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "collateral_values": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "stress_multipliers": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": ["base_haircuts", "stress_multipliers", "collateral_values"],
             "type": "object",
@@ -826,7 +1050,20 @@ FUNCTIONS: list[dict[str, Any]] = [
         "domain": "liquidity",
         "function_name": "required_stable_funding_rsf_calc",
         "input_schema": {
-            "properties": {"asset_amounts": {"type": "object"}, "rsf_factors": {"type": "object"}},
+            "properties": {
+                "asset_amounts": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "rsf_factors": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+            },
             "required": ["asset_amounts", "rsf_factors"],
             "type": "object",
         },
@@ -843,8 +1080,18 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "retail_deposit_runoff_rate",
         "input_schema": {
             "properties": {
-                "deposit_balances": {"type": "object"},
-                "runoff_rates": {"type": "object"},
+                "deposit_balances": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "runoff_rates": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": ["deposit_balances", "runoff_rates"],
             "type": "object",
@@ -861,8 +1108,18 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "secured_funding_rollover_risk",
         "input_schema": {
             "properties": {
-                "maturing_amounts": {"type": "object"},
-                "rollover_rates": {"type": "object"},
+                "maturing_amounts": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "rollover_rates": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": ["maturing_amounts", "rollover_rates"],
             "type": "object",
@@ -884,7 +1141,15 @@ FUNCTIONS: list[dict[str, Any]] = [
         "domain": "liquidity",
         "function_name": "survival_horizon_calculator",
         "input_schema": {
-            "properties": {"daily_net_outflows": {"type": "object"}, "hqla": {"type": "number"}},
+            "properties": {
+                "daily_net_outflows": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "hqla": {"type": "number"},
+            },
             "required": ["hqla", "daily_net_outflows"],
             "type": "object",
         },
@@ -900,7 +1165,14 @@ FUNCTIONS: list[dict[str, Any]] = [
         "domain": "liquidity",
         "function_name": "wholesale_funding_concentration",
         "input_schema": {
-            "properties": {"counterparty_amounts": {"type": "object"}},
+            "properties": {
+                "counterparty_amounts": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                }
+            },
             "required": ["counterparty_amounts"],
             "type": "object",
         },

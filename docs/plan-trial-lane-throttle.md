@@ -29,6 +29,42 @@ PRs 1 to 3 wait for the whitelist benchmark (`docs/trial-lane-whitelist-benchmar
   note at the top).
 - **The benchmark script is a new pull request** (the earlier one, #435, merged before it was written).
 
+## Decision of 2026-12-16 (the owner): the volume limits are doubled
+
+To ease a first use, and so adoption, the owner doubled the lane's volume limits. The tables below keep the numbers of the
+original design (2026-11-17) and of the build (2026-11-18); **these are the numbers in force now** (`config.py`, `api/tiers.py`):
+
+| Limit | Before | Now |
+| --- | --- | --- |
+| Calls a day per ticket (L2; the `"trial"` row of `api/tiers.py`) | 5 | **10** |
+| Calls over a ticket's 72 hours (L2; `trial_ticket_total_calls`) | 15 | **30** |
+| Compute bucket: capacity, refill an hour, units a day (L3) | 100, 100, 2,500 | **200, 200, 5,000** |
+| Issuance bucket: capacity, refill an hour, tickets a day (L4) | 20, 10, 260 | **40, 20, 520** |
+| Tickets a day per IPv4 or IPv6 /64, and per /48 (L6, still off) | 2, 4 | **4, 8** |
+| `Retry-After` of an issuance refusal | 360 s | **180 s** (one refill interval) |
+
+**Not changed**, because they bound abuse and are not quotas: the proof of work (20 bits, 24 in attack mode), a network's share of an
+hour (25%, 10% in attack mode), the 1 s deadline and the 50 ms unit, the input caps, the breaker's thresholds, the 72 hours, and every
+edge rule (L8) and alarm in `pyvar-cdk`. A network's hourly allowance follows its share of the doubled issuance: 5 tickets an hour,
+not 2. The lane stays off until the Redis key is set and nothing here changes that; `scripts/trial_ctl.py budget` still can only lower a
+budget.
+
+**Why the global budgets were doubled with the per-visitor ones.** Doubling only the quotas would have made the global budgets bind
+sooner, for every visitor at once, which is the opposite of the aim. The 2026-11-17 sizing note applies unchanged ("the compute bound
+is the same for any size; the numbers only set how much real use fits"): the lane's compute at 5,000 units a day is 250 s of one API task's
+time, about $0.0018 a day at the plan's 50 ms-a-unit assumption (the table below shows $0.0009 for 2,500), and $0.18 a day if that
+assumption were 100 times too low. What the throttle cannot bound, the edge fee of a flood, does not depend on these numbers.
+
+**One relation changed, on purpose left as asked.** Before, every ticket using its whole day (260 x 5 = 1,300 calls) fitted under the
+daily compute cap (2,500 units, one unit at least a call). Now 520 x 10 = 5,200 calls would not fit under 5,000 units. Real use is far
+below that (most tickets make a few calls), so the daily compute cap is the limit that would bind first on a day of saturation, and
+the refusal then is the same `trial_exhausted` body. If it ever does, the next step is the compute cap at 10,000 units (about $0.0036
+a day): a one-line change in `config.py`, pinned in `tests/test_trial_limits.py`.
+
+**What a keyless visitor can do now:** 10 calls a day, 30 in all, on the 30 functions; a free key still allows 20 a day on every function,
+so the reason to sign up stays. `tests/test_trial_limits.py` pins the set, the relations between its numbers, what was left alone, and
+that the plugin README and the tutorial pages state the same numbers (the pages read them from config).
+
 ## What the proposal is, and how it differs from the rejected design
 
 It does **not** hand out API keys. It adds a **trial lane**: three routes and a signed, stateless **ticket**

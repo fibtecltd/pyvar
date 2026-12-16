@@ -1,0 +1,1138 @@
+{
+ "params": {
+  "/api/v1/alm/alm_stress_test": {
+   "base_rates": "number[] | number[][]",
+   "net_cashflows": "number[] | number[][]",
+   "times": "number[] | number[][]"
+  },
+  "/api/v1/alm/asset_liability_mismatch_index": {
+   "asset_amounts": "number[] | number[][]",
+   "asset_durations": "number[] | number[][]",
+   "liability_amounts": "number[] | number[][]",
+   "liability_durations": "number[] | number[][]"
+  },
+  "/api/v1/alm/basis_risk_irrbb": {
+   "asset_balances": "number[] | number[][]",
+   "asset_index_shifts": "number[] | number[][]",
+   "liability_balances": "number[] | number[][]",
+   "liability_index_shifts": "number[] | number[][]"
+  },
+  "/api/v1/alm/dynamic_gap_analysis": {
+   "asset_growth": "number[] | number[][]",
+   "bucket_assets": "number[] | number[][]",
+   "bucket_liabilities": "number[] | number[][]",
+   "liability_growth": "number[] | number[][]"
+  },
+  "/api/v1/alm/economic_value_of_equity_eve": {
+   "asset_cashflows": "number[] | number[][]",
+   "asset_rates": "number[] | number[][]",
+   "asset_times": "number[] | number[][]",
+   "liability_cashflows": "number[] | number[][]",
+   "liability_rates": "number[] | number[][]",
+   "liability_times": "number[] | number[][]"
+  },
+  "/api/v1/alm/eve_sensitivity_analysis": {
+   "base_rates": "number[] | number[][]",
+   "net_cashflows": "number[] | number[][]",
+   "times": "number[] | number[][]"
+  },
+  "/api/v1/alm/ftp_curve_construction": {
+   "base_curve": "number[] | number[][]",
+   "liquidity_spreads": "number[] | number[][]",
+   "tenors": "number[] | number[][]"
+  },
+  "/api/v1/alm/irrbb_internal_model": {
+   "base_rates": "number[] | number[][]",
+   "net_cashflows": "number[] | number[][]",
+   "rate_scenarios": "number[] | number[][]",
+   "times": "number[] | number[][]"
+  },
+  "/api/v1/alm/irrbb_six_standard_rate_shocks": {
+   "tenors": "number[] | number[][]"
+  },
+  "/api/v1/alm/irrbb_standardised_framework": {
+   "base_rates": "number[] | number[][]",
+   "net_cashflows": "number[] | number[][]",
+   "times": "number[] | number[][]"
+  },
+  "/api/v1/alm/loan_prepayment_rate_cpr": {
+   "cpr": "number",
+   "smm": "number"
+  },
+  "/api/v1/alm/macaulay_duration_balance_sheet": {
+   "cashflows": "number[] | number[][]",
+   "times": "number[] | number[][]"
+  },
+  "/api/v1/alm/modified_duration_balance_sheet": {
+   "cashflows": "number[] | number[][]",
+   "times": "number[] | number[][]"
+  },
+  "/api/v1/alm/nii_simulation_baseline": {
+   "asset_balances": "number[] | number[][]",
+   "asset_rates": "number[] | number[][]",
+   "liability_balances": "number[] | number[][]",
+   "liability_rates": "number[] | number[][]"
+  },
+  "/api/v1/alm/nii_simulation_stress": {
+   "asset_balances": "number[] | number[][]",
+   "asset_rates": "number[] | number[][]",
+   "liability_balances": "number[] | number[][]",
+   "liability_rates": "number[] | number[][]"
+  },
+  "/api/v1/alm/non_maturity_deposit_stability": {
+   "balance_history": "number[] | number[][]"
+  },
+  "/api/v1/alm/repricing_gap_analysis": {
+   "bucket_assets": "number[] | number[][]",
+   "bucket_labels": "string[]",
+   "bucket_liabilities": "number[] | number[][]"
+  },
+  "/api/v1/alm/repricing_maturity_profile": {
+   "balances": "number[] | number[][]",
+   "bucket_edges": "number[] | number[][]",
+   "repricing_times": "number[] | number[][]"
+  },
+  "/api/v1/alm/static_gap_analysis": {
+   "bucket_assets": "number[] | number[][]",
+   "bucket_liabilities": "number[] | number[][]"
+  },
+  "/api/v1/alm/structural_hedge_optimisation": {
+   "instrument_durations": "number[] | number[][]",
+   "instrument_max_notional": "number[] | number[][]"
+  },
+  "/api/v1/credit-risk/capital_valuation_adjustment_kva": {
+   "capital_profile": "number[] | number[][]",
+   "discount_factors": "number[] | number[][]",
+   "time_steps": "number[] | number[][]"
+  },
+  "/api/v1/credit-risk/cds_pricing_isda_standard": {
+   "accrual_factors": "number[] | number[][]",
+   "discount_factors": "number[] | number[][]",
+   "payment_times": "number[] | number[][]"
+  },
+  "/api/v1/credit-risk/corporate_credit_scoring_model": {
+   "factor_scores": "number[] | number[][]",
+   "factor_weights": "number[] | number[][]"
+  },
+  "/api/v1/credit-risk/credit_concentration_risk_hhi": {
+   "exposures": "number[] | number[][]"
+  },
+  "/api/v1/credit-risk/credit_portfolio_optimisation": {
+   "expected_losses": "number[] | number[][]",
+   "expected_returns": "number[] | number[][]"
+  },
+  "/api/v1/credit-risk/credit_spread_curve_bootstrap": {
+   "par_spreads": "number[] | number[][]",
+   "tenors": "number[] | number[][]"
+  },
+  "/api/v1/credit-risk/credit_stress_testing": {
+   "ead": "number[] | number[][]",
+   "lgd": "number[] | number[][]",
+   "pd": "number[] | number[][]"
+  },
+  "/api/v1/credit-risk/credit_valuation_adjustment_cva": {
+   "discount_factors": "number[] | number[][]",
+   "expected_exposure": "number[] | number[][]",
+   "time_steps": "number[] | number[][]"
+  },
+  "/api/v1/credit-risk/credit_var_monte_carlo": {
+   "asset_correlation": "number | number[]",
+   "ead": "number[] | number[][]",
+   "lgd": "number[] | number[][]",
+   "pd": "number[] | number[][]"
+  },
+  "/api/v1/credit-risk/creditmetrics_portfolio_model": {
+   "current_rating": "integer[]",
+   "exposures": "number[] | number[][]",
+   "lgd": "number[] | number[][]",
+   "pd": "number[] | number[][]",
+   "state_loss_pct": "number[]",
+   "transition_matrix": "number[][]"
+  },
+  "/api/v1/credit-risk/cva_sensitivity_cva_greeks": {
+   "discount_factors": "number[] | number[][]",
+   "expected_exposure": "number[] | number[][]",
+   "time_steps": "number[] | number[][]"
+  },
+  "/api/v1/credit-risk/debt_valuation_adjustment_dva": {
+   "discount_factors": "number[] | number[][]",
+   "expected_negative_exposure": "number[] | number[][]",
+   "time_steps": "number[] | number[][]"
+  },
+  "/api/v1/credit-risk/default_correlation_matrix": {
+   "asset_correlation": "number[] | number[][]",
+   "pd": "number[] | number[][]"
+  },
+  "/api/v1/credit-risk/effective_epe_regulatory": {
+   "expected_exposure": "number[] | number[][]",
+   "time_steps": "number[] | number[][]"
+  },
+  "/api/v1/credit-risk/expected_positive_exposure_epe": {
+   "expected_exposure": "number[] | number[][]",
+   "time_steps": "number[] | number[][]"
+  },
+  "/api/v1/credit-risk/funding_valuation_adjustment_fva": {
+   "discount_factors": "number[] | number[][]",
+   "expected_exposure": "number[] | number[][]",
+   "survival_probability": "number[] | number[][]",
+   "time_steps": "number[] | number[][]"
+  },
+  "/api/v1/credit-risk/ifrs_9_lifetime_ecl_stage_2_3": {
+   "discount_factors": "number[] | number[][]",
+   "ead": "number[] | number[][]",
+   "lgd": "number[] | number[][]",
+   "marginal_pd": "number[] | number[][]"
+  },
+  "/api/v1/credit-risk/ifrs_9_scenario_weighted_ecl": {
+   "scenario_ecls": "number[] | number[][]",
+   "scenario_weights": "number[] | number[][]"
+  },
+  "/api/v1/credit-risk/irb_advanced_approach_capital": {
+   "correlation": "number"
+  },
+  "/api/v1/credit-risk/kmv_merton_distance_to_default": {
+   "asset_drift": "number"
+  },
+  "/api/v1/credit-risk/logistic_regression_pd_model": {
+   "defaults": "number[] | number[][]",
+   "features": "number[] | number[][]"
+  },
+  "/api/v1/credit-risk/loss_given_default_lgd_model": {
+   "exposure_amounts": "number[] | number[][]",
+   "recovery_amounts": "number[] | number[][]"
+  },
+  "/api/v1/credit-risk/machine_learning_pd_calibration": {
+   "defaults": "number[] | number[][]",
+   "raw_scores": "number[] | number[][]"
+  },
+  "/api/v1/credit-risk/macroeconomic_overlays_ecl": {
+   "macro_factors": "number[] | number[][]",
+   "sensitivities": "number[] | number[][]"
+  },
+  "/api/v1/credit-risk/margin_valuation_adjustment_mva": {
+   "discount_factors": "number[] | number[][]",
+   "initial_margin_profile": "number[] | number[][]",
+   "time_steps": "number[] | number[][]"
+  },
+  "/api/v1/credit-risk/potential_future_exposure_pfe": {
+   "time_steps": "number[] | number[][]"
+  },
+  "/api/v1/credit-risk/probability_of_default_pd_estimation": {
+   "n_defaults": "number[] | number[][]",
+   "n_obligors": "number[] | number[][]"
+  },
+  "/api/v1/credit-risk/ratings_migration_matrix": {
+   "from_rating": "number[] | number[][]",
+   "to_rating": "number[] | number[][]"
+  },
+  "/api/v1/credit-risk/recovery_rate_estimation": {
+   "discount_factors": "number[] | number[][]",
+   "exposure_amounts": "number[] | number[][]",
+   "recovery_amounts": "number[] | number[][]"
+  },
+  "/api/v1/credit-risk/retail_scorecard_pd_model": {
+   "feature_values": "number[] | number[][]",
+   "points_per_feature": "number[] | number[][]"
+  },
+  "/api/v1/credit-risk/sector_default_rate_analysis": {
+   "sector_defaults": "number[] | number[][]",
+   "sector_names": "string[]",
+   "sector_obligors": "number[] | number[][]"
+  },
+  "/api/v1/credit-risk/unexpected_loss_ul_computation": {
+   "ead": "number[] | number[][]",
+   "lgd": "number[] | number[][]",
+   "pd": "number[] | number[][]"
+  },
+  "/api/v1/derivatives/asset_swap_spread": {
+   "cashflows": "number[] | number[][]",
+   "swap_rates": "number[] | number[][]",
+   "times": "number[] | number[][]"
+  },
+  "/api/v1/derivatives/basket_option_pricer": {
+   "correlation": "number[] | number[][]",
+   "sigmas": "number[] | number[][]",
+   "spots": "number[] | number[][]",
+   "weights": "number[] | number[][]"
+  },
+  "/api/v1/derivatives/bond_pricer_floating_rate": {
+   "discount_rates": "number[] | number[][]",
+   "reference_rates": "number[] | number[][]"
+  },
+  "/api/v1/derivatives/bootstrap_yield_curve": {
+   "maturities": "number[] | number[][]",
+   "par_rates": "number[] | number[][]"
+  },
+  "/api/v1/derivatives/cap_floor_pricer": {
+   "accruals": "number[] | number[][]",
+   "discount_factors": "number[] | number[][]",
+   "expiries": "number[] | number[][]",
+   "forward_rates": "number[] | number[][]",
+   "vols": "number[] | number[][]"
+  },
+  "/api/v1/derivatives/convexity": {
+   "cashflows": "number[] | number[][]",
+   "times": "number[] | number[][]"
+  },
+  "/api/v1/derivatives/cross_currency_swap_pricer": {
+   "accruals": "number[] | number[][]",
+   "df_dom": "number[] | number[][]",
+   "df_for": "number[] | number[][]"
+  },
+  "/api/v1/derivatives/duration_macaulay": {
+   "cashflows": "number[] | number[][]",
+   "times": "number[] | number[][]"
+  },
+  "/api/v1/derivatives/dv01_pvbp": {
+   "cashflows": "number[] | number[][]",
+   "times": "number[] | number[][]"
+  },
+  "/api/v1/derivatives/fx_forward_pricer": {
+   "contracted_forward": "number"
+  },
+  "/api/v1/derivatives/interest_rate_swap_irs_pricer": {
+   "accruals": "number[] | number[][]",
+   "discount_factors": "number[] | number[][]",
+   "forward_rates": "number[] | number[][]"
+  },
+  "/api/v1/derivatives/lmm_bgm_rate_model": {
+   "forward_rates": "number[] | number[][]",
+   "vols": "number[] | number[][]"
+  },
+  "/api/v1/derivatives/local_volatility_dupire_model": {
+   "call_surface": "number[] | number[][]",
+   "maturities": "number[] | number[][]",
+   "strikes": "number[] | number[][]"
+  },
+  "/api/v1/derivatives/modified_duration": {
+   "cashflows": "number[] | number[][]",
+   "times": "number[] | number[][]"
+  },
+  "/api/v1/derivatives/nelson_siegel_curve_fit": {
+   "maturities": "number[] | number[][]",
+   "yields": "number[] | number[][]"
+  },
+  "/api/v1/derivatives/nelson_siegel_svensson_curve": {
+   "maturities": "number[] | number[][]",
+   "yields": "number[] | number[][]"
+  },
+  "/api/v1/derivatives/ois_curve_sonia_sofr": {
+   "maturities": "number[] | number[][]",
+   "ois_rates": "number[] | number[][]"
+  },
+  "/api/v1/derivatives/rainbow_option_pricer": {
+   "correlation": "number[] | number[][]",
+   "sigmas": "number[] | number[][]",
+   "spots": "number[] | number[][]"
+  },
+  "/api/v1/derivatives/swap_rate_curve": {
+   "discount_factors": "number[] | number[][]",
+   "maturities": "number[] | number[][]"
+  },
+  "/api/v1/derivatives/yield_to_maturity": {
+   "cashflows": "number[] | number[][]",
+   "times": "number[] | number[][]"
+  },
+  "/api/v1/derivatives/z_spread_calculator": {
+   "cashflows": "number[] | number[][]",
+   "times": "number[] | number[][]",
+   "zero_rates": "number[] | number[][]"
+  },
+  "/api/v1/liquidity/available_stable_funding_asf_calc": {
+   "asf_factors": "number[] | number[][]",
+   "funding_amounts": "number[] | number[][]"
+  },
+  "/api/v1/liquidity/cash_flow_ladder_1_year": {
+   "bucket_inflows": "number[] | number[][]",
+   "bucket_outflows": "number[] | number[][]",
+   "buckets": "string[]"
+  },
+  "/api/v1/liquidity/cash_flow_ladder_30_day": {
+   "daily_inflows": "number[] | number[][]",
+   "daily_outflows": "number[] | number[][]"
+  },
+  "/api/v1/liquidity/central_bank_facility_eligibility": {
+   "asset_ratings": "number[] | number[][]",
+   "asset_values": "number[] | number[][]",
+   "cb_haircuts": "number[] | number[][]"
+  },
+  "/api/v1/liquidity/collateral_availability_analysis": {
+   "already_pledged": "number[] | number[][]",
+   "collateral_values": "number[] | number[][]",
+   "haircuts": "number[] | number[][]"
+  },
+  "/api/v1/liquidity/combined_stress_scenario": {
+   "hqla_by_level": "number[] | number[][]",
+   "market_haircuts": "number[] | number[][]",
+   "retail_deposits_by_category": "number[] | number[][]",
+   "retail_runoff_rates": "number[] | number[][]"
+  },
+  "/api/v1/liquidity/contingency_funding_plan_trigger": {
+   "metrics": "object",
+   "thresholds": "object"
+  },
+  "/api/v1/liquidity/contingent_liquidity_risk": {
+   "ccf": "number[] | number[][]",
+   "commitment_amounts": "number[] | number[][]",
+   "draw_probabilities": "number[] | number[][]"
+  },
+  "/api/v1/liquidity/deposit_stability_classification": {
+   "deposit_features": "number[] | number[][]"
+  },
+  "/api/v1/liquidity/early_warning_indicator_liquidity": {
+   "directions": "object",
+   "indicators": "object",
+   "thresholds": "object"
+  },
+  "/api/v1/liquidity/funding_cost_analysis": {
+   "funding_amounts": "number[] | number[][]",
+   "funding_rates": "number[] | number[][]"
+  },
+  "/api/v1/liquidity/funding_tenor_analysis": {
+   "funding_amounts": "number[] | number[][]",
+   "tenors_days": "number[] | number[][]"
+  },
+  "/api/v1/liquidity/fx_liquidity_risk_by_currency": {
+   "inflows_by_ccy": "object",
+   "outflows_by_ccy": "object"
+  },
+  "/api/v1/liquidity/hqla_level_1_asset_classifier": {
+   "asset_values": "number[] | number[][]",
+   "haircuts": "number[] | number[][]"
+  },
+  "/api/v1/liquidity/hqla_level_2a_asset_classifier": {
+   "asset_values": "number[] | number[][]"
+  },
+  "/api/v1/liquidity/hqla_level_2b_asset_classifier": {
+   "asset_values": "number[] | number[][]"
+  },
+  "/api/v1/liquidity/ilaap_stress_testing_framework": {
+   "scenarios": "object"
+  },
+  "/api/v1/liquidity/intraday_liquidity_monitor": {
+   "net_flows": "number[] | number[][]",
+   "timestamps": "number[] | number[][]"
+  },
+  "/api/v1/liquidity/intraday_liquidity_stress_test": {
+   "net_flows": "number[] | number[][]"
+  },
+  "/api/v1/liquidity/intragroup_liquidity_flow": {
+   "entity_positions": "object"
+  },
+  "/api/v1/liquidity/liquidity_buffer_sizing": {
+   "stressed_net_outflows": "number[] | number[][]"
+  },
+  "/api/v1/liquidity/liquidity_gap_analysis": {
+   "asset_maturities": "number[] | number[][]",
+   "buckets": "string[]",
+   "liability_maturities": "number[] | number[][]"
+  },
+  "/api/v1/liquidity/liquidity_scorecard_aggregation": {
+   "scores": "number[] | number[][]",
+   "weights": "number[] | number[][]"
+  },
+  "/api/v1/liquidity/liquidity_stress_scenario": {
+   "balances": "number[] | number[][]",
+   "runoff_rates": "number[] | number[][]"
+  },
+  "/api/v1/liquidity/liquidity_var_liqvar": {
+   "seed": "integer"
+  },
+  "/api/v1/liquidity/market_wide_stress_scenario": {
+   "hqla_by_level": "number[] | number[][]",
+   "market_haircuts": "number[] | number[][]"
+  },
+  "/api/v1/liquidity/repo_market_stress_haircut": {
+   "base_haircuts": "number[] | number[][]",
+   "collateral_values": "number[] | number[][]",
+   "stress_multipliers": "number[] | number[][]"
+  },
+  "/api/v1/liquidity/required_stable_funding_rsf_calc": {
+   "asset_amounts": "number[] | number[][]",
+   "rsf_factors": "number[] | number[][]"
+  },
+  "/api/v1/liquidity/retail_deposit_runoff_rate": {
+   "deposit_balances": "number[] | number[][]",
+   "runoff_rates": "number[] | number[][]"
+  },
+  "/api/v1/liquidity/secured_funding_rollover_risk": {
+   "maturing_amounts": "number[] | number[][]",
+   "rollover_rates": "number[] | number[][]"
+  },
+  "/api/v1/liquidity/survival_horizon_calculator": {
+   "daily_net_outflows": "number[] | number[][]"
+  },
+  "/api/v1/liquidity/wholesale_funding_concentration": {
+   "counterparty_amounts": "number[] | number[][]"
+  },
+  "/api/v1/market-risk/christoffersen_independence_test": {
+   "breaches": "number[] | number[][]"
+  },
+  "/api/v1/market-risk/combined_backtesting": {
+   "breaches": "number[] | number[][]"
+  },
+  "/api/v1/market-risk/component_var": {
+   "cov_matrix": "number[] | number[][]",
+   "weights": "number[] | number[][]"
+  },
+  "/api/v1/market-risk/compute_breaches": {
+   "actual_returns": "number[] | number[][]",
+   "var_estimates": "number[] | number[][]"
+  },
+  "/api/v1/market-risk/compute_cvar": {
+   "sorted_losses": "number[] | number[][]"
+  },
+  "/api/v1/market-risk/compute_loss_percentiles": {
+   "percentiles": "number[]",
+   "sorted_losses": "number[] | number[][]"
+  },
+  "/api/v1/market-risk/compute_rolling_var": {
+   "returns": "number[] | number[][]"
+  },
+  "/api/v1/market-risk/conditional_var_es": {
+   "returns": "number[] | number[][]"
+  },
+  "/api/v1/market-risk/contagion_stress_scenario": {
+   "contagion_matrix": "number[] | number[][]",
+   "initial_shock": "number[] | number[][]"
+  },
+  "/api/v1/market-risk/cornish_fisher_var": {
+   "excess_kurtosis": "number",
+   "returns": "number[] | number[][]",
+   "skewness": "number"
+  },
+  "/api/v1/market-risk/correlation_matrix_historical": {
+   "returns_matrix": "number[] | number[][]"
+  },
+  "/api/v1/market-risk/credit_pnl_attribution": {
+   "cs01_sensitivities": "number[] | number[][]",
+   "name_labels": "string[]",
+   "spread_moves_bp": "number[] | number[][]"
+  },
+  "/api/v1/market-risk/cs01_credit_spread": {
+   "cashflows": "number[] | number[][]",
+   "times": "number[] | number[][]"
+  },
+  "/api/v1/market-risk/cvar_decomposition_euler": {
+   "cov_matrix": "number[] | number[][]",
+   "weights": "number[] | number[][]"
+  },
+  "/api/v1/market-risk/dcc_garch_dynamic_correlation": {
+   "returns_matrix": "number[] | number[][]"
+  },
+  "/api/v1/market-risk/dv01_pv01_bucketed": {
+   "bucket_indices": "number[] | number[][]",
+   "cashflows": "number[] | number[][]",
+   "times": "number[] | number[][]"
+  },
+  "/api/v1/market-risk/egarch_volatility_model": {
+   "returns": "number[] | number[][]"
+  },
+  "/api/v1/market-risk/es_at_multiple_confidence_levels": {
+   "confidence_levels": "number[]",
+   "returns": "number[] | number[][]"
+  },
+  "/api/v1/market-risk/expected_shortfall_contribution": {
+   "asset_returns": "number[] | number[][]",
+   "weights": "number[] | number[][]"
+  },
+  "/api/v1/market-risk/extreme_value_theory_var": {
+   "returns": "number[] | number[][]"
+  },
+  "/api/v1/market-risk/filtered_historical_simulation_var": {
+   "returns": "number[] | number[][]"
+  },
+  "/api/v1/market-risk/frtb_ima_expected_shortfall": {
+   "returns": "number[] | number[][]"
+  },
+  "/api/v1/market-risk/frtb_ima_non_modellable_risk_factors": {
+   "individual_ses": "number[] | number[][]"
+  },
+  "/api/v1/market-risk/frtb_ima_stressed_period_finder": {
+   "returns": "number[] | number[][]"
+  },
+  "/api/v1/market-risk/frtb_sa_default_risk_charge": {
+   "jtd_long": "number[] | number[][]",
+   "jtd_short": "number[] | number[][]",
+   "risk_weights": "number[] | number[][]"
+  },
+  "/api/v1/market-risk/frtb_sa_residual_risk_addon": {
+   "notionals": "number[] | number[][]",
+   "rrao_weights": "number[] | number[][]"
+  },
+  "/api/v1/market-risk/frtb_sa_sensitivity_based_method": {
+   "bucket_weighted_sensitivities": "number[][]"
+  },
+  "/api/v1/market-risk/fx_pnl_attribution": {
+   "currency_names": "string[]",
+   "fx_deltas": "number[] | number[][]",
+   "fx_moves": "number[] | number[][]"
+  },
+  "/api/v1/market-risk/gamma_cross_gamma_matrix": {
+   "cross_gammas": "number[] | number[][]",
+   "own_gammas": "number[] | number[][]"
+  },
+  "/api/v1/market-risk/garch_11_volatility_forecast": {
+   "omega": "number",
+   "returns": "number[] | number[][]"
+  },
+  "/api/v1/market-risk/gjr_garch_asymmetric_model": {
+   "omega": "number",
+   "returns": "number[] | number[][]"
+  },
+  "/api/v1/market-risk/historical_expected_shortfall": {
+   "returns": "number[] | number[][]"
+  },
+  "/api/v1/market-risk/historical_scenario_replay": {
+   "exposures": "number[] | number[][]",
+   "historical_factor_returns": "number[] | number[][]"
+  },
+  "/api/v1/market-risk/historical_simulation_var": {
+   "returns": "number[] | number[][]"
+  },
+  "/api/v1/market-risk/hypothetical_multi_factor_scenario": {
+   "exposures": "number[] | number[][]",
+   "shocks": "number[] | number[][]"
+  },
+  "/api/v1/market-risk/incremental_var": {
+   "cov_matrix": "number[] | number[][]",
+   "weights": "number[] | number[][]"
+  },
+  "/api/v1/market-risk/liquidity_adjusted_es": {
+   "liquidity_horizons": "number[]",
+   "partial_es": "number[]"
+  },
+  "/api/v1/market-risk/macro_scenario_generator": {
+   "factor_cov": "number[] | number[][]",
+   "seed": "integer"
+  },
+  "/api/v1/market-risk/marginal_var": {
+   "cov_matrix": "number[] | number[][]",
+   "weights": "number[] | number[][]"
+  },
+  "/api/v1/market-risk/monte_carlo_expected_shortfall": {
+   "returns": "number[] | number[][]",
+   "seed": "integer"
+  },
+  "/api/v1/market-risk/parametric_delta_normal_var": {
+   "cov_matrix": "number[] | number[][]",
+   "weights": "number[] | number[][]"
+  },
+  "/api/v1/market-risk/pnl_attribution_test_frtb_pat": {
+   "hypothetical_pnl": "number[] | number[][]",
+   "risk_theoretical_pnl": "number[] | number[][]"
+  },
+  "/api/v1/market-risk/portfolio_delta_aggregated": {
+   "deltas": "number[] | number[][]",
+   "quantities": "number[] | number[][]",
+   "spot_prices": "number[] | number[][]"
+  },
+  "/api/v1/market-risk/rates_pnl_attribution": {
+   "key_rate_sensitivities": "number[] | number[][]",
+   "tenor_names": "string[]",
+   "yield_moves_bp": "number[] | number[][]"
+  },
+  "/api/v1/market-risk/realised_volatility": {
+   "returns": "number[] | number[][]"
+  },
+  "/api/v1/market-risk/residual_pnl_unexplained": {
+   "explained_components": "number[] | number[][]"
+  },
+  "/api/v1/market-risk/reverse_stress_testing": {
+   "exposures": "number[] | number[][]",
+   "factor_cov": "number[] | number[][]"
+  },
+  "/api/v1/market-risk/risk_factor_pca_decomposition": {
+   "n_components": "integer",
+   "returns_matrix": "number[] | number[][]"
+  },
+  "/api/v1/market-risk/rolling_var_backtest": {
+   "returns": "number[] | number[][]"
+  },
+  "/api/v1/market-risk/sector_stress_scenario": {
+   "sector_exposures": "number[] | number[][]",
+   "sector_names": "string[]",
+   "sector_shocks": "number[] | number[][]"
+  },
+  "/api/v1/market-risk/sensitivity_stress_profile": {
+   "exposures": "number[] | number[][]",
+   "shock_grid": "number[] | number[][]"
+  },
+  "/api/v1/market-risk/spectral_risk_measure": {
+   "returns": "number[] | number[][]"
+  },
+  "/api/v1/market-risk/stressed_expected_shortfall": {
+   "returns": "number[] | number[][]"
+  },
+  "/api/v1/market-risk/traffic_light_backtesting": {
+   "actual_returns": "number[] | number[][]",
+   "var_estimates": "number[] | number[][]"
+  },
+  "/api/v1/market-risk/var_breach_cluster_analysis": {
+   "breaches": "number[] | number[][]"
+  },
+  "/api/v1/market-risk/var_by_risk_factor": {
+   "factor_cov": "number[] | number[][]",
+   "factor_exposures": "number[] | number[][]",
+   "factor_names": "string[]"
+  },
+  "/api/v1/market-risk/var_fan_chart": {
+   "confidence_levels": "number[]",
+   "returns": "number[] | number[][]"
+  },
+  "/api/v1/market-risk/vega_surface_bucketed": {
+   "expiry_buckets": "number[] | number[][]",
+   "strike_buckets": "number[] | number[][]",
+   "vegas": "number[] | number[][]"
+  },
+  "/api/v1/market-risk/volatility_surface_implied_vol": {
+   "expiries": "number[] | number[][]",
+   "market_prices": "number[] | number[][]",
+   "strikes": "number[] | number[][]"
+  },
+  "/api/v1/operational/advanced_measurement_approach_ama": {
+   "annual_event_counts": "number[] | number[][]",
+   "loss_amounts": "number[] | number[][]",
+   "seed": "integer"
+  },
+  "/api/v1/operational/business_continuity_risk_score": {
+   "rpo_target_hours": "number"
+  },
+  "/api/v1/operational/business_environment_factor_bei": {
+   "factor_scores": "number[] | number[][]"
+  },
+  "/api/v1/operational/compound_loss_distribution": {
+   "seed": "integer"
+  },
+  "/api/v1/operational/diversification_benefit_oprisk": {
+   "standalone_capitals": "number[] | number[][]"
+  },
+  "/api/v1/operational/escalation_threshold_calculation": {
+   "thresholds": "object"
+  },
+  "/api/v1/operational/external_loss_data_integration": {
+   "external_losses": "number[] | number[][]",
+   "internal_losses": "number[] | number[][]"
+  },
+  "/api/v1/operational/frequency_distribution_fitting": {
+   "annual_event_counts": "number[] | number[][]"
+  },
+  "/api/v1/operational/internal_control_factor_icf": {
+   "control_scores": "number[] | number[][]"
+  },
+  "/api/v1/operational/key_risk_indicator_kri_library": {
+   "kri_definitions": "object[]"
+  },
+  "/api/v1/operational/kri_trend_analysis": {
+   "observations": "number[] | number[][]"
+  },
+  "/api/v1/operational/loss_data_collection_framework": {
+   "loss_events": "object[]"
+  },
+  "/api/v1/operational/loss_distribution_approach_lda": {
+   "annual_event_counts": "number[] | number[][]",
+   "loss_amounts": "number[] | number[][]",
+   "seed": "integer"
+  },
+  "/api/v1/operational/monte_carlo_oprisk_capital": {
+   "seed": "integer"
+  },
+  "/api/v1/operational/near_miss_capture_framework": {
+   "events": "object[]"
+  },
+  "/api/v1/operational/operational_var_opvar": {
+   "annual_losses": "number[] | number[][]"
+  },
+  "/api/v1/operational/oprisk_capital_allocation": {
+   "business_line_risks": "number[] | number[][]"
+  },
+  "/api/v1/operational/oprisk_heat_map_generator": {
+   "impacts": "number[] | number[][]",
+   "likelihoods": "number[] | number[][]"
+  },
+  "/api/v1/operational/rcsa_risk_identification": {
+   "risk_register": "object[]"
+  },
+  "/api/v1/operational/regulatory_compliance_score": {
+   "requirements_met": "number[] | number[][]",
+   "weights": "number[] | number[][]"
+  },
+  "/api/v1/operational/root_cause_analysis_template": {
+   "causal_factors": "object"
+  },
+  "/api/v1/operational/scenario_analysis_oprisk": {
+   "seed": "integer"
+  },
+  "/api/v1/operational/scenario_expert_elicitation_model": {
+   "expert_estimates": "number[] | number[][]",
+   "expert_weights": "number[] | number[][]"
+  },
+  "/api/v1/operational/scenario_frequency_estimation": {
+   "observation_years": "number",
+   "occurrences": "integer"
+  },
+  "/api/v1/operational/severity_distribution_fitting": {
+   "loss_amounts": "number[] | number[][]"
+  },
+  "/api/v1/operational/tail_risk_scenario_oprisk": {
+   "annual_losses": "number[] | number[][]"
+  },
+  "/api/v1/portfolio/active_share": {
+   "benchmark_weights": "number[] | number[][]",
+   "weights": "number[] | number[][]"
+  },
+  "/api/v1/portfolio/average_drawdown": {
+   "returns": "number[] | number[][]"
+  },
+  "/api/v1/portfolio/black_litterman_model": {
+   "cov_matrix": "number[] | number[][]",
+   "market_weights": "number[] | number[][]",
+   "omega": "number[] | number[][]",
+   "p_matrix": "number[] | number[][]",
+   "q_views": "number[] | number[][]"
+  },
+  "/api/v1/portfolio/calmar_ratio": {
+   "returns": "number[] | number[][]"
+  },
+  "/api/v1/portfolio/carbon_footprint_attribution": {
+   "asset_names": "string[]",
+   "carbon_intensities": "number[] | number[][]",
+   "company_total_emissions": "number[] | number[][]",
+   "company_value": "number[] | number[][]",
+   "weights": "number[] | number[][]"
+  },
+  "/api/v1/portfolio/carhart_4_factor_model": {
+   "excess_returns": "number[] | number[][]",
+   "factors": "number[] | number[][]"
+  },
+  "/api/v1/portfolio/concentration_risk_hhi": {
+   "weights": "number[] | number[][]"
+  },
+  "/api/v1/portfolio/conditional_drawdown_at_risk": {
+   "returns": "number[] | number[][]"
+  },
+  "/api/v1/portfolio/correlation_clustering": {
+   "returns_matrix": "number[] | number[][]"
+  },
+  "/api/v1/portfolio/correlation_matrix_portfolio": {
+   "returns_matrix": "number[] | number[][]"
+  },
+  "/api/v1/portfolio/currency_attribution": {
+   "base_risk_free": "number",
+   "currency_names": "string[]",
+   "fx_returns": "number[] | number[][]",
+   "local_returns": "number[] | number[][]",
+   "local_risk_free": "number[] | number[][]",
+   "weights": "number[] | number[][]"
+  },
+  "/api/v1/portfolio/cvar_constrained_optimisation": {
+   "mean_returns": "number[] | number[][]",
+   "scenario_returns": "number[] | number[][]"
+  },
+  "/api/v1/portfolio/diversification_ratio": {
+   "cov_matrix": "number[] | number[][]",
+   "weights": "number[] | number[][]"
+  },
+  "/api/v1/portfolio/drawdown_duration": {
+   "returns": "number[] | number[][]"
+  },
+  "/api/v1/portfolio/equal_weight_portfolio": {
+   "cov_matrix": "number[] | number[][]",
+   "mean_returns": "number[] | number[][]"
+  },
+  "/api/v1/portfolio/esg_score_integration": {
+   "cov_matrix": "number[] | number[][]",
+   "esg_scores": "number[] | number[][]",
+   "min_esg_score": "number",
+   "weights": "number[] | number[][]"
+  },
+  "/api/v1/portfolio/factor_based_optimisation": {
+   "factor_cov": "number[] | number[][]",
+   "factor_exposures": "number[] | number[][]",
+   "specific_var": "number[] | number[][]",
+   "target_exposures": "number[] | number[][]"
+  },
+  "/api/v1/portfolio/factor_exposure_analysis_barra": {
+   "asset_exposures": "number[] | number[][]",
+   "factor_names": "string[]",
+   "weights": "number[] | number[][]"
+  },
+  "/api/v1/portfolio/factor_return_attribution": {
+   "factor_exposures": "number[] | number[][]",
+   "factor_names": "string[]",
+   "factor_returns": "number[] | number[][]"
+  },
+  "/api/v1/portfolio/fama_french_3_factor_model": {
+   "excess_returns": "number[] | number[][]",
+   "factors": "number[] | number[][]"
+  },
+  "/api/v1/portfolio/fama_french_5_factor_model": {
+   "excess_returns": "number[] | number[][]",
+   "factors": "number[] | number[][]"
+  },
+  "/api/v1/portfolio/gics_sector_exposure": {
+   "sector_codes": "string[]",
+   "weights": "number[] | number[][]"
+  },
+  "/api/v1/portfolio/information_ratio": {
+   "benchmark_returns": "number[] | number[][]",
+   "returns": "number[] | number[][]"
+  },
+  "/api/v1/portfolio/jensens_alpha": {
+   "benchmark_returns": "number[] | number[][]",
+   "returns": "number[] | number[][]"
+  },
+  "/api/v1/portfolio/liquidity_adjusted_portfolio_var": {
+   "bid_ask_spreads": "number[] | number[][]",
+   "cov_matrix": "number[] | number[][]",
+   "weights": "number[] | number[][]"
+  },
+  "/api/v1/portfolio/marginal_contribution_to_risk": {
+   "cov_matrix": "number[] | number[][]",
+   "weights": "number[] | number[][]"
+  },
+  "/api/v1/portfolio/maximum_drawdown": {
+   "returns": "number[] | number[][]"
+  },
+  "/api/v1/portfolio/maximum_sharpe_ratio_portfolio": {
+   "cov_matrix": "number[] | number[][]",
+   "mean_returns": "number[] | number[][]"
+  },
+  "/api/v1/portfolio/mean_variance_optimisation": {
+   "cov_matrix": "number[] | number[][]",
+   "mean_returns": "number[] | number[][]"
+  },
+  "/api/v1/portfolio/minimum_variance_portfolio": {
+   "cov_matrix": "number[] | number[][]",
+   "mean_returns": "number[] | number[][]"
+  },
+  "/api/v1/portfolio/monte_carlo_portfolio_simulation": {
+   "cov_matrix": "number[] | number[][]",
+   "mean_returns": "number[] | number[][]",
+   "weights": "number[] | number[][]"
+  },
+  "/api/v1/portfolio/omega_ratio": {
+   "returns": "number[] | number[][]"
+  },
+  "/api/v1/portfolio/portfolio_beta": {
+   "benchmark_returns": "number[] | number[][]",
+   "returns": "number[] | number[][]"
+  },
+  "/api/v1/portfolio/portfolio_turnover": {
+   "weights_after": "number[] | number[][]",
+   "weights_before": "number[] | number[][]"
+  },
+  "/api/v1/portfolio/principal_component_analysis": {
+   "n_components": "integer",
+   "returns_matrix": "number[] | number[][]"
+  },
+  "/api/v1/portfolio/rebalancing_optimiser": {
+   "asset_volatility": "number[] | number[][]",
+   "cost_bps": "number[] | number[][]",
+   "current_weights": "number[] | number[][]",
+   "risk_aversion": "number",
+   "target_weights": "number[] | number[][]"
+  },
+  "/api/v1/portfolio/regime_detection_hmm": {
+   "returns": "number[] | number[][]"
+  },
+  "/api/v1/portfolio/resampled_efficient_frontier": {
+   "cov_matrix": "number[] | number[][]",
+   "mean_returns": "number[] | number[][]"
+  },
+  "/api/v1/portfolio/residual_risk": {
+   "benchmark_returns": "number[] | number[][]",
+   "returns": "number[] | number[][]"
+  },
+  "/api/v1/portfolio/return_attribution_brinson": {
+   "benchmark_returns": "number[] | number[][]",
+   "benchmark_weights": "number[] | number[][]",
+   "portfolio_returns": "number[] | number[][]",
+   "portfolio_weights": "number[] | number[][]",
+   "segment_names": "string[]"
+  },
+  "/api/v1/portfolio/risk_parity_portfolio": {
+   "cov_matrix": "number[] | number[][]",
+   "mean_returns": "number[] | number[][]"
+  },
+  "/api/v1/portfolio/robust_portfolio_optimisation": {
+   "cov_matrix": "number[] | number[][]",
+   "mean_returns": "number[] | number[][]"
+  },
+  "/api/v1/portfolio/sector_attribution": {
+   "benchmark_returns": "number[] | number[][]",
+   "benchmark_weights": "number[] | number[][]",
+   "portfolio_returns": "number[] | number[][]",
+   "portfolio_weights": "number[] | number[][]",
+   "sector_names": "string[]"
+  },
+  "/api/v1/portfolio/sharpe_ratio": {
+   "returns": "number[] | number[][]"
+  },
+  "/api/v1/portfolio/sortino_ratio": {
+   "returns": "number[] | number[][]"
+  },
+  "/api/v1/portfolio/tail_ratio": {
+   "returns": "number[] | number[][]"
+  },
+  "/api/v1/portfolio/tracking_error": {
+   "benchmark_returns": "number[] | number[][]",
+   "returns": "number[] | number[][]"
+  },
+  "/api/v1/portfolio/transaction_cost_analysis": {
+   "benchmark_prices": "number[] | number[][]",
+   "cancellation_price": "number",
+   "decision_price": "number | number[]",
+   "trade_prices": "number[] | number[][]",
+   "trade_quantities": "number[] | number[][]",
+   "unexecuted_quantity": "number"
+  },
+  "/api/v1/portfolio/treynor_ratio": {
+   "benchmark_returns": "number[] | number[][]",
+   "returns": "number[] | number[][]"
+  },
+  "/api/v1/portfolio/ulcer_index": {
+   "returns": "number[] | number[][]"
+  },
+  "/api/v1/regulatory/aifmd_risk_metrics": {
+   "var_pct": "number"
+  },
+  "/api/v1/regulatory/countercyclical_capital_buffer": {
+   "country_ccyb_rates": "number[] | number[][]",
+   "exposure_amounts": "number[] | number[][]"
+  },
+  "/api/v1/regulatory/emir_clearing_obligation_check": {
+   "clearing_thresholds": "{str: number}",
+   "notionals": "{str: number}"
+  },
+  "/api/v1/regulatory/emir_trade_repository_report": {
+   "trade": "object"
+  },
+  "/api/v1/regulatory/frtb_pl_attribution_test": {
+   "hypothetical_pnl": "number[] | number[][]",
+   "risk_theoretical_pnl": "number[] | number[][]"
+  },
+  "/api/v1/regulatory/frtb_trading_desk_aggregation": {
+   "desk_ima_charges": "number[] | number[][]",
+   "desk_ima_eligible": "number[] | number[][]",
+   "desk_sa_charges": "number[] | number[][]"
+  },
+  "/api/v1/regulatory/icaap_capital_assessment": {
+   "risk_capital_components": "number[] | number[][]"
+  },
+  "/api/v1/regulatory/mifid_ii_algorithm_documentation": {
+   "documentation": "object"
+  },
+  "/api/v1/regulatory/mifid_ii_best_execution_metric": {
+   "benchmark_prices": "number[] | number[][]",
+   "executed_prices": "number[] | number[][]",
+   "quantities": "number[] | number[][]"
+  },
+  "/api/v1/regulatory/mifid_ii_transaction_report_validator": {
+   "report": "object"
+  },
+  "/api/v1/regulatory/pillar_2a_capital": {
+   "risk_addons": "number[] | number[][]"
+  },
+  "/api/v1/regulatory/sftr_securities_finance_report": {
+   "transaction": "object"
+  },
+  "/api/v1/regulatory/solvency_ii_scr_credit_risk": {
+   "default_probabilities": "number[] | number[][]",
+   "exposures": "number[] | number[][]",
+   "loss_given_default": "number[] | number[][]"
+  },
+  "/api/v1/regulatory/solvency_ii_scr_market_risk": {
+   "correlation_matrix": "number[] | number[][]",
+   "sub_module_charges": "number[] | number[][]",
+   "sub_module_names": "string[]"
+  },
+  "/api/v1/regulatory/ucits_kiid_risk_indicator": {
+   "returns": "number[] | number[][]"
+  }
+ },
+ "shapes": {
+  "integer": {
+   "type": "integer"
+  },
+  "integer[]": {
+   "items": {
+    "type": "integer"
+   },
+   "type": "array"
+  },
+  "number": {
+   "type": "number"
+  },
+  "number | number[]": {
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "items": {
+      "type": "number"
+     },
+     "type": "array"
+    }
+   ]
+  },
+  "number[]": {
+   "items": {
+    "type": "number"
+   },
+   "type": "array"
+  },
+  "number[] | number[][]": {
+   "anyOf": [
+    {
+     "items": {
+      "type": "number"
+     },
+     "type": "array"
+    },
+    {
+     "items": {
+      "items": {
+       "type": "number"
+      },
+      "type": "array"
+     },
+     "type": "array"
+    }
+   ]
+  },
+  "number[][]": {
+   "items": {
+    "items": {
+     "type": "number"
+    },
+    "type": "array"
+   },
+   "type": "array"
+  },
+  "object": {
+   "additionalProperties": true,
+   "type": "object"
+  },
+  "object[]": {
+   "items": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "type": "array"
+  },
+  "string[]": {
+   "items": {
+    "type": "string"
+   },
+   "type": "array"
+  },
+  "{str: number}": {
+   "additionalProperties": {
+    "type": "number"
+   },
+   "type": "object"
+  }
+ }
+}

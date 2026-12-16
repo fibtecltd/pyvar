@@ -91,10 +91,21 @@ shell history, other tools' settings), and don't ask them to paste it into the c
    with the inputs you used (and units: rates and returns are decimals, so 0.02 means 2%).
 
 Errors: `401` bad or expired key; `422` a parameter is wrong (the `detail` field names it: fix it
-and retry, never resend the same body); `429` the daily quota is used up (free tier: 10 calls per
+and retry, never resend the same body); `429` the daily quota is used up (free tier: {free_daily} calls per
 day across all pyvar functions; the `Retry-After` header is in seconds): tell the user instead of
 retrying in a loop.
 """
+
+
+def _free_daily_limit() -> int:
+    """The free tier's calls a day, read from the code (api/tiers.py reads config.py's value).
+
+    The skills said 10 for months after the limit became 20, and Claude repeated it to users: the number
+    is never typed here."""
+    sys.path.insert(0, str(REPO_ROOT))
+    from config import get_settings
+
+    return int(get_settings().rate_limit_free_daily)
 
 
 def _load_catalog() -> dict[tuple[str, str], dict[str, Any]]:
@@ -263,7 +274,11 @@ def render_skill(spec: dict[str, Any], catalog: dict[tuple[str, str], dict[str, 
     out.append(spec["tagline"].strip() + "\n")
     out.append(
         SETUP_TEMPLATE.format(
-            signup_url=SIGNUP_URL, base_url=BASE_URL, ns=spec["client_ns"], domain=domain
+            signup_url=SIGNUP_URL,
+            base_url=BASE_URL,
+            ns=spec["client_ns"],
+            domain=domain,
+            free_daily=_free_daily_limit(),
         )
     )
     if spec.get("after_setup_md"):

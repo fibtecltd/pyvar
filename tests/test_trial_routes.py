@@ -44,6 +44,7 @@ from tests.trial_fakes import FakeClock, FakeTrialRedis
 APP = create_app()
 FUNCTION = "parametric_delta_normal_var"
 RUN = f"/api/v1/trial/run/{FUNCTION}"
+PER_DAY = 10  # a ticket's calls a day, and PER_DAY * 3 over its 72 hours (api/tiers.py, config.py)
 
 
 @pytest.fixture
@@ -148,8 +149,8 @@ async def test_the_ticket_response_says_what_it_allows() -> None:
                 json={"challenge": challenge["challenge"], "nonce": nonce},
             )
         ).json()
-    assert body["calls_per_day"] == 5
-    assert body["calls_total"] == 15
+    assert body["calls_per_day"] == 10
+    assert body["calls_total"] == 30
     assert set(body) == {"ticket", "expires_at", "calls_per_day", "calls_total"}
 
 
@@ -258,16 +259,16 @@ async def test_a_function_that_rejects_its_inputs_answers_its_own_422() -> None:
 # ── the quota of one ticket ───────────────────────────────────────────────────────────────────────────────
 
 
-async def test_a_ticket_allows_five_calls_a_day_and_fifteen_in_all(stand: SimpleNamespace) -> None:
+async def test_a_ticket_allows_ten_calls_a_day_and_thirty_in_all(stand: SimpleNamespace) -> None:
     token, _ = mint_ticket()
     async with _client() as client:
         for day in range(3):
-            for _ in range(5):
+            for _ in range(PER_DAY):
                 ok = await client.post(RUN, json=EXAMPLES[FUNCTION], headers=_bearer(token))
                 assert ok.status_code == 200, (day, ok.text)
             _assert_refusal(await client.post(RUN, json=EXAMPLES[FUNCTION], headers=_bearer(token)))
             stand.clock.advance(86_400)
-        # Fifteen are used; the fourth day's allowance does not exist.
+        # Thirty are used; the fourth day's allowance does not exist.
         _assert_refusal(await client.post(RUN, json=EXAMPLES[FUNCTION], headers=_bearer(token)))
 
 
@@ -275,7 +276,7 @@ async def test_the_quota_is_per_ticket_not_per_caller() -> None:
     first, _ = mint_ticket()
     second, _ = mint_ticket()
     async with _client() as client:
-        for _ in range(5):
+        for _ in range(PER_DAY):
             await client.post(RUN, json=EXAMPLES[FUNCTION], headers=_bearer(first))
         _assert_refusal(await client.post(RUN, json=EXAMPLES[FUNCTION], headers=_bearer(first)))
         fresh = await client.post(RUN, json=EXAMPLES[FUNCTION], headers=_bearer(second))
@@ -345,10 +346,10 @@ async def test_a_busy_task_refuses_and_gives_the_ticket_its_use_back(
     token, _ = mint_ticket()
     monkeypatch.setattr(trial_routes, "_busy", True)
     async with _client() as client:
-        for _ in range(8):  # more than five: refused calls must not count
+        for _ in range(PER_DAY + 3):  # more than a day's calls: refused calls must not count
             _assert_refusal(await client.post(RUN, json=EXAMPLES[FUNCTION], headers=_bearer(token)))
         monkeypatch.setattr(trial_routes, "_busy", False)
-        for _ in range(5):
+        for _ in range(PER_DAY):
             ok = await client.post(RUN, json=EXAMPLES[FUNCTION], headers=_bearer(token))
             assert ok.status_code == 200
 
@@ -358,10 +359,10 @@ async def test_a_call_starts_only_while_the_compute_budget_has_a_second_left(
 ) -> None:
     token, _ = mint_ticket()
     limits = lane.effective_limits(await stand.store.controls())
-    await stand.store.charge_compute(85, limits)  # 15 of 100 left, below the 20 needed to start
+    await stand.store.charge_compute(185, limits)  # 15 of 200 left, below the 20 needed to start
     async with _client() as client:
         _assert_refusal(await client.post(RUN, json=EXAMPLES[FUNCTION], headers=_bearer(token)))
-        stand.clock.advance(36 * 6)  # 36 s refills a unit: six more units make 21
+        stand.clock.advance(18 * 6)  # 18 s refills a unit: six more units make 21
         ok = await client.post(RUN, json=EXAMPLES[FUNCTION], headers=_bearer(token))
     assert ok.status_code == 200
 
@@ -370,7 +371,7 @@ async def test_the_daily_compute_cap_stops_calls_even_when_the_bucket_is_full(
     stand: SimpleNamespace,
 ) -> None:
     token, _ = mint_ticket()
-    stand.redis.data[f"{lane.PREFIX_DAY}compute:{lane.utc_date(stand.clock())}"] = "2490"
+    stand.redis.data[f"{lane.PREFIX_DAY}compute:{lane.utc_date(stand.clock())}"] = "4990"
     async with _client() as client:
         _assert_refusal(await client.post(RUN, json=EXAMPLES[FUNCTION], headers=_bearer(token)))
         stand.clock.advance(86_400)  # a new UTC day
@@ -401,11 +402,11 @@ async def test_the_ticket_route_reads_at_most_a_kilobyte_and_wants_both_fields()
 # ── issuance: proof of work, budgets, the pause ───────────────────────────────────────────────────────────
 
 
-async def test_twenty_tickets_at_once_and_then_one_every_six_minutes(
+async def test_forty_tickets_at_once_and_then_one_every_three_minutes(
     stand: SimpleNamespace,
 ) -> None:
     async with _client() as client:
-        for _ in range(20):
+        for _ in range(40):
             await _new_ticket(client)
         challenge = (await client.post("/api/v1/trial/challenge")).json()
         nonce = lane.solve(challenge["challenge"], challenge["bits"])
@@ -413,8 +414,8 @@ async def test_twenty_tickets_at_once_and_then_one_every_six_minutes(
             "/api/v1/trial/ticket", json={"challenge": challenge["challenge"], "nonce": nonce}
         )
         _assert_refusal(refused)
-        assert int(refused.headers["Retry-After"]) == 360
-        stand.clock.advance(361)
+        assert int(refused.headers["Retry-After"]) == 180
+        stand.clock.advance(181)
         await _new_ticket(client)
 
 
@@ -521,8 +522,8 @@ async def test_a_network_takes_at_most_its_share_of_an_hours_tickets(
 ) -> None:
     headers = {"CloudFront-Viewer-ASN": "64500"}
     async with _client() as client:
-        await _new_ticket(client, headers)
-        await _new_ticket(client, headers)  # 25% of 10 an hour is 2
+        for _ in range(5):  # 25% of 20 an hour is 5
+            await _new_ticket(client, headers)
         challenge = (await client.post("/api/v1/trial/challenge")).json()
         nonce = lane.solve(challenge["challenge"], challenge["bits"])
         body = {"challenge": challenge["challenge"], "nonce": nonce}
@@ -564,10 +565,10 @@ async def test_the_per_ip_counter_is_off_until_it_is_switched_on(
         "X-Forwarded-For": "198.51.100.7, 203.0.113.9, 10.0.0.1"
     }  # trusted client: the second from last
     async with _client() as client:
-        for _ in range(4):
-            await _new_ticket(client, hops)  # off: no per-address limit
+        for _ in range(6):
+            await _new_ticket(client, hops)  # off: no per-address limit (it would be 4 a day)
         monkeypatch.setattr(lane.cfg, "trial_ip_counter_enabled", True)
-        for _ in range(2):
+        for _ in range(4):
             await _new_ticket(client, hops)
         challenge = (await client.post("/api/v1/trial/challenge")).json()
         nonce = lane.solve(challenge["challenge"], challenge["bits"])
@@ -647,14 +648,14 @@ async def test_only_calls_that_ran_leave_an_api_usage_row(monkeypatch: pytest.Mo
             "/api/v1/trial/run/no_such_function", json={}, headers=_bearer(token)
         )  # 404
         await client.post(RUN, json={"weights": 1}, headers=_bearer(token))  # 422
-        for _ in range(6):
+        for _ in range(PER_DAY + 1):
             await client.post(
                 RUN, json=EXAMPLES[FUNCTION], headers=_bearer(token)
-            )  # the 6th is a 429
+            )  # the last two are 429s
         await asyncio.sleep(0.05)
     statuses = [row[2] for row in rows]
     assert statuses and set(statuses) == {200}
-    assert len(rows) == 5  # the first call plus four of the six: five a day, then refusals
+    assert len(rows) == PER_DAY  # the first call plus nine of the eleven: ten a day, then refusals
     assert {row[4] for row in rows} == {"trial"}  # the tier hint the lane sets
 
 

@@ -6,6 +6,9 @@ Reasoning:
   params list with per-parameter type/required/default/description/min/max
   -- close enough to JSON Schema that this is a straight structural mapping,
   not free-form generation.
+- The parameter types come from functions.json except for the list and mapping parameters, whose real
+  structure is in scripts/data/param_shapes.json (see scripts/generate_param_shapes.py for why the
+  catalogue's own `object` is wrong for them).
 - Same generate-and-commit-and-CI-diff pattern as scripts/generate_plugins.py
   and pyvar-client/codegen/generate.py: the MCP server reads its tool
   catalogue from a plain committed Python module
@@ -53,6 +56,8 @@ from param_docs import PLUGIN_PARAM_DESCRIPTIONS  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 FUNCTIONS_JSON = REPO_ROOT / "portal" / "functions.json"
+# the real structure of the list and mapping parameters (scripts/generate_param_shapes.py)
+PARAM_SHAPES_JSON = REPO_ROOT / "scripts" / "data" / "param_shapes.json"
 OUTPUT_DIR = REPO_ROOT / "plugins" / "mcp" / "pyvar_mcp" / "_generated"
 # The directory's safety scan reads a file fully up to 256 KiB (262,144 bytes); stay well under.
 MAX_FILE_BYTES = 200_000
@@ -70,8 +75,16 @@ _SCHEMA_KEYWORD_FIELDS = (
 )
 
 
-def _param_to_schema_property(param: dict[str, Any]) -> dict[str, Any]:
-    prop: dict[str, Any] = {"type": param["type"]}
+def _param_to_schema_property(
+    param: dict[str, Any], shape: dict[str, Any] | None = None
+) -> dict[str, Any]:
+    """One property of a tool's input schema.
+
+    functions.json calls a list parameter `object` (its OpenAPI schema is an anyOf, which has no `type`),
+    and a model told that `weights` is an object sends a dictionary. `shape` is the parameter's real
+    structure from scripts/data/param_shapes.json and replaces that word when there is one.
+    """
+    prop: dict[str, Any] = dict(shape) if shape else {"type": param["type"]}
     for field in _SCHEMA_KEYWORD_FIELDS:
         value = param.get(field)
         if value is not None:
@@ -81,8 +94,11 @@ def _param_to_schema_property(param: dict[str, Any]) -> dict[str, Any]:
     return prop
 
 
-def _input_schema(params: list[dict[str, Any]]) -> dict[str, Any]:
-    properties = {p["name"]: _param_to_schema_property(p) for p in params}
+def _input_schema(
+    params: list[dict[str, Any]], shapes: dict[str, dict[str, Any]] | None = None
+) -> dict[str, Any]:
+    shapes = shapes or {}
+    properties = {p["name"]: _param_to_schema_property(p, shapes.get(p["name"])) for p in params}
     required = [p["name"] for p in params if p.get("required")]
     schema: dict[str, Any] = {"type": "object", "properties": properties}
     if required:
@@ -90,7 +106,11 @@ def _input_schema(params: list[dict[str, Any]]) -> dict[str, Any]:
     return schema
 
 
-def _tool_entry(fn: dict[str, Any]) -> dict[str, Any]:
+def _tool_entry(fn: dict[str, Any], param_shapes: dict[str, Any]) -> dict[str, Any]:
+    shapes = {
+        name: param_shapes["shapes"][shape]
+        for name, shape in param_shapes["params"].get(fn["path"], {}).items()
+    }
     return {
         "domain": fn["domain"],
         "function_name": fn["name"],
@@ -98,17 +118,18 @@ def _tool_entry(fn: dict[str, Any]) -> dict[str, Any]:
         "path": fn["path"],
         "summary": fn["summary"],
         "description": fn["description"],
-        "input_schema": _input_schema(fn["params"]),
+        "input_schema": _input_schema(fn["params"], shapes),
     }
 
 
 def main() -> None:
     functions = json.loads(FUNCTIONS_JSON.read_text())
+    param_shapes = json.loads(PARAM_SHAPES_JSON.read_text())
 
     seen_tool_names: set[str] = set()
     entries = []
     for fn in functions:
-        entry = _tool_entry(fn)
+        entry = _tool_entry(fn, param_shapes)
         if entry["tool_name"] in seen_tool_names:
             raise SystemExit(
                 f"duplicate tool name {entry['tool_name']!r} across domains -- "

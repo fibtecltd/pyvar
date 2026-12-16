@@ -58,7 +58,7 @@ anonymous installation ticket:
   directory.
 - Later calls send the ticket to pyvar.com (and nowhere else: redirects are not
   followed), plus the function's parameters and the label above.
-- A ticket lasts 72 hours and allows 5 calls a day, 15 in all, on the 30 functions
+- A ticket lasts 72 hours and allows 10 calls a day, 30 in all, on the 30 functions
   of the trial. When it expires or is refused it is replaced once, automatically.
   When the trial is busy or spent, the answer says so and points to a free key.
 - Nothing is requested when the server starts or when tools are listed, only at the

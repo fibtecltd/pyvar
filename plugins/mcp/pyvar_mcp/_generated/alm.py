@@ -27,11 +27,26 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "alm_stress_test",
         "input_schema": {
             "properties": {
-                "base_rates": {"type": "object"},
-                "net_cashflows": {"type": "object"},
+                "base_rates": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "net_cashflows": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "parallel_bps": {"default": 200.0, "type": "number"},
                 "tier1_capital": {"type": "number"},
-                "times": {"type": "object"},
+                "times": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": ["net_cashflows", "times", "base_rates", "tier1_capital"],
             "type": "object",
@@ -47,10 +62,30 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "asset_liability_mismatch_index",
         "input_schema": {
             "properties": {
-                "asset_amounts": {"type": "object"},
-                "asset_durations": {"type": "object"},
-                "liability_amounts": {"type": "object"},
-                "liability_durations": {"type": "object"},
+                "asset_amounts": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "asset_durations": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "liability_amounts": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "liability_durations": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": [
                 "asset_durations",
@@ -102,10 +137,30 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "basis_risk_irrbb",
         "input_schema": {
             "properties": {
-                "asset_balances": {"type": "object"},
-                "asset_index_shifts": {"type": "object"},
-                "liability_balances": {"type": "object"},
-                "liability_index_shifts": {"type": "object"},
+                "asset_balances": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "asset_index_shifts": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "liability_balances": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "liability_index_shifts": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": [
                 "asset_balances",
@@ -269,10 +324,30 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "dynamic_gap_analysis",
         "input_schema": {
             "properties": {
-                "asset_growth": {"type": "object"},
-                "bucket_assets": {"type": "object"},
-                "bucket_liabilities": {"type": "object"},
-                "liability_growth": {"type": "object"},
+                "asset_growth": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "bucket_assets": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "bucket_liabilities": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "liability_growth": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "n_periods": {"type": "integer"},
             },
             "required": [
@@ -295,12 +370,42 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "economic_value_of_equity_eve",
         "input_schema": {
             "properties": {
-                "asset_cashflows": {"type": "object"},
-                "asset_rates": {"type": "object"},
-                "asset_times": {"type": "object"},
-                "liability_cashflows": {"type": "object"},
-                "liability_rates": {"type": "object"},
-                "liability_times": {"type": "object"},
+                "asset_cashflows": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "asset_rates": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "asset_times": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "liability_cashflows": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "liability_rates": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "liability_times": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": [
                 "asset_cashflows",
@@ -344,12 +449,27 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "eve_sensitivity_analysis",
         "input_schema": {
             "properties": {
-                "base_rates": {"type": "object"},
+                "base_rates": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "long_bps": {"default": 150.0, "type": "number"},
-                "net_cashflows": {"type": "object"},
+                "net_cashflows": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "parallel_bps": {"default": 200.0, "type": "number"},
                 "short_bps": {"default": 300.0, "type": "number"},
-                "times": {"type": "object"},
+                "times": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": ["net_cashflows", "times", "base_rates"],
             "type": "object",
@@ -367,9 +487,24 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "ftp_curve_construction",
         "input_schema": {
             "properties": {
-                "base_curve": {"type": "object"},
-                "liquidity_spreads": {"type": "object"},
-                "tenors": {"type": "object"},
+                "base_curve": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "liquidity_spreads": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "tenors": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": ["tenors", "base_curve", "liquidity_spreads"],
             "type": "object",
@@ -433,10 +568,30 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "irrbb_internal_model",
         "input_schema": {
             "properties": {
-                "base_rates": {"type": "object"},
-                "net_cashflows": {"type": "object"},
-                "rate_scenarios": {"type": "object"},
-                "times": {"type": "object"},
+                "base_rates": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "net_cashflows": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "rate_scenarios": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "times": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": ["net_cashflows", "times", "base_rates", "rate_scenarios"],
             "type": "object",
@@ -462,7 +617,12 @@ FUNCTIONS: list[dict[str, Any]] = [
                 "long_bps": {"default": 150.0, "type": "number"},
                 "parallel_bps": {"default": 200.0, "type": "number"},
                 "short_bps": {"default": 300.0, "type": "number"},
-                "tenors": {"type": "object"},
+                "tenors": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": ["tenors"],
             "type": "object",
@@ -481,12 +641,27 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "irrbb_standardised_framework",
         "input_schema": {
             "properties": {
-                "base_rates": {"type": "object"},
+                "base_rates": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "long_bps": {"default": 150.0, "type": "number"},
-                "net_cashflows": {"type": "object"},
+                "net_cashflows": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "parallel_bps": {"default": 200.0, "type": "number"},
                 "short_bps": {"default": 300.0, "type": "number"},
-                "times": {"type": "object"},
+                "times": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": ["net_cashflows", "times", "base_rates"],
             "type": "object",
@@ -529,7 +704,7 @@ FUNCTIONS: list[dict[str, Any]] = [
         "domain": "alm",
         "function_name": "loan_prepayment_rate_cpr",
         "input_schema": {
-            "properties": {"cpr": {"type": "object"}, "smm": {"type": "object"}},
+            "properties": {"cpr": {"type": "number"}, "smm": {"type": "number"}},
             "type": "object",
         },
         "path": "/api/v1/alm/loan_prepayment_rate_cpr",
@@ -542,9 +717,19 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "macaulay_duration_balance_sheet",
         "input_schema": {
             "properties": {
-                "cashflows": {"type": "object"},
+                "cashflows": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "discount_rate": {"type": "number"},
-                "times": {"type": "object"},
+                "times": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": ["cashflows", "times", "discount_rate"],
             "type": "object",
@@ -561,10 +746,20 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "modified_duration_balance_sheet",
         "input_schema": {
             "properties": {
-                "cashflows": {"type": "object"},
+                "cashflows": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "discount_rate": {"type": "number"},
                 "frequency": {"default": 1, "type": "integer"},
-                "times": {"type": "object"},
+                "times": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": ["cashflows", "times", "discount_rate"],
             "type": "object",
@@ -597,10 +792,30 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "nii_simulation_baseline",
         "input_schema": {
             "properties": {
-                "asset_balances": {"type": "object"},
-                "asset_rates": {"type": "object"},
-                "liability_balances": {"type": "object"},
-                "liability_rates": {"type": "object"},
+                "asset_balances": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "asset_rates": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "liability_balances": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "liability_rates": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": ["asset_balances", "asset_rates", "liability_balances", "liability_rates"],
             "type": "object",
@@ -618,12 +833,32 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "nii_simulation_stress",
         "input_schema": {
             "properties": {
-                "asset_balances": {"type": "object"},
+                "asset_balances": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "asset_beta": {"default": 1.0, "type": "number"},
-                "asset_rates": {"type": "object"},
-                "liability_balances": {"type": "object"},
+                "asset_rates": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "liability_balances": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "liability_beta": {"default": 0.5, "type": "number"},
-                "liability_rates": {"type": "object"},
+                "liability_rates": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "rate_shock": {"type": "number"},
             },
             "required": [
@@ -648,7 +883,12 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "non_maturity_deposit_stability",
         "input_schema": {
             "properties": {
-                "balance_history": {"type": "object"},
+                "balance_history": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "confidence_level": {"default": 0.99, "type": "number"},
             },
             "required": ["balance_history"],
@@ -733,9 +973,19 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "repricing_gap_analysis",
         "input_schema": {
             "properties": {
-                "bucket_assets": {"type": "object"},
-                "bucket_labels": {"type": "object"},
-                "bucket_liabilities": {"type": "object"},
+                "bucket_assets": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "bucket_labels": {"items": {"type": "string"}, "type": "array"},
+                "bucket_liabilities": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": ["bucket_assets", "bucket_liabilities"],
             "type": "object",
@@ -751,10 +1001,25 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "repricing_maturity_profile",
         "input_schema": {
             "properties": {
-                "balances": {"type": "object"},
-                "bucket_edges": {"type": "object"},
+                "balances": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "bucket_edges": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "n_buckets": {"type": "integer"},
-                "repricing_times": {"type": "object"},
+                "repricing_times": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": ["balances", "repricing_times", "n_buckets", "bucket_edges"],
             "type": "object",
@@ -769,8 +1034,18 @@ FUNCTIONS: list[dict[str, Any]] = [
         "function_name": "static_gap_analysis",
         "input_schema": {
             "properties": {
-                "bucket_assets": {"type": "object"},
-                "bucket_liabilities": {"type": "object"},
+                "bucket_assets": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "bucket_liabilities": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
             },
             "required": ["bucket_assets", "bucket_liabilities"],
             "type": "object",
@@ -792,8 +1067,18 @@ FUNCTIONS: list[dict[str, Any]] = [
         "input_schema": {
             "properties": {
                 "equity_notional": {"type": "number"},
-                "instrument_durations": {"type": "object"},
-                "instrument_max_notional": {"type": "object"},
+                "instrument_durations": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
+                "instrument_max_notional": {
+                    "anyOf": [
+                        {"items": {"type": "number"}, "type": "array"},
+                        {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
+                    ]
+                },
                 "target_duration": {"type": "number"},
             },
             "required": [

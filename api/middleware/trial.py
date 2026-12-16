@@ -134,7 +134,7 @@ RETRY_AFTER_SECONDS = {
     "pow": 5,
     "ip": 3600,
     "asn": 600,
-    "issuance": 360,
+    "issuance": 180,  # one ticket every 3,600 / trial_issue_refill_per_hour seconds (20 an hour)
     "compute": 60,
     "ticket_quota": 3600,
     "busy": 2,

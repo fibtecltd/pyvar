@@ -101,6 +101,8 @@ TUTORIAL_DOMAIN_ORDER = (
 def tutorial_group() -> tuple[str, list[tuple[str, str]]]:
     rows: list[tuple[int, str, str]] = []
     for src in sorted(TUTORIAL_SRC.glob("*.md")):
+        if src.name.startswith("plugin-"):
+            continue  # not on the portal yet (scripts/generate_portal_tutorials.py skips them too)
         front = re.match(r"\A---\n(.*?)\n---\n", src.read_text(encoding="utf-8"), re.DOTALL)
         if not front:
             raise ValueError(f"{src.name} has no front matter")
