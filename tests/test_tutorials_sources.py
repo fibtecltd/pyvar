@@ -166,6 +166,11 @@ def test_each_surfaces_block_names_a_real_function_and_variables_the_page_define
     specs = [json.loads(c) for lang, _, c in _blocks(text) if lang == wanted]
     assert specs, f"{source.name} has no {wanted} block"
     for spec in specs:
+        if (
+            "tool" in spec
+        ):  # a pyvar-mcp tool that is not a risk function, e.g. list_pyvar_functions
+            assert spec["tool"] == "list_pyvar_functions" and spec["store"].isidentifier()
+            continue
         function = FUNCTIONS.get(spec["function"])
         assert function, f"{wanted} names an unknown function `{spec['function']}`"
         assert spec["domain"] == function["domain"], f"{wanted} domain does not match the catalogue"
@@ -260,5 +265,10 @@ def test_the_python_version_a_tutorial_asks_for_is_what_the_packages_require(sou
     )
     text = source.read_text(encoding="utf-8")
     claims = re.findall(r"Python (\d+)\.(\d+) or later", text)
+    reader_runs_python = any(
+        lang == "python" and "run" in flags for lang, flags, _ in _blocks(text)
+    )
+    if not reader_runs_python and not claims:
+        return  # a plugin page whose reader only types into Claude Code needs no Python
     assert claims, f"{source.name} does not say which Python it needs"
     assert all((int(a), int(b)) == wanted for a, b in claims), (claims, wanted)

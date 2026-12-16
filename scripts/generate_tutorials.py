@@ -212,7 +212,11 @@ class Surfaces:
 
         return asyncio.run(go())
 
-    def _mcp_call(self, tool: str, arguments: dict[str, Any]) -> Any:
+    def mcp_keyless(self, tool: str, arguments: dict[str, Any]) -> Any:
+        """A tool that needs no network, on a server started with no API key (a fresh plugin install)."""
+        return self._mcp_call(tool, arguments, keyless=True)
+
+    def _mcp_call(self, tool: str, arguments: dict[str, Any], keyless: bool = False) -> Any:
         from mcp import ClientSession, StdioServerParameters
         from mcp.client.stdio import stdio_client
 
@@ -222,6 +226,12 @@ class Surfaces:
                 "PYVAR_API_KEY": self.token,
                 "PYVAR_API_BASE_URL": self.base_url,
             }
+            if (
+                keyless
+            ):  # nothing is sent anywhere: these tools answer from the server's own catalogue
+                env.pop("PYVAR_API_KEY")
+                env["PYVAR_API_BASE_URL"] = "http://127.0.0.1:9"
+                env.pop("CI", None)
             command = str(Path(sys.executable).parent / "pyvar-mcp")
             async with (
                 stdio_client(StdioServerParameters(command=command, env=env)) as (r, w),
@@ -318,8 +328,37 @@ def abbreviate(value: Any, keep: int = 3, long_after: int = 6) -> str:
     return json.dumps(value)
 
 
+def render_tool(spec: dict[str, Any], ns: dict[str, Any], surf: Surfaces) -> str:
+    """A pyvar-mcp tool that is not a risk function (`list_pyvar_functions`), run for real with no key.
+
+    The result is stored in the page's namespace under `store`; the page shows the first `head` entries
+    of its `functions` list."""
+    tool, arguments, head = spec["tool"], spec.get("arguments", {}), int(spec.get("head", 3))
+    result = surf.mcp_keyless(tool, arguments)
+    ns[spec["store"]] = result
+    entries = result["functions"]
+    shown = {"functions": entries[:head]}
+    more = len(entries) - head
+    return "\n".join(
+        [
+            f"Claude calls `{tool}` with:",
+            "",
+            f"```text\n{abbreviate(arguments)}\n```",
+            "",
+            f"and reads back {len(entries)} entries, the first {head} of which are:",
+            "",
+            f"```json\n{pretty(shown)}\n```",
+            "",
+            f"followed by {more} more." if more > 0 else "",
+            "",
+        ]
+    )
+
+
 def render_claude(spec: dict[str, Any], ns: dict[str, Any], surf: Surfaces) -> str:
     """The call Claude makes from a plugin page, run for real through both MCP tools."""
+    if "tool" in spec:
+        return render_tool(spec, ns, surf)
     function, domain = spec["function"], spec["domain"]
     params, expected = ns[spec["params"]], ns[spec["result"]]
     show = spec.get("show")
@@ -378,9 +417,9 @@ def build(source: Path, base_url: str, token: str) -> tuple[str, dict[str, str]]
         "FREE_DAILY": free_daily,
     }
     surf = Surfaces(base_url, token)
-    ns["mcp_input_schema"] = (
-        surf.mcp_input_schema
-    )  # a plugin page may state what a tool's schema says
+    # a plugin page may state what a tool's schema says, or what a fresh keyless install answers
+    ns["mcp_input_schema"] = surf.mcp_input_schema
+    ns["mcp_keyless_call"] = surf.mcp_keyless
     out: list[str] = []
     pos = 0
 
