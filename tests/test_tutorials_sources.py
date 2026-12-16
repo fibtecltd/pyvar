@@ -60,20 +60,44 @@ def _blocks(text: str) -> list[tuple[str, list[str], str]]:
 
 
 def _client_calls(code: str) -> list[tuple[str, str, list[str], bool]]:
-    """(namespace, function, keyword names, has **splat) for every `client.<ns>.<fn>(...)` call."""
+    """(namespace, function, keyword names, has **splat) for every call on a client namespace.
+
+    Both `client.<ns>.<fn>(...)` and a call through an alias assigned from it (`reg = client.regulatory`,
+    then `reg.<fn>(...)`) are recognised, because the tutorials use both.
+    """
+    tree = ast.parse(code)
+    namespaces = set(NAMESPACE.values())
+    aliases: dict[str, str] = {}
+    for node in ast.walk(tree):
+        if (
+            isinstance(node, ast.Assign)
+            and len(node.targets) == 1
+            and isinstance(node.targets[0], ast.Name)
+            and isinstance(node.value, ast.Attribute)
+            and isinstance(node.value.value, ast.Name)
+            and node.value.value.id == "client"
+            and node.value.attr in namespaces
+        ):
+            aliases[node.targets[0].id] = node.value.attr
     found = []
-    for node in ast.walk(ast.parse(code)):
+    for node in ast.walk(tree):
         if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)):
             continue
-        inner = node.func.value
+        owner = node.func.value
+        namespace = None
         if (
-            isinstance(inner, ast.Attribute)
-            and isinstance(inner.value, ast.Name)
-            and inner.value.id == "client"
+            isinstance(owner, ast.Attribute)
+            and isinstance(owner.value, ast.Name)
+            and owner.value.id == "client"
         ):
-            kwargs = [k.arg for k in node.keywords if k.arg]
-            splat = any(k.arg is None for k in node.keywords)
-            found.append((inner.attr, node.func.attr, kwargs, splat))
+            namespace = owner.attr
+        elif isinstance(owner, ast.Name) and owner.id in aliases:
+            namespace = aliases[owner.id]
+        if namespace is None:
+            continue
+        kwargs = [k.arg for k in node.keywords if k.arg]
+        splat = any(k.arg is None for k in node.keywords)
+        found.append((namespace, node.func.attr, kwargs, splat))
     return found
 
 
@@ -98,24 +122,25 @@ def test_front_matter_is_complete_and_the_call_budget_fits_the_free_tier(source:
 def test_every_call_names_a_real_function_with_real_parameters(source: Path):
     text = source.read_text(encoding="utf-8")
     domain = _meta(text)["domain"]
-    seen = 0
-    for lang, flags, code in _blocks(text):
-        if lang != "python" or "run" not in flags:
-            continue
-        for namespace, function, kwargs, splat in _client_calls(code):
-            seen += 1
-            spec = FUNCTIONS.get(function)
-            assert spec, f"{source.name}: `{function}` is not in the function catalogue"
-            assert NAMESPACE[spec["domain"]] == namespace, (
-                f"{source.name}: `{function}` is called on client.{namespace}, "
-                f"but it belongs to client.{NAMESPACE[spec['domain']]}"
-            )
-            names = {p["name"] for p in spec["params"]}
-            assert set(kwargs) <= names, f"{function}: unknown parameters {set(kwargs) - names}"
-            if not splat:
-                required = {p["name"] for p in spec["params"] if p["required"]}
-                assert required <= set(kwargs), f"{function}: missing {required - set(kwargs)}"
-    assert seen, f"{source.name} makes no client calls"
+    # one page is one namespace of code: an alias such as `reg = client.regulatory` is defined in an
+    # early block and used in later ones, so the blocks are parsed together
+    page_code = "\n".join(
+        code for lang, flags, code in _blocks(text) if lang == "python" and "run" in flags
+    )
+    calls = _client_calls(page_code)
+    for namespace, function, kwargs, splat in calls:
+        spec = FUNCTIONS.get(function)
+        assert spec, f"{source.name}: `{function}` is not in the function catalogue"
+        assert NAMESPACE[spec["domain"]] == namespace, (
+            f"{source.name}: `{function}` is called on client.{namespace}, "
+            f"but it belongs to client.{NAMESPACE[spec['domain']]}"
+        )
+        names = {p["name"] for p in spec["params"]}
+        assert set(kwargs) <= names, f"{function}: unknown parameters {set(kwargs) - names}"
+        if not splat:
+            required = {p["name"] for p in spec["params"] if p["required"]}
+            assert required <= set(kwargs), f"{function}: missing {required - set(kwargs)}"
+    assert calls, f"{source.name} makes no client calls"
     assert domain in NAMESPACE
 
 
