@@ -25,7 +25,23 @@ The domain plugins on the other pages tell Claude which function fits a question
 /plugin install pyvar-mcp@pyvar-marketplace
 ```
 
-Installing it asks for a pyvar API key, which is optional. Leave it empty to try the plugin now. If the tools do not show up, run `/reload-plugins`, and check that `/mcp` lists `pyvar` as connected.
+Adding the marketplace and installing the plugin look like this:
+
+![Claude Code after '/plugin marketplace add fibtecltd/pyvar': the confirmation 'Added marketplace: pyvar-marketplace', followed by Claude Code reloading its plugins.](img/plugin-mcp-browse-and-call-install-1-marketplace-add.png)
+
+![Claude Code after '/plugin install pyvar-mcp@pyvar-marketplace': 'Installed pyvar-mcp. Plugin is now active.'](img/plugin-mcp-browse-and-call-install-2-installed.png)
+
+`/plugin` then lists it under Installed, with its version, 0.3.1 here:
+
+![The plugin manager's page for pyvar-mcp: status on, marketplace pyvar-marketplace, scope user, version 0.3.1, author Fibtec Limited, one MCP server, pyvar.](img/plugin-mcp-browse-and-call-install-3-version.png)
+
+The pyvar API key is optional, and in this version of Claude Code (2.1.351) the install does not stop to ask for it: it is a plugin option, under Installed, pyvar-mcp, Configure options. Leave it empty to try the plugin now (other versions may ask at install time; the answer is the same).
+
+![The plugin manager's 'Configure pyvar-mcp' page with an empty 'pyvar API key' field and the note: Optional. Leave empty to try 30 functions with no sign-up (a few calls a day). For every function and higher limits, sign in at pyvar.com, create a key on the dashboard.](img/plugin-mcp-browse-and-call-install-4-key-optional.png)
+
+If the tools do not show up, run `/reload-plugins`, and check that `/mcp` lists `pyvar` as connected:
+
+![The /mcp screen: one plugin MCP server, plugin:pyvar-mcp:pyvar, connected, with 387 tools.](img/plugin-mcp-browse-and-call-install-5-mcp-connected.png)
 
 The plugin gives Claude two generic tools and one tool per function. The generic ones are the first choice: `list_pyvar_functions` browses the catalogue, and `call_pyvar_function(domain, function_name, params)` calls any function by name. The 385 named tools, one for each function, carry a precise schema for each parameter, and Claude uses them when it already knows exactly which function it wants.
 
@@ -35,9 +51,11 @@ You do not need to know a function's name. Type this to Claude Code:
 
 > Use pyvar to list its liquidity functions, and tell me which of them I can try without an API key.
 
-![Claude Code's reply to the request to list the liquidity functions: 40 functions, three of which run without an API key (liquidity_buffer_sizing, survival_horizon_calculator and wholesale_funding_concentration), in a table.](img/plugin-mcp-browse-and-call-1-answer.png)
+![Claude Code's reply to the request to list the liquidity functions: it says 39 functions (the listing has 40), three of which run without an API key (liquidity_buffer_sizing, survival_horizon_calculator and wholesale_funding_concentration), in a table.](img/plugin-mcp-browse-and-call-1-answer.png)
 
-*The screenshots on these pages are real Claude Code sessions in a terminal with the pyvar plugins installed; the tools answered from a local copy of the pyvar API running the same code. Your reply will differ in wording, and the numbers should not.*
+*The screenshots on this page are one real Claude Code session in a terminal (the terminal app, version 2.1.351), on a fresh install of pyvar-mcp 0.3.1 from the marketplace, with no key set. Every call was answered by pyvar.com. Your reply will differ in wording, and the numbers should not.*
+
+Read Claude's count with care: it says 39 liquidity functions, but the listing it read has 40, as the call below shows. The three keyless functions it names are the right ones. The listing has the numbers; the summary around them is Claude's.
 
 Claude's first move is the listing. Here is that call, run for real by the pyvar-mcp server on a fresh install with no key set, which is how it answers for a new user:
 
@@ -69,6 +87,8 @@ Pick a keyless function and ask for it:
 > Use pyvar to run wholesale_funding_concentration for five counterparties funding us 400, 250, 150, 100 and 100 million. How concentrated are we?
 
 ![Claude Code's reply to the wholesale funding concentration request: an HHI of 0.265, 3.8 effective counterparties and a largest counterparty at 40%.](img/plugin-mcp-browse-and-call-2-answer.png)
+
+This is the first call that needs a ticket, so it is the one where the plugin first asks pyvar.com for an anonymous ticket (section 4); the call itself then runs on pyvar.com.
 
 The detailed transcript (`ctrl+o`) shows the call and its result:
 
