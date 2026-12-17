@@ -60,10 +60,10 @@ _PLACEHOLDER_RE = re.compile(r'"<returns:(\d+)>"')
 SETUP_TEMPLATE = """\
 ## Before you call anything
 
-This skill is a guide to the **live pyvar.com API**. It computes nothing by itself, and every
-function needs the user's pyvar API key. Don't substitute your own numpy/scipy code and present
-the result as pyvar output: these are regulatory-grade functions and the user wants pyvar's own
-numbers.
+This skill is a guide to the **live pyvar.com API**. It computes nothing by itself. A free pyvar
+API key opens every function, and a few functions also run with no key when the pyvar tools are
+available (step 1). Don't substitute your own numpy/scipy code and present the result as pyvar
+output: these are regulatory-grade functions and the user wants pyvar's own numbers.
 
 The key is the user's to hold. Never look for it on their machine (environment variables, files,
 shell history, other tools' settings), and don't ask them to paste it into the chat.
@@ -73,7 +73,9 @@ shell history, other tools' settings), and don't ask them to paste it into the c
    `call_pyvar_function(domain="{domain}", function_name="<function>", params=body)` with the
    request body below (every example in this skill is a real, tested request), and use
    `list_pyvar_functions` to browse.
-2. **No pyvar tools available? Say so, and help the user get a key** (free, about a minute).
+   {keyless_md}
+2. **Need a key, or no pyvar tools available? Say so, and help the user get a key** (free, about a
+   minute).
    Open {signup_url}, then either click "Sign in with Google" (when it is shown) or enter an
    email and click the link we send (single use; the same form signs returning users in). The
    dashboard opens with a first API key already created: a string starting `pyvar_`, shown once.
@@ -93,7 +95,8 @@ shell history, other tools' settings), and don't ask them to paste it into the c
 Errors: `401` bad or expired key; `422` a parameter is wrong (the `detail` field names it: fix it
 and retry, never resend the same body); `429` the daily quota is used up (free tier: {free_daily} calls per
 day across all pyvar functions; the `Retry-After` header is in seconds): tell the user instead of
-retrying in a loop.
+retrying in a loop. A keyless call refused with `429` (the answer says the no-sign-up trial is busy
+or spent) needs the same: a free key, step 2.
 """
 
 
@@ -106,6 +109,42 @@ def _free_daily_limit() -> int:
     from config import get_settings
 
     return int(get_settings().rate_limit_free_daily)
+
+
+def _keyless_md(domain: str, catalog: dict[tuple[str, str], dict[str, Any]]) -> str:
+    """What runs with no key in this domain, read from the lane's own whitelist and limits.
+
+    With no key the pyvar tools run only the functions of api/trial_whitelist.py, within the
+    no-sign-up trial's allowance (api/tiers.py and config.py): none of these numbers or names is typed
+    here, so a change to the lane changes the skills at the next sync (the skills once kept a stale
+    "10 calls per day" for months). Nothing here names a server: the directory refuses skill text that
+    tells the reader to add one (tests/test_plugin_directory_policy.py)."""
+    sys.path.insert(0, str(REPO_ROOT))
+    from api.tiers import policy_for
+    from api.trial_whitelist import WHITELIST
+    from config import get_settings
+
+    names = sorted(n for (d, n) in catalog if d == domain and n in WHITELIST)
+    per_day = policy_for("trial").daily_requests
+    total = get_settings().trial_ticket_total_calls
+    allowance = f"{per_day} calls a day, {total} in all"
+    if not names:
+        return textwrap.fill(
+            "With no key set, none of this domain's functions run: they all need a free key "
+            f"(step 2). Other domains have a few that do ({allowance}).",
+            width=100,
+            subsequent_indent="   ",
+        )
+    listed = ", ".join(f"`{n}`" for n in names)
+    return textwrap.fill(
+        "With no key set, only the functions `list_pyvar_functions` marks `available_without_key` run "
+        f"(in this domain: {listed}; {allowance}). For any other function, or once that allowance "
+        "is spent, the user needs a free key (step 2).",
+        width=100,
+        subsequent_indent="   ",
+        break_on_hyphens=False,
+        break_long_words=False,
+    )
 
 
 def _load_catalog() -> dict[tuple[str, str], dict[str, Any]]:
@@ -279,6 +318,7 @@ def render_skill(spec: dict[str, Any], catalog: dict[tuple[str, str], dict[str, 
             ns=spec["client_ns"],
             domain=domain,
             free_daily=_free_daily_limit(),
+            keyless_md=_keyless_md(domain, catalog),
         )
     )
     if spec.get("after_setup_md"):

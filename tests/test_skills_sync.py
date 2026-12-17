@@ -128,6 +128,52 @@ def test_domain_skill_tells_claude_how_to_run_a_function(skill: str) -> None:
     assert "references/functions.md" in text
 
 
+@pytest.mark.parametrize("skill", DOMAIN_SKILLS)
+def test_domain_skill_says_what_runs_with_no_key(skill: str) -> None:
+    """With no key the pyvar tools run only the no-sign-up trial's functions, within its allowance.
+
+    The skills said every function needs a key, which stopped being true when the trial lane opened
+    (docs/plan-trial-lane-throttle.md). The names and the numbers are read from the lane's own whitelist
+    and limits at sync time, so this test fails when the lane changes and the skills are not re-synced.
+    """
+    sys.path.insert(0, str(REPO))
+    from api.tiers import policy_for
+    from api.trial_whitelist import WHITELIST
+    from config import get_settings
+
+    spec = json.loads((REPO / "scripts" / "skill_specs" / f"{skill}.json").read_text())
+    text = " ".join((REPO / ".claude" / "skills" / skill / "SKILL.md").read_text().split())
+    catalog = sync_skills._load_catalog()
+    keyless = sorted(n for (d, n) in catalog if d == spec["domain"] and n in WHITELIST)
+    assert keyless, f"{skill}: no keyless function, the sentence would be the 'none' one"
+    for name in keyless:
+        assert f"`{name}`" in text, f"{skill}: does not name {name}, which runs with no key"
+    allowance = f"{policy_for('trial').daily_requests} calls a day, "
+    assert allowance + f"{get_settings().trial_ticket_total_calls} in all" in text
+    assert "`available_without_key`" in text and "free pyvar API key" in text
+    assert "a few functions also run with no key" in _frontmatter(skill)["description"]
+
+
+def test_every_keyless_function_is_named_by_exactly_one_domain_skill() -> None:
+    sys.path.insert(0, str(REPO))
+    from api.trial_whitelist import WHITELIST
+
+    catalog = sync_skills._load_catalog()
+    named: list[str] = []
+    for skill in DOMAIN_SKILLS:
+        spec = json.loads((REPO / "scripts" / "skill_specs" / f"{skill}.json").read_text())
+        named += [n for (d, n) in catalog if d == spec["domain"] and n in WHITELIST]
+    assert sorted(named) == sorted(WHITELIST) and len(WHITELIST) == 30
+
+
+def test_the_mcp_readme_does_not_say_install_asks_for_a_key() -> None:
+    """Claude Code 2.1.351 installed pyvar-mcp without asking (seen 2026-12-17); the key is a setting."""
+    readme = (REPO / "plugins" / "mcp" / "README.md").read_text()
+    assert "You'll be asked for a pyvar API key during install" not in readme
+    flat = " ".join(readme.split())
+    assert "installing does not stop to ask for it" in flat and "Configure options" in flat
+
+
 @pytest.mark.parametrize("skill", ARCH_SKILLS)
 def test_arch_skills_say_they_are_for_contributors(skill: str) -> None:
     text = (REPO / ".claude" / "skills" / skill / "SKILL.md").read_text()

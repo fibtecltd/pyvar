@@ -15,13 +15,15 @@ what's actually deployed at pyvar.com.
 /plugin install pyvar-mcp@pyvar-marketplace
 ```
 
-You'll be asked for a pyvar API key during install, and you can leave it empty:
-without one, 30 of the functions work with no sign-up, a few calls a day
-(`list_pyvar_functions` marks them `available_without_key`). For every function
-and higher limits, sign in at <https://www.pyvar.com#get-api-key> (emailed link
-or Google; no password, no credit card), create a key on the dashboard and set it
-in the plugin's settings. It starts with `pyvar_`, lasts a year, and you can
-revoke it there at any time. A key you set is always the one used.
+The pyvar API key is optional, and installing does not stop to ask for it (in Claude
+Code 2.1.351; an older or newer version may ask at install time, and you can leave
+it empty then too). It is a plugin option: `/plugin`, then Installed, pyvar-mcp,
+Configure options. Without one, 30 of the functions work with no sign-up, a few
+calls a day (`list_pyvar_functions` marks them `available_without_key`). For every
+function and higher limits, sign in at <https://www.pyvar.com#get-api-key> (emailed
+link or Google; no password, no credit card), create a key on the dashboard and set
+it there. It starts with `pyvar_`, lasts a year, and you can revoke it there at any
+time. A key you set is always the one used.
 
 The plugin starts the server with `uvx pyvar-mcp`, which downloads it from PyPI
 on first use, so it needs [uv](https://docs.astral.sh/uv/) on your PATH. If the
