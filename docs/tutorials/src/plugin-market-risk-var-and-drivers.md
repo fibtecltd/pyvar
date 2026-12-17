@@ -28,7 +28,10 @@ Two plugins work together. **pyvar-mcp** gives Claude the tools: it starts a ser
 /plugin install pyvar-market-risk@pyvar-marketplace
 ```
 
-Installing pyvar-mcp asks for a pyvar API key. Leave it empty to use the 30 no-sign-up functions, a few calls a day; for every function and the higher limits, create a free key at [pyvar.com](https://www.pyvar.com#get-api-key) and set it in the plugin's settings. Do not paste a key into the chat. If the new tools do not show up, run `/reload-plugins`, and check that `/mcp` lists `pyvar` as connected.
+Installing pyvar-mcp does not stop to ask for a pyvar API key in Claude Code 2.1.351 (other versions may ask): the key is an optional plugin setting. Leave it empty to use the 30 no-sign-up functions, a few calls a day; for every function and the higher limits, create a free key at [pyvar.com](https://www.pyvar.com#get-api-key) and set it in the plugin's settings. Do not paste a key into the chat.
+
+![Claude Code after '/plugin install pyvar-market-risk@pyvar-marketplace': 'Installed pyvar-market-risk. Plugin is now active.'](img/plugin-market-risk-var-and-drivers-install-1-market-risk.png)
+ If the new tools do not show up, run `/reload-plugins`, and check that `/mcp` lists `pyvar` as connected.
 
 ## 2. The book
 
@@ -68,7 +71,7 @@ Here is the reply in Claude Code:
 
 ![Claude Code in a terminal: the request about a 10,000,000 book of 50% equities, 30% bonds and 20% FX, the line 'Called plugin:pyvar-mcp:pyvar 2 times', and the reply: a 99% one-day VaR of about 139,581 with component VaR of 133,998 for equities, -2,792 for bonds and 8,375 for FX.](img/plugin-market-risk-var-and-drivers-1-answer.png)
 
-*The screenshots on these pages are real Claude Code sessions in a terminal with the pyvar plugins installed; the tools answered from a local copy of the pyvar API running the same code. Your reply will differ in wording, and the numbers should not.*
+*The install screenshot in section 1 and the two screenshots of this request are one real Claude Code session in a terminal (the terminal app, version 2.1.351), after a fresh install of both plugins from the marketplace with no key set; both calls were answered by pyvar.com. The screenshot of the follow-up in section 5 was taken earlier, with the plugins loaded from a local directory and a local copy of the pyvar API running the same code. Your reply will differ in wording, and the numbers should not.*
 
 Claude Code folds the tool calls into one line, "Called plugin:pyvar-mcp:pyvar". Press `ctrl+o` to open the detailed transcript, which shows each call with its arguments and result, and `ctrl+o` again to close it:
 

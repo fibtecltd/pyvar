@@ -114,8 +114,16 @@ def test_every_tutorial_link_names_an_existing_portal_page():
 
 
 def test_the_article_does_not_link_to_the_tutorials_on_github_any_more():
-    """Readers are sent to the rendered pages; GitHub is only for the sources and the scripts."""
-    assert "github.com/fibtecltd/pyvar/blob/master/docs/tutorials/" not in _article()
+    """Readers are sent to the rendered pages; GitHub is only for the sources and the scripts.
+
+    The one exception is the plugin pages, which are not on the portal yet: the article may link
+    those on GitHub, and each link must name a page that exists.
+    """
+    for name in re.findall(
+        r"github\.com/fibtecltd/pyvar/blob/master/docs/tutorials/([A-Za-z0-9_.-]+)", _article()
+    ):
+        assert name.startswith("plugin-"), f"{name}: only plugin pages may be linked on GitHub"
+        assert name in PAGES, f"{name} is not a page in docs/tutorials"
 
 
 def test_the_python_version_in_the_article_is_what_the_packages_require():
@@ -140,3 +148,57 @@ def test_the_article_has_no_table_and_no_unfinished_marker():
     article = _article()
     assert not re.search(r"^\|.*\|\s*$", article, re.MULTILINE), "Medium has no tables: use lists"
     assert "TODO" not in article and "FIXME" not in article
+
+
+# ── the plugin section ────────────────────────────────────────────────────────────────────────────────────
+
+# figure quoted in the plugin section -> the plugin page it comes from
+PLUGIN_FACTS = {
+    "139,581": "plugin-market-risk-var-and-drivers.md",
+    "133,998": "plugin-market-risk-var-and-drivers.md",
+    "2,792": "plugin-market-risk-var-and-drivers.md",
+    "8,375": "plugin-market-risk-var-and-drivers.md",
+    "0.265": "plugin-mcp-browse-and-call.md",
+    "3.8": "plugin-mcp-browse-and-call.md",
+}
+
+
+@pytest.mark.parametrize("fact", sorted(PLUGIN_FACTS))
+def test_each_plugin_figure_is_in_the_article_and_on_its_page(fact: str):
+    assert fact in _article(), f"{fact} is no longer quoted in the article"
+    assert fact in PAGES[PLUGIN_FACTS[fact]], f"{fact} is not on {PLUGIN_FACTS[fact]}"
+
+
+def test_the_plugin_section_counts_match_the_repository():
+    from api.tiers import policy_for
+    from api.trial_whitelist import WHITELIST
+
+    article = _article()
+    assert len(sorted(SRC_DIR.glob("plugin-*.md"))) == 9
+    assert "Nine more" in article and "There are nine, one for each plugin" in article
+    per_day, total = policy_for("trial").daily_requests, get_settings().trial_ticket_total_calls
+    assert (
+        f"runs {len(WHITELIST)} of the functions: {per_day} calls a day, {total} in all" in article
+    )
+
+
+def test_the_two_claude_mistakes_the_article_reports_are_on_the_pages():
+    """The article says Claude's commentary was wrong twice; the pages keep those replies with a note."""
+    assert "39 liquidity functions" in PAGES["plugin-mcp-browse-and-call.md"]
+    credit = PAGES["plugin-credit-risk-borrower-and-provision.md"]
+    assert "market value of equity" in credit and "sales over total assets" in credit
+    plan = (ROOT / "docs" / "plan-tutorials.md").read_text(encoding="utf-8")
+    assert "250 and 247" in plan, "the 250-row backtest finding the article quotes is in the plan"
+    article = _article()
+    assert "39 liquidity functions where the listing has 40" in article and "250 and 247" in article
+
+
+def test_every_image_the_article_embeds_exists():
+    images = re.findall(r"!\[[^\]]*\]\((\./assets/[^)\s]+)\)", _article())
+    assert len(images) == 4, "the hero and the three plugin screenshots"
+    for rel in images:
+        file = PUB / rel
+        assert file.is_file(), f"{rel} does not exist"
+        assert file.stat().st_size < 400_000, f"{rel} is too big to paste into Medium"
+    for alt in re.findall(r"!\[([^\]]*)\]\(\./assets/tutorials/plugin-", _article()):
+        assert len(alt) >= 60, "alt text of a screenshot must say what it shows"
