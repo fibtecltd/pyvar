@@ -91,10 +91,10 @@ class PyvarConfig:
 
     # Stripe Tax on the Pro Checkout (docs/plan-pro-tier-stripe.md section 10). The app reads it as
     # STRIPE_AUTOMATIC_TAX_ENABLED (config.py stripe_automatic_tax_enabled); api_stack.py sets the variable only
-    # when this is True. Off by default and wherever the owner has not put the full head-office address into
-    # Stripe Tax for that environment's Stripe mode; on in "dev" (test mode) since 2026-11-24. Turning it on
-    # elsewhere is one line in that environment's override, and tests/test_cdk_stripe_tax_flag.py is changed
-    # in the same commit.
+    # when this is True. Off by default (so a new environment starts without it); on in "dev" since 2026-11-24
+    # and in "prod" since 2026-12-17, both in Stripe's test mode (the sandbox: prod stays in it until Fibtec
+    # goes live); staging stays off. Turning it on elsewhere is one line in that environment's override, and
+    # tests/test_cdk_stripe_tax_flag.py is changed in the same commit.
     stripe_automatic_tax_enabled: bool = False
 
     # Who may start a Pro checkout (docs/plan-pro-tier-stripe.md section 11, api/billing_gate.py). The app reads it as
@@ -308,8 +308,8 @@ class PyvarConfig:
                 # grant --env dev). Prod is on too: see the "prod" override.
                 education_tier_enabled=True,
                 # Stripe Tax, tax IDs and the saved address on the Pro Checkout (docs/plan-pro-tier-stripe.md
-                # section 10), in Stripe's test mode. Prod and staging stay off: prod needs live Stripe Tax
-                # set-up first. To switch it off again, remove this line.
+                # section 10), in Stripe's test mode. Prod is on too (see the "prod" override); staging stays
+                # off. To switch it off again, remove this line.
                 stripe_automatic_tax_enabled=True,
                 # Option B: set worker_use_spot=False for guaranteed on-demand capacity
                 # Option C: override worker_instance_type e.g. "t3.xlarge" for different quota pool
@@ -377,6 +377,11 @@ class PyvarConfig:
                 # `scripts/education_grant.py suspend-all --env prod --yes-prod --yes-all` to end the grants
                 # already given.
                 education_tier_enabled=True,
+                # Stripe Tax, tax IDs and the saved address on the Pro Checkout, still in Stripe's test mode
+                # (the owner's decision, 2026-12-17: it was on in dev, so prod follows while Stripe stays in
+                # the sandbox; docs/plan-pro-tier-stripe.md section 10). The checkout gate below still lets
+                # only allowed accounts start one. To switch it off again, remove this line and deploy.
+                stripe_automatic_tax_enabled=True,
                 # One worker always on (the owner's decision, 2026-12-06), so that a job
                 # after an idle spell does not wait for a Spot instance to start. History:
                 # PR #227/#228 set this to 1 as a launch-window mitigation for the Day -3
