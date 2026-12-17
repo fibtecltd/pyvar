@@ -32,9 +32,12 @@ import generate_portal_tutorials as gen  # noqa: E402
 import sync_portal_seo as seo  # noqa: E402
 
 PORTAL = REPO / "portal"
-ROWS = gen.read_tutorials()
-STEMS = {r["stem"] for r in ROWS}
-PAGES = [gen.page_name(r["stem"]) for r in ROWS]
+ROWS = gen.read_tutorials()  # the sixteen domain tutorials
+PLUGIN_ROWS = gen.read_plugin_pages()  # the nine Claude Code pages
+STEMS = {r["stem"] for r in ROWS + PLUGIN_ROWS}
+DOMAIN_PAGES = [gen.page_name(r["stem"]) for r in ROWS]
+PLUGIN_PAGES = [gen.page_name(r["stem"]) for r in PLUGIN_ROWS]
+PAGES = DOMAIN_PAGES + PLUGIN_PAGES
 RENDERED = gen.rendered()
 
 
@@ -72,7 +75,7 @@ def _visible_text(page: str) -> str:
 
 
 def test_there_is_a_portal_page_for_every_tutorial_and_an_index():
-    assert len(ROWS) >= 16
+    assert len(ROWS) >= 16 and len(PLUGIN_ROWS) == 9
     assert set(RENDERED) == {*PAGES, "tutorials.html"}
     for name in RENDERED:
         assert (
@@ -233,3 +236,100 @@ def test_the_visible_text_reader_skips_code_and_scripts_in_any_case_and_keeps_pr
     text = _visible_text(page)
     assert "kept **bold**" in text and "kept [link](a.md)" in text
     assert "skipped" not in text and "p{}" not in text
+
+
+# ── The Claude Code pages and their screenshots ──────────────────────────────
+
+
+def test_a_plugin_page_carries_its_front_matter_facts_and_says_it_needs_no_key():
+    for row in PLUGIN_ROWS:
+        text = (PORTAL / gen.page_name(row["stem"])).read_text(encoding="utf-8")
+        assert f"Claude Code plugin: {row['plugin']}" in text
+        assert f"Level: {row['level']}" in text and f"{row['minutes']} minutes" in text
+        assert f"{row['calls']} calls, and it works with no API key" in text
+        assert "Claude Code tutorial" in text
+
+
+def test_the_index_has_a_section_for_the_claude_code_pages():
+    index = (PORTAL / "tutorials.html").read_text(encoding="utf-8")
+    assert "Nine more, <em>for Claude Code.</em>" in index and len(PLUGIN_ROWS) == 9
+    cards = re.findall(r'<a href="(tutorial-[a-z0-9-]+\.html)" class="guide-card">', index)
+    for name in PLUGIN_PAGES:
+        assert cards.count(name) == 1
+    # the headline still counts the domain tutorials only
+    assert f"{len(ROWS)} tutorials, <em>eight domains.</em>" in index
+
+
+def _images(name: str) -> list[dict[str, str]]:
+    text = (PORTAL / name).read_text(encoding="utf-8")
+    return [dict(re.findall(r'(\w+)="([^"]*)"', tag)) for tag in re.findall(r"<img\b[^>]*>", text)]
+
+
+def test_every_plugin_page_shows_screenshots_that_are_the_docs_copies_with_alt_text_and_size():
+    import html as html_lib
+
+    for name in PLUGIN_PAGES:
+        shots = _images(name)
+        assert shots, f"{name} has no screenshot"
+        for attrs in shots:
+            src = attrs["src"]
+            assert re.fullmatch(r"tutorial-img/[A-Za-z0-9._-]+\.png", src), src
+            copy, original = PORTAL / src, gen.IMG_SRC / Path(src).name
+            assert copy.is_file() and copy.read_bytes() == original.read_bytes(), src
+            assert len(html_lib.unescape(attrs["alt"])) >= 60, f"{src}: alt text too short"
+            width, height = gen.png_size(copy)
+            assert (attrs["width"], attrs["height"]) == (str(width), str(height))
+            assert attrs["loading"] == "lazy"
+            assert copy.stat().st_size < 400_000
+
+
+def test_no_domain_tutorial_page_has_an_image_and_none_is_left_over_or_out_of_date():
+    for name in DOMAIN_PAGES:
+        assert not _images(name), f"{name} shows an image"
+    assert gen.image_problems(RENDERED) == []
+    assert sorted(p.name for p in gen.IMG_DIR.glob("*")) == gen.images_used(RENDERED)
+
+
+def test_a_plugin_page_links_the_domain_tutorials_and_back():
+    market = (PORTAL / "tutorial-plugin-market-risk-var-and-drivers.html").read_text("utf-8")
+    assert 'href="tutorial-market-risk-daily-var-report.html"' in market  # a sibling of its domain
+    tutorial = (PORTAL / "tutorial-market-risk-daily-var-report.html").read_text("utf-8")
+    assert 'href="tutorial-plugin-market-risk-var-and-drivers.html"' in tutorial
+
+
+def test_the_converter_allows_a_screenshot_only_when_asked_and_only_a_real_one():
+    shot = next(IMG_FILE for IMG_FILE in sorted(gen.IMG_SRC.glob("*.png")))
+    alt = "A screenshot of a Claude Code session, with a long enough description to be useful."
+    line = f"# T\n\n![{alt}](img/{shot.name})\n"
+    with pytest.raises(gen.Unsupported):
+        gen.convert(line, STEMS)  # a domain tutorial may not carry an image
+    _, body = gen.convert(line, STEMS, images=True)
+    assert f'src="tutorial-img/{shot.name}"' in body and "<figure" in body
+    for bad in (
+        f"# T\n\n![{alt}](img/no-such-file.png)\n",
+        f"# T\n\n![]({'img/' + shot.name})\n",
+        f"# T\n\n![{alt}](https://example.com/x.png)\n",
+        f"# T\n\n![{alt}](../etc/{shot.name})\n",
+    ):
+        with pytest.raises(gen.Unsupported):
+            gen.convert(bad, STEMS, images=True)
+
+
+@pytest.mark.asyncio
+async def test_the_app_serves_a_plugin_page_and_its_screenshots_from_the_portal_mount():
+    """The static portal mount (main.py) serves portal/tutorial-img/ like portal/guides-assets/: no new route."""
+    from httpx import ASGITransport, AsyncClient
+
+    from main import create_app
+
+    page = "tutorial-plugin-market-risk-var-and-drivers.html"
+    shot = _images(page)[0]["src"]
+    async with AsyncClient(transport=ASGITransport(app=create_app()), base_url="http://test") as c:
+        html_response = await c.get("/" + page)
+        image_response = await c.get("/" + shot)
+        missing = await c.get("/tutorial-img/no-such-file.png")
+    assert html_response.status_code == 200 and "Ask Claude Code for a VaR" in html_response.text
+    assert image_response.status_code == 200
+    assert image_response.headers["content-type"] == "image/png"
+    assert image_response.content == (PORTAL / shot).read_bytes()
+    assert missing.status_code == 404

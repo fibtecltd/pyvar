@@ -10,8 +10,13 @@ Reasoning:
   tests glob `portal/*.html`. Every page gets the all-pages link block and a sitemap entry from that script.
 - No pandoc and no Markdown library: the tutorial pages use a small, fixed subset of Markdown, converted
   here in pure Python so the check runs anywhere the tests run. The converter REFUSES anything it does not
-  know (a table, an image, raw HTML, a nested list), so a new construct in a tutorial fails the build
-  instead of reaching the portal as broken markup.
+  know (a table, raw HTML, a nested list, and an image in a domain tutorial), so a new construct in a
+  tutorial fails the build instead of reaching the portal as broken markup.
+- The nine Claude Code pages (docs/tutorials/src/plugin-*.md) are built the same way, as
+  `tutorial-plugin-*.html`, and are the only pages allowed images: a screenshot line `![alt](img/<name>.png)`
+  becomes a <figure> with the file's own width and height (read from its PNG header, so the page does not
+  jump while it loads), and the file is copied from docs/tutorials/img to portal/tutorial-img/ by this
+  script, which also checks that the copies are byte-identical and that no copy is left over.
 - Everything is HTML-escaped; the only markup in a page is what this script writes. Relative links
   between tutorials become links between portal pages, links into docs/ become GitHub links, and links to
   www.pyvar.com become relative links.
@@ -26,6 +31,7 @@ from __future__ import annotations
 import argparse
 import html
 import re
+import shutil
 import sys
 from pathlib import Path
 from typing import Any
@@ -38,6 +44,8 @@ import sync_portal_seo as seo  # noqa: E402
 
 PORTAL = ROOT / "portal"
 DOCS = ROOT / "docs" / "tutorials"
+IMG_SRC = DOCS / "img"
+IMG_DIR = PORTAL / "tutorial-img"
 GITHUB = "https://github.com/fibtecltd/pyvar"
 SITE = "https://www.pyvar.com/"
 FREE_DAILY = 20  # config.py rate_limit_free_daily; tests/test_portal_tutorials.py pins it
@@ -88,6 +96,7 @@ CODE = (
 )
 
 FENCE = re.compile(r"^```([A-Za-z0-9_+-]*)\s*$")
+IMAGE = re.compile(r"^!\[(.*)\]\(img/([A-Za-z0-9._-]+\.png)\)$")
 
 
 class Unsupported(ValueError):
@@ -135,11 +144,34 @@ def inline(text: str, stems: set[str]) -> str:
     return re.sub(r"\x00(\d+)\x00", lambda m: spans[int(m.group(1))], text)
 
 
+def png_size(path: Path) -> tuple[int, int]:
+    """(width, height) from the PNG's own header: no imaging library needed."""
+    head = path.read_bytes()[:24]
+    if len(head) < 24 or head[:8] != b"\x89PNG\r\n\x1a\n" or head[12:16] != b"IHDR":
+        raise Unsupported(f"not a PNG: {path.name}")
+    return int.from_bytes(head[16:20], "big"), int.from_bytes(head[20:24], "big")
+
+
+def figure(alt: str, name: str) -> str:
+    source = IMG_SRC / name
+    if not source.is_file():
+        raise Unsupported(f"image that does not exist: docs/tutorials/img/{name}")
+    if not alt.strip():
+        raise Unsupported(f"image with no alt text: {name}")
+    width, height = png_size(source)
+    return (
+        '<figure style="margin:24px 0">'
+        f'<img src="tutorial-img/{name}" alt="{html.escape(alt)}" width="{width}" height="{height}" '
+        'loading="lazy" style="display:block;max-width:100%;height:auto;background:#fff;'
+        'border:1px solid var(--border);border-radius:var(--radius)"/></figure>'
+    )
+
+
 # ── Blocks ───────────────────────────────────────────────────────────────────
 
 
-def convert(markdown: str, stems: set[str]) -> tuple[str, str]:
-    """(the page's H1 text, the HTML of the rest of the document)."""
+def convert(markdown: str, stems: set[str], images: bool = False) -> tuple[str, str]:
+    """(the page's H1 text, the HTML of the rest of the document). `images` allows screenshot lines."""
     lines = markdown.split("\n")
     out: list[str] = []
     title = ""
@@ -202,7 +234,12 @@ def convert(markdown: str, stems: set[str]) -> tuple[str, str]:
         if line.startswith("|"):
             raise Unsupported("a table")
         if line.startswith("!["):
-            raise Unsupported("an image")
+            shot = IMAGE.match(line) if images else None
+            if not shot:
+                raise Unsupported("an image")
+            out.append(figure(shot.group(1), shot.group(2)))
+            i += 1
+            continue
         if line.startswith("<") or line.startswith("    "):
             raise Unsupported(f"raw HTML or indented code: {line[:40]!r}")
         paragraph = [line]
@@ -234,11 +271,11 @@ def front_matter(text: str) -> dict[str, str]:
     }
 
 
-def read_tutorials() -> list[dict[str, Any]]:
+def _read(plugin_pages: bool) -> list[dict[str, Any]]:
     rows = []
     for src in sorted((DOCS / "src").glob("*.md")):
-        if src.name.startswith("plugin-"):
-            continue  # the Claude Code plugin pages join the portal once the track is complete
+        if src.name.startswith("plugin-") != plugin_pages:
+            continue
         meta = front_matter(src.read_text(encoding="utf-8"))
         rows.append(
             {**meta, "stem": src.stem, "page": (DOCS / src.name).read_text(encoding="utf-8")}
@@ -246,6 +283,16 @@ def read_tutorials() -> list[dict[str, Any]]:
     order = list(DOMAIN_LABEL)
     rows.sort(key=lambda r: (order.index(r["domain"]), r["stem"]))
     return rows
+
+
+def read_tutorials() -> list[dict[str, Any]]:
+    """The sixteen domain tutorials."""
+    return _read(False)
+
+
+def read_plugin_pages() -> list[dict[str, Any]]:
+    """The nine Claude Code plugin pages (kind: plugin in their front matter)."""
+    return _read(True)
 
 
 def page_name(stem: str) -> str:
@@ -311,22 +358,31 @@ CRUMB = (
 
 
 def render_page(row: dict[str, Any], rows: list[dict[str, Any]]) -> str:
+    """`rows` is every page on the portal, tutorials and plugin pages, so links between them resolve."""
     stems = {r["stem"] for r in rows}
-    title, body = convert(row["page"], stems)
+    is_plugin = row.get("kind") == "plugin"
+    title, body = convert(row["page"], stems, images=is_plugin)
     domain = row["domain"]
     siblings = [r for r in rows if r["domain"] == domain and r["stem"] != row["stem"]]
     more = "".join(
         f'<a href="{page_name(r["stem"])}" class="btn-ghost">{html.escape(r["short"])} →</a>'
         for r in siblings
     )
-    pills = " · ".join(
-        html.escape(x)
-        for x in (
+    if is_plugin:
+        facts = (
+            f"Claude Code plugin: {row['plugin']}",
+            f"Level: {row['level']}",
+            f"{row['minutes']} minutes",
+            f"{row['calls']} calls, and it works with no API key",
+        )
+    else:
+        facts = (
             f"Level: {row['level']}",
             f"{row['minutes']} minutes",
             f"{row['calls']} API calls (a free key allows {FREE_DAILY} a day)",
         )
-    )
+    pills = " · ".join(html.escape(x) for x in facts)
+    kind = "Claude Code tutorial" if is_plugin else "tutorial"
     source = f"{GITHUB}/blob/master/docs/tutorials/src/{row['stem']}.md"
     page = f"""{head(title, row["summary"], page_name(row["stem"]))}
 <section class="page-hero">
@@ -335,7 +391,7 @@ def render_page(row: dict[str, Any], rows: list[dict[str, Any]]) -> str:
   <div class="container" style="position:relative;z-index:1">
     {CRUMB}<a href="tutorials.html" style="color:var(--dim);text-decoration:none">Tutorials</a></div>
     <div style="margin-top:16px;max-width:820px">
-      <div style="font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--green);margin-bottom:16px"><a href="{DOMAIN_PAGE[domain]}" style="color:inherit;text-decoration:none">{html.escape(DOMAIN_LABEL[domain])}</a> · tutorial</div>
+      <div style="font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--green);margin-bottom:16px"><a href="{DOMAIN_PAGE[domain]}" style="color:inherit;text-decoration:none">{html.escape(DOMAIN_LABEL[domain])}</a> · {kind}</div>
       <h1 class="h1 reveal d1" style="font-size:clamp(28px,4vw,44px)">{html.escape(title)}</h1>
       <p class="body-lg reveal d2" style="margin:24px 0 0">{html.escape(row["summary"])}</p>
       <div class="reveal d2" style="margin-top:20px;font-family:var(--mono);font-size:11px;color:var(--dim)">{pills}</div>
@@ -378,18 +434,30 @@ INDEX_STYLE = """.guide-grid{display:grid;grid-template-columns:repeat(2,1fr);ga
 """
 
 
-def render_index(rows: list[dict[str, Any]]) -> str:
+def _count_word(n: int) -> str:
+    words = "zero one two three four five six seven eight nine ten eleven twelve".split()
+    return words[n].capitalize() if n < len(words) else str(n)
+
+
+def _cards(rows: list[dict[str, Any]], cta: str) -> str:
     cards = []
     for r in rows:
         cards.append(f"""      <a href="{page_name(r["stem"])}" class="guide-card">
         <div class="guide-eyebrow">{html.escape(DOMAIN_LABEL[r["domain"]])} · {html.escape(r["level"])} · {html.escape(r["minutes"])} min</div>
         <div class="guide-title">{html.escape(r["title"])}</div>
         <div class="guide-desc">{html.escape(r["summary"])}</div>
-        <div class="guide-cta">{html.escape(r["calls"])} API calls →</div>
+        <div class="guide-cta">{html.escape(r["calls"])} {cta} →</div>
       </a>""")
+    return chr(10).join(cards)
+
+
+def render_index(rows: list[dict[str, Any]], plugin_rows: list[dict[str, Any]]) -> str:
+    cards = _cards(rows, "API calls")
+    plugin_cards = _cards(plugin_rows, "calls · no key needed")
     description = (
         f"{len(rows)} task-based pyvar tutorials across eight risk domains, each run for real: "
-        "the same call over REST, the Python client, a notebook and Claude Code."
+        "the same call over REST, the Python client, a notebook and Claude Code. "
+        f"Plus {len(plugin_rows)} Claude Code walk-throughs with screenshots of a real install."
     )
     page = f"""{head("Tutorials", description, "tutorials.html", INDEX_STYLE)}
 <section class="page-hero">
@@ -408,9 +476,21 @@ def render_index(rows: list[dict[str, Any]]) -> str:
 <section class="section">
   <div class="container">
     <div class="guide-grid reveal">
-{chr(10).join(cards)}
+{cards}
     </div>
     <p class="body-md reveal" style="margin:32px 0 0;max-width:760px">Every tutorial runs on a free API key: the longest makes {max(int(r["calls"]) for r in rows)} calls and a free key allows {FREE_DAILY} a day. You will need Python 3.11 or later and <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">pip install pyvar-client</code>. The pages are built from <a href="{GITHUB}/tree/master/docs/tutorials" target="_blank" rel="noopener" style="{LINK_STYLE}">docs/tutorials</a> by <a href="{GITHUB}/blob/master/scripts/generate_tutorials.py" target="_blank" rel="noopener" style="{LINK_STYLE}">scripts/generate_tutorials.py</a>.</p>
+  </div>
+</section>
+
+<section class="section" style="padding-top:0">
+  <div class="container">
+    <div class="label reveal">From Claude Code</div>
+    <h2 class="h2 reveal">{_count_word(len(plugin_rows))} more, <em>for Claude Code.</em></h2>
+    <p class="body-md reveal" style="margin:16px 0 28px;max-width:760px">The same kind of job, asked in plain English. Each page shows the request to type, the tool call Claude makes and the result it reads back, with screenshots of a real install, and each is checked the same way: the build sends the page's arguments to the real pyvar-mcp server and fails unless the answer equals the Python client's. They need no API key: the plugin runs 30 of the functions with none, a few calls a day.</p>
+    <div class="guide-grid reveal">
+{plugin_cards}
+    </div>
+    <p class="body-md reveal" style="margin:32px 0 0;max-width:760px">To try one, type <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">/plugin marketplace add fibtecltd/pyvar</code> and <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">/plugin install pyvar-mcp@pyvar-marketplace</code> into Claude Code. The <a href="guide-claude-plugins.html" style="{LINK_STYLE}">Claude Code plugins guide</a> covers the rest.</p>
   </div>
 </section>
 
@@ -433,9 +513,31 @@ def render_index(rows: list[dict[str, Any]]) -> str:
 
 def rendered() -> dict[str, str]:
     rows = read_tutorials()
-    pages = {page_name(r["stem"]): render_page(r, rows) for r in rows}
-    pages["tutorials.html"] = render_index(rows)
+    plugin_rows = read_plugin_pages()
+    everything = rows + plugin_rows
+    pages = {page_name(r["stem"]): render_page(r, everything) for r in everything}
+    pages["tutorials.html"] = render_index(rows, plugin_rows)
     return pages
+
+
+def images_used(pages: dict[str, str]) -> list[str]:
+    """The file names of the screenshots the pages show, sorted."""
+    return sorted(
+        {m for text in pages.values() for m in re.findall(r'src="tutorial-img/([^"]+)"', text)}
+    )
+
+
+def image_problems(pages: dict[str, str]) -> list[str]:
+    """Copies in portal/tutorial-img/ that differ from docs/tutorials/img, are missing, or are left over."""
+    used = images_used(pages)
+    problems = []
+    for name in used:
+        copy = IMG_DIR / name
+        if not copy.is_file() or copy.read_bytes() != (IMG_SRC / name).read_bytes():
+            problems.append(f"out of date: portal/tutorial-img/{name}")
+    present = sorted(p.name for p in IMG_DIR.glob("*")) if IMG_DIR.is_dir() else []
+    problems += [f"left over: portal/tutorial-img/{n}" for n in present if n not in used]
+    return problems
 
 
 def main() -> int:
@@ -450,17 +552,30 @@ def main() -> int:
         for n, text in pages.items()
         if not (PORTAL / n).exists() or (PORTAL / n).read_text(encoding="utf-8") != text
     ]
+    pictures = image_problems(pages)
     if args.check:
         for name in stale:
             print(f"out of date: portal/{name}", file=sys.stderr)
+        for line in pictures:
+            print(line, file=sys.stderr)
         problems = seo.problems()
         for line in problems:
             print(line, file=sys.stderr)
-        return 1 if stale or problems else 0
+        return 1 if stale or pictures or problems else 0
     for name, text in pages.items():
         (PORTAL / name).write_text(text, encoding="utf-8")
+    used = images_used(pages)
+    IMG_DIR.mkdir(exist_ok=True)
+    for name in used:
+        shutil.copyfile(IMG_SRC / name, IMG_DIR / name)
+    for left in IMG_DIR.glob("*"):
+        if left.name not in used:
+            left.unlink()
     seo.sync()
-    print(f"wrote {len(pages)} pages to portal/ and refreshed the links block and the sitemap")
+    print(
+        f"wrote {len(pages)} pages and {len(used)} images to portal/ and refreshed the links block "
+        "and the sitemap"
+    )
     return 0
 
 

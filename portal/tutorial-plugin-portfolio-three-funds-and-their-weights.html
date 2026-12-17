@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<link rel="icon" type="image/svg+xml" href="favicon.svg"/>
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"/>
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png"/>
+<link rel="apple-touch-icon" href="apple-touch-icon.png"/>
+<link rel="canonical" href="https://www.pyvar.com/tutorial-plugin-portfolio-three-funds-and-their-weights.html"/>
+<title>Ask Claude Code for portfolio weights: a mean-variance optimisation with the portfolio-analytics plugin — pyvar.com · Fibtec</title>
+<meta name="description" content="Install the portfolio-analytics plugin, ask Claude Code for the mean-variance weights of three funds, see how a more cautious investor&#x27;s weights differ, and check the tool calls."/>
+<meta property="og:type" content="article"/>
+<meta property="og:site_name" content="pyvar.com"/>
+<meta property="og:title" content="Ask Claude Code for portfolio weights: a mean-variance optimisation with the portfolio-analytics plugin — pyvar.com"/>
+<meta property="og:description" content="Install the portfolio-analytics plugin, ask Claude Code for the mean-variance weights of three funds, see how a more cautious investor&#x27;s weights differ, and check the tool calls."/>
+<meta property="og:url" content="https://www.pyvar.com/tutorial-plugin-portfolio-three-funds-and-their-weights.html"/>
+<meta property="og:image" content="https://www.pyvar.com/og-image.png"/>
+<meta property="og:image:type" content="image/png"/>
+<meta property="og:image:width" content="2400"/>
+<meta property="og:image:height" content="1260"/>
+<meta property="og:image:alt" content="pyvar.com: a dot-matrix VaR bell curve with the pyvar.com wordmark"/>
+<meta name="twitter:card" content="summary"/>
+<meta name="twitter:title" content="Ask Claude Code for portfolio weights: a mean-variance optimisation with the portfolio-analytics plugin — pyvar.com"/>
+<meta name="twitter:description" content="Install the portfolio-analytics plugin, ask Claude Code for the mean-variance weights of three funds, see how a more cautious investor&#x27;s weights differ, and check the tool calls."/>
+<meta name="twitter:image" content="https://www.pyvar.com/apple-touch-icon.png"/>
+<link rel="stylesheet" href="pyvar.css"/>
+</head>
+<body>
+<script src="pyvar.js"></script>
+<script>document.write(buildNav('guides'))</script>
+<main>
+
+<section class="page-hero">
+  <div class="hero-scanlines"></div>
+  <div class="hero-grid-lines"></div>
+  <div class="container" style="position:relative;z-index:1">
+    <div class="reveal" style="font-family:var(--mono);font-size:11px;color:var(--dim)"><a href="/" style="color:var(--dim);text-decoration:none">Fibtec</a> · <a href="/" style="color:var(--dim);text-decoration:none">pyvar.com</a> · <a href="guides.html" style="color:var(--dim);text-decoration:none">Guides</a> · <a href="tutorials.html" style="color:var(--dim);text-decoration:none">Tutorials</a></div>
+    <div style="margin-top:16px;max-width:820px">
+      <div style="font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--green);margin-bottom:16px"><a href="domain-portfolio-analytics.html" style="color:inherit;text-decoration:none">Portfolio analytics</a> · Claude Code tutorial</div>
+      <h1 class="h1 reveal d1" style="font-size:clamp(28px,4vw,44px)">Ask Claude Code for portfolio weights: a mean-variance optimisation with the portfolio-analytics plugin</h1>
+      <p class="body-lg reveal d2" style="margin:24px 0 0">Install the portfolio-analytics plugin, ask Claude Code for the mean-variance weights of three funds, see how a more cautious investor&#x27;s weights differ, and check the tool calls.</p>
+      <div class="reveal d2" style="margin-top:20px;font-family:var(--mono);font-size:11px;color:var(--dim)">Claude Code plugin: pyvar-portfolio-analytics · Level: beginner · 10 minutes · 3 calls, and it works with no API key</div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="reveal" style="max-width:760px;margin:0 auto">
+<p class="body-md" style="margin:16px 0">Given what you expect three funds to return and how they move together, what mix should you hold? That is the mean-variance question, and with the portfolio-analytics plugin installed you can put it to Claude Code in plain English and have pyvar solve it. The interesting part is not the weights but what they depend on, and that is what this page shows.</p>
+<p class="body-md" style="margin:16px 0"><strong>You will</strong> install two plugins, ask for the weights of a three-fund portfolio, ask again for a more cautious investor, and read what changed.</p>
+<p class="body-md" style="margin:16px 0"><strong>You need</strong> <a href="https://code.claude.com/docs/en/overview" target="_blank" rel="noopener" style="color:var(--green)">Claude Code</a> and <a href="https://docs.astral.sh/uv/" target="_blank" rel="noopener" style="color:var(--green)">uv</a> on your PATH (the pyvar-mcp plugin starts its server with <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">uvx</code>). You do not need a pyvar API key: the function on this page is among the 30 that work with no sign-up.</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">1. Install the plugins</h2>
+<pre class="code-block" style="margin:20px 0">/plugin marketplace add fibtecltd/pyvar
+/plugin install pyvar-mcp@pyvar-marketplace
+/plugin install pyvar-portfolio-analytics@pyvar-marketplace</pre>
+<p class="body-md" style="margin:16px 0">pyvar-mcp gives Claude the tools, and pyvar-portfolio-analytics tells it which of the 50 portfolio functions fits a question. <a href="tutorial-plugin-market-risk-var-and-drivers.html" style="color:var(--green)">The first page of this series</a> says more about both, about the API-key prompt and about the 30 functions that need no key. If the tools do not show up, run <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">/reload-plugins</code> and check that <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">/mcp</code> lists <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">pyvar</code> as connected.</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">2. The three funds</h2>
+<p class="body-md" style="margin:16px 0">An equity fund, a bond fund and a cash fund have expected annual returns of 9%, 6% and 3%, and annual volatilities of 20%, 15% and 10%. The covariance matrix of their annual returns, which is what the optimiser takes, is:</p>
+<pre class="code-block" style="margin:20px 0">equity  [0.0400, 0.0060, 0.0020]
+bonds   [0.0060, 0.0225, 0.0030]
+cash    [0.0020, 0.0030, 0.0100]</pre>
+<p class="body-md" style="margin:16px 0">The inputs are annual figures, which matters below: pyvar's optimiser reports its return, volatility and Sharpe ratio after annualising per-period inputs, with 252 periods a year unless told otherwise.</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">3. Ask, and name pyvar</h2>
+<p class="body-md" style="margin:16px 0">Type this to Claude Code:</p>
+<blockquote class="body-md" style="margin:16px 0;padding:12px 18px;border-left:3px solid var(--green);background:var(--bg2);color:var(--text2)">Three funds have expected annual returns of 9%, 6% and 3%, and an annual covariance matrix of [[0.0400, 0.0060, 0.0020], [0.0060, 0.0225, 0.0030], [0.0020, 0.0030, 0.0100]]. The risk-free rate is 2% and my risk aversion is 3. Use pyvar to find the mean-variance optimal long-only weights. The inputs are annual figures.</blockquote>
+<p class="body-md" style="margin:16px 0">Name pyvar in the request, as on the first page, and look for the tool call in the transcript. Without it, Claude may solve the optimisation itself, and then the weights are Claude's, not pyvar's.</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">4. What Claude does</h2>
+<p class="body-md" style="margin:16px 0">Here is the reply in Claude Code:</p>
+<figure style="margin:24px 0"><img src="tutorial-img/plugin-portfolio-three-funds-and-their-weights-1-answer.png" alt="Claude Code&#x27;s reply to the mean-variance request: expected return 7.33%, volatility 13.18% and Sharpe ratio 0.404, with a note that it set periods_per_year to 1 because the inputs are annual." width="1560" height="792" loading="lazy" style="display:block;max-width:100%;height:auto;background:#fff;border:1px solid var(--border);border-radius:var(--radius)"/></figure>
+<p class="body-md" style="margin:16px 0"><em>The screenshots on these pages are real Claude Code sessions in a terminal with the pyvar plugins installed; the tools answered from a local copy of the pyvar API running the same code. Your reply will differ in wording, and the numbers should not.</em></p>
+<p class="body-md" style="margin:16px 0">Claude Code folds the tool calls into one line, "Called plugin:pyvar-mcp:pyvar". Press <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">ctrl+o</code> to open the detailed transcript, which shows each call with its arguments and result, and <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">ctrl+o</code> again to close it:</p>
+<figure style="margin:24px 0"><img src="tutorial-img/plugin-portfolio-three-funds-and-their-weights-1-tools.png" alt="The detailed transcript for the mean-variance request, showing the mean_variance_optimisation call with periods_per_year set to 1 and its result." width="1560" height="1197" loading="lazy" style="display:block;max-width:100%;height:auto;background:#fff;border:1px solid var(--border);border-radius:var(--radius)"/></figure>
+<p class="body-md" style="margin:16px 0">Claude passes the returns and the matrix to <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">mean_variance_optimisation</code>. The last sentence of the request matters: it is what lets Claude set <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">periods_per_year</code> to 1, because the inputs are already annual. Here is the call, made for these figures by the real pyvar-mcp server, once through the generic tool and once through the function's own tool, and checked against the Python client:</p>
+<p class="body-md" style="margin:16px 0">Claude sends these arguments to pyvar, here to the generic <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">call_pyvar_function</code> tool (the function's own tool takes the <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">params</code> alone):</p>
+<pre class="code-block" style="margin:20px 0">{"domain": "portfolio", "function_name": "mean_variance_optimisation", "params": {"mean_returns": [0.09, 0.06, 0.03], "cov_matrix": [[0.04, 0.006, 0.002], [0.006, 0.0225, 0.003], [0.002, 0.003, 0.01]], "risk_aversion": 3.0, "risk_free": 0.02, "periods_per_year": 1}}</pre>
+<p class="body-md" style="margin:16px 0">and reads back:</p>
+<pre class="code-block" style="margin:20px 0">{
+  "weights": [0.50556773, 0.43169621, 0.06273606],
+  "return": 0.07328495,
+  "volatility": 0.13177568,
+  "sharpe": 0.40436102,
+  "success": true
+}</pre>
+<p class="body-md" style="margin:16px 0">The weights are <strong>50.6% in the equity fund, 43.2% in bonds and 6.3% in cash</strong>. The portfolio's expected return is 7.33%, its volatility 13.18% and its Sharpe ratio 0.40. With a risk aversion of 3 the optimiser takes a good deal of equity risk for the extra return and keeps a small holding in cash.</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">5. A more cautious investor</h2>
+<blockquote class="body-md" style="margin:16px 0;padding:12px 18px;border-left:3px solid var(--green);background:var(--bg2);color:var(--text2)">Now redo it for a more cautious investor with a risk aversion of 8.</blockquote>
+<figure style="margin:24px 0"><img src="tutorial-img/plugin-portfolio-three-funds-and-their-weights-2-answer.png" alt="Claude Code&#x27;s reply for a risk aversion of 8: expected return 5.47%, volatility 9.43% and Sharpe ratio 0.369, with most of the portfolio moved into the lowest-risk fund." width="1560" height="738" loading="lazy" style="display:block;max-width:100%;height:auto;background:#fff;border:1px solid var(--border);border-radius:var(--radius)"/></figure>
+<p class="body-md" style="margin:16px 0">Claude sends these arguments to pyvar, here to the generic <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">call_pyvar_function</code> tool (the function's own tool takes the <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">params</code> alone):</p>
+<pre class="code-block" style="margin:20px 0">{"domain": "portfolio", "function_name": "mean_variance_optimisation", "params": {"mean_returns": [0.09, 0.06, 0.03], "cov_matrix": [[0.04, 0.006, 0.002], [0.006, 0.0225, 0.003], [0.002, 0.003, 0.01]], "risk_aversion": 8.0, "risk_free": 0.02, "periods_per_year": 1}}</pre>
+<p class="body-md" style="margin:16px 0">and reads back:</p>
+<pre class="code-block" style="margin:20px 0">{
+  "weights": [0.26506818, 0.29477044, 0.44016138],
+  "return": 0.0547472,
+  "volatility": 0.0942638,
+  "sharpe": 0.36861663,
+  "success": true
+}</pre>
+<p class="body-md" style="margin:16px 0">The weights move to 26.5%, 29.5% and 44.0%: less equity, more cash. The expected return falls to 5.47% and the volatility to 9.43%. The Sharpe ratio is lower too (0.37 against 0.40), because a risk-averse investor is not trying to maximise it: risk aversion is the one number in this request that is a preference rather than a measurement, and moving it from 3 to 8 takes 24% of the portfolio out of the equity fund.</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">What to check before you rely on it</h2>
+<ul class="body-md" style="margin:16px 0 16px 22px;line-height:1.7"><li style="margin:6px 0"><strong>The inputs are yours, and they are estimates.</strong> Expected returns are the weakest input to any optimiser, and mean-variance weights react strongly to small changes in them. <a href="tutorial-portfolio-build-a-portfolio.html" style="color:var(--green)">Build a portfolio</a> shows how much.</li><li style="margin:6px 0"><strong>Check <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">periods_per_year</code> in the tool call.</strong> The optimiser's default is 252, for daily inputs. If your figures are annual and the tool call leaves it at 252, the weights are the same but the reported return, volatility and Sharpe ratio are scaled wrongly: for this request the return would read 1847%. Saying "the inputs are annual figures" in the request, as above, is what prevents it.</li><li style="margin:6px 0"><strong>Look for the tool call.</strong> If the transcript shows no call to a pyvar tool, the answer did not come from pyvar. Ask Claude to show you the arguments it sent.</li><li style="margin:6px 0"><strong>Everything else in the reply is Claude's.</strong> Commentary that the tool results do not contain comes from Claude's memory: check it before you act on it.</li><li style="margin:6px 0"><strong>Free allowance.</strong> With no key, the plugin works through an anonymous ticket (10 calls a day, 30 in all). This page needs two calls, and more if Claude has to retry.</li></ul>
+<p class="body-md" style="margin:16px 0">The data in this tutorial is synthetic and the page is not investment advice.</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">Where next</h2>
+<ul class="body-md" style="margin:16px 0 16px 22px;line-height:1.7"><li style="margin:6px 0"><a href="tutorial-portfolio-build-a-portfolio.html" style="color:var(--green)">Build a portfolio: four ways to turn the same data into weights</a> compares mean-variance with three other methods.</li><li style="margin:6px 0"><a href="tutorial-portfolio-judge-the-result.html" style="color:var(--green)">Judge the result</a> measures a portfolio once you have one.</li><li style="margin:6px 0">The <a href="guide-claude-plugins.html" style="color:var(--green)">plugins guide</a> explains how the 14 plugins fit together.</li></ul>
+    </div>
+  </div>
+</section>
+
+<section class="section-dark" style="padding:56px 0;text-align:center">
+  <div class="container">
+    <div class="label reveal" style="justify-content:center">Keep going</div>
+    <h2 class="h2 reveal" style="margin-bottom:28px">More <em>tutorials</em></h2>
+    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap" class="reveal">
+      <a href="tutorial-portfolio-build-a-portfolio.html" class="btn-ghost">Build a portfolio →</a><a href="tutorial-portfolio-judge-the-result.html" class="btn-ghost">Judge the result →</a>
+      <a href="tutorials.html" class="btn-ghost">All tutorials →</a>
+      <a href="guides.html" class="btn-ghost">Guides →</a>
+      <a href="https://github.com/fibtecltd/pyvar/blob/master/docs/tutorials/src/plugin-portfolio-three-funds-and-their-weights.md" target="_blank" rel="noopener" class="btn-green">Source on GitHub ↗</a>
+    </div>
+  </div>
+</section>
+
+</main>
+<!-- site-links:start (generated by scripts/sync_portal_seo.py; edit the script, not this block) -->
+<nav class="site-links" aria-label="All pages">
+  <div class="container">
+    <div class="site-links-col"><span class="site-links-title">Start</span><a href="/">Home</a><a href="plugins.html">Claude Code plugins</a><a href="local.html">pyvar Local (offline)</a><a href="guides.html">All guides</a></div>
+    <div class="site-links-col"><span class="site-links-title">Domains</span><a href="domain-market-risk.html">Market Risk</a><a href="domain-credit-risk.html">Credit Risk</a><a href="domain-liquidity-risk.html">Liquidity Risk</a><a href="domain-operational-risk.html">Operational Risk</a><a href="domain-portfolio-analytics.html">Portfolio Analytics</a><a href="domain-regulatory.html">Regulatory &amp; Compliance</a><a href="domain-derivatives.html">Derivatives &amp; Pricing</a><a href="domain-alm.html">ALM &amp; Balance Sheet</a></div>
+    <div class="site-links-col"><span class="site-links-title">Guides</span><a href="guide-rest-api.html">REST API</a><a href="guide-pyvar-client.html">Python SDK</a><a href="guide-pyvar-jupyter.html">Jupyter</a><a href="guide-claude-plugins.html">Claude plugins guide</a><a href="guide-technical-deepdive.html">Compute engine</a></div>
+    <div class="site-links-col"><span class="site-links-title">Tutorials</span><a href="tutorials.html">All tutorials</a><a href="tutorial-market-risk-daily-var-report.html">Your daily VaR report</a><a href="tutorial-market-risk-stress-testing.html">Stress testing a book</a><a href="tutorial-credit-risk-ifrs9-ecl.html">IFRS 9 expected credit loss</a><a href="tutorial-credit-risk-sa-vs-irb-capital.html">Standardised or IRB capital</a><a href="tutorial-liquidity-lcr-nsfr-monitor.html">Monitor LCR and NSFR</a><a href="tutorial-liquidity-survival-horizon.html">Survival horizon under stress</a><a href="tutorial-operational-kri-and-sma.html">KRIs and SMA capital</a><a href="tutorial-operational-loss-data-to-opvar.html">Loss data to operational VaR</a><a href="tutorial-portfolio-build-a-portfolio.html">Build a portfolio</a><a href="tutorial-portfolio-judge-the-result.html">Judge the result</a><a href="tutorial-regulatory-capital-ratios-and-buffers.html">Capital ratios and buffers</a><a href="tutorial-regulatory-icaap-capital-assessment.html">An ICAAP capital assessment</a><a href="tutorial-derivatives-curve-bond-and-swap.html">A curve, a bond and a swap</a><a href="tutorial-derivatives-option-pricing-and-greeks.html">Option prices and Greeks</a><a href="tutorial-alm-deposits-and-ftp.html">Deposits and transfer prices</a><a href="tutorial-alm-irrbb-six-shocks.html">IRRBB: the six shocks</a></div>
+    <div class="site-links-col"><span class="site-links-title">Claude Code tutorials</span><a href="tutorial-plugin-market-risk-var-and-drivers.html">Ask Claude for a VaR</a><a href="tutorial-plugin-credit-risk-borrower-and-provision.html">Ask Claude about a borrower</a><a href="tutorial-plugin-liquidity-how-long-does-the-buffer-last.html">Ask Claude how long the buffer lasts</a><a href="tutorial-plugin-mcp-browse-and-call.html">Browse the catalogue from Claude Code</a><a href="tutorial-plugin-operational-risk-sma-capital-and-a-kri.html">Ask Claude for SMA capital and a KRI status</a><a href="tutorial-plugin-portfolio-three-funds-and-their-weights.html">Ask Claude for portfolio weights</a><a href="tutorial-plugin-regulatory-where-does-the-bank-stand.html">Ask Claude where the bank stands</a><a href="tutorial-plugin-derivatives-price-a-call-and-read-its-greeks.html">Ask Claude to price an option</a><a href="tutorial-plugin-alm-duration-gap-and-the-six-shocks.html">Ask Claude about rate risk in the banking book</a></div>
+    <div class="site-links-col"><span class="site-links-title">Legal</span><a href="privacy.html">Privacy policy</a><a href="terms.html">Terms of service</a></div>
+  </div>
+</nav>
+<!-- site-links:end -->
+<script>document.write(buildFooter())</script>
+<script>
+initReveal(); initNav();
+</script>
+</body>
+</html>

@@ -98,11 +98,12 @@ TUTORIAL_DOMAIN_ORDER = (
 )
 
 
-def tutorial_group() -> tuple[str, list[tuple[str, str]]]:
+def _tutorial_rows(plugin_pages: bool) -> list[tuple[int, str, str]]:
+    """(domain position, stem, short label) of the domain tutorials, or of the Claude Code plugin pages."""
     rows: list[tuple[int, str, str]] = []
     for src in sorted(TUTORIAL_SRC.glob("*.md")):
-        if src.name.startswith("plugin-"):
-            continue  # not on the portal yet (scripts/generate_portal_tutorials.py skips them too)
+        if src.name.startswith("plugin-") != plugin_pages:
+            continue
         front = re.match(r"\A---\n(.*?)\n---\n", src.read_text(encoding="utf-8"), re.DOTALL)
         if not front:
             raise ValueError(f"{src.name} has no front matter")
@@ -111,12 +112,23 @@ def tutorial_group() -> tuple[str, list[tuple[str, str]]]:
             for k, _, v in (ln.partition(":") for ln in front.group(1).splitlines())
         }
         rows.append((TUTORIAL_DOMAIN_ORDER.index(meta["domain"]), src.stem, meta["short"]))
+    return sorted(rows)
+
+
+def tutorial_group() -> tuple[str, list[tuple[str, str]]]:
     items = [("tutorials.html", "All tutorials")]
-    items += [(f"tutorial-{stem}.html", short) for _, stem, short in sorted(rows)]
+    items += [(f"tutorial-{stem}.html", short) for _, stem, short in _tutorial_rows(False)]
     return ("Tutorials", items)
 
 
+def plugin_tutorial_group() -> tuple[str, list[tuple[str, str]]]:
+    """The nine Claude Code walk-throughs (docs/tutorials/src/plugin-*.md), with their own column."""
+    items = [(f"tutorial-{stem}.html", short) for _, stem, short in _tutorial_rows(True)]
+    return ("Claude Code tutorials", items)
+
+
 GROUPS.insert(len(GROUPS) - 1, tutorial_group())  # before Legal
+GROUPS.insert(len(GROUPS) - 1, plugin_tutorial_group())  # still before Legal
 PAGES = [name for _, items in GROUPS for name, _ in items]
 
 

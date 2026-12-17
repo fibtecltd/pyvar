@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<link rel="icon" type="image/svg+xml" href="favicon.svg"/>
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"/>
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png"/>
+<link rel="apple-touch-icon" href="apple-touch-icon.png"/>
+<link rel="canonical" href="https://www.pyvar.com/tutorial-plugin-mcp-browse-and-call.html"/>
+<title>Browse the pyvar catalogue from Claude Code: the pyvar-mcp plugin, with and without a key — pyvar.com · Fibtec</title>
+<meta name="description" content="Install pyvar-mcp on its own, ask Claude Code which pyvar functions cover a topic and which work with no key, call one, and learn what a key adds."/>
+<meta property="og:type" content="article"/>
+<meta property="og:site_name" content="pyvar.com"/>
+<meta property="og:title" content="Browse the pyvar catalogue from Claude Code: the pyvar-mcp plugin, with and without a key — pyvar.com"/>
+<meta property="og:description" content="Install pyvar-mcp on its own, ask Claude Code which pyvar functions cover a topic and which work with no key, call one, and learn what a key adds."/>
+<meta property="og:url" content="https://www.pyvar.com/tutorial-plugin-mcp-browse-and-call.html"/>
+<meta property="og:image" content="https://www.pyvar.com/og-image.png"/>
+<meta property="og:image:type" content="image/png"/>
+<meta property="og:image:width" content="2400"/>
+<meta property="og:image:height" content="1260"/>
+<meta property="og:image:alt" content="pyvar.com: a dot-matrix VaR bell curve with the pyvar.com wordmark"/>
+<meta name="twitter:card" content="summary"/>
+<meta name="twitter:title" content="Browse the pyvar catalogue from Claude Code: the pyvar-mcp plugin, with and without a key — pyvar.com"/>
+<meta name="twitter:description" content="Install pyvar-mcp on its own, ask Claude Code which pyvar functions cover a topic and which work with no key, call one, and learn what a key adds."/>
+<meta name="twitter:image" content="https://www.pyvar.com/apple-touch-icon.png"/>
+<link rel="stylesheet" href="pyvar.css"/>
+</head>
+<body>
+<script src="pyvar.js"></script>
+<script>document.write(buildNav('guides'))</script>
+<main>
+
+<section class="page-hero">
+  <div class="hero-scanlines"></div>
+  <div class="hero-grid-lines"></div>
+  <div class="container" style="position:relative;z-index:1">
+    <div class="reveal" style="font-family:var(--mono);font-size:11px;color:var(--dim)"><a href="/" style="color:var(--dim);text-decoration:none">Fibtec</a> · <a href="/" style="color:var(--dim);text-decoration:none">pyvar.com</a> · <a href="guides.html" style="color:var(--dim);text-decoration:none">Guides</a> · <a href="tutorials.html" style="color:var(--dim);text-decoration:none">Tutorials</a></div>
+    <div style="margin-top:16px;max-width:820px">
+      <div style="font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--green);margin-bottom:16px"><a href="domain-liquidity-risk.html" style="color:inherit;text-decoration:none">Liquidity risk</a> · Claude Code tutorial</div>
+      <h1 class="h1 reveal d1" style="font-size:clamp(28px,4vw,44px)">Browse the pyvar catalogue from Claude Code: the pyvar-mcp plugin, with and without a key</h1>
+      <p class="body-lg reveal d2" style="margin:24px 0 0">Install pyvar-mcp on its own, ask Claude Code which pyvar functions cover a topic and which work with no key, call one, and learn what a key adds.</p>
+      <div class="reveal d2" style="margin-top:20px;font-family:var(--mono);font-size:11px;color:var(--dim)">Claude Code plugin: pyvar-mcp · Level: beginner · 10 minutes · 1 calls, and it works with no API key</div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="reveal" style="max-width:760px;margin:0 auto">
+<p class="body-md" style="margin:16px 0">The domain plugins on the other pages tell Claude which function fits a question. Underneath all of them is one plugin that does the calling: <strong>pyvar-mcp</strong>, a small server that gives Claude every pyvar function as a tool. This page is about that plugin on its own: how to find a function you do not know the name of, how to call it, and what you can do before you have a key and after.</p>
+<p class="body-md" style="margin:16px 0"><strong>You will</strong> install pyvar-mcp, ask Claude Code which functions cover a topic and which of them work with no sign-up, call one, and see what setting a key changes.</p>
+<p class="body-md" style="margin:16px 0"><strong>You need</strong> <a href="https://code.claude.com/docs/en/overview" target="_blank" rel="noopener" style="color:var(--green)">Claude Code</a> and <a href="https://docs.astral.sh/uv/" target="_blank" rel="noopener" style="color:var(--green)">uv</a> on your PATH: the plugin starts its server with <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">uvx</code>, which downloads it from PyPI on first use. If tool calls fail with a "command not found" style error, a missing uv is almost certainly why.</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">1. Install pyvar-mcp</h2>
+<pre class="code-block" style="margin:20px 0">/plugin marketplace add fibtecltd/pyvar
+/plugin install pyvar-mcp@pyvar-marketplace</pre>
+<p class="body-md" style="margin:16px 0">Adding the marketplace and installing the plugin look like this:</p>
+<figure style="margin:24px 0"><img src="tutorial-img/plugin-mcp-browse-and-call-install-1-marketplace-add.png" alt="Claude Code after &#x27;/plugin marketplace add fibtecltd/pyvar&#x27;: the confirmation &#x27;Added marketplace: pyvar-marketplace&#x27;, followed by Claude Code reloading its plugins." width="1560" height="171" loading="lazy" style="display:block;max-width:100%;height:auto;background:#fff;border:1px solid var(--border);border-radius:var(--radius)"/></figure>
+<figure style="margin:24px 0"><img src="tutorial-img/plugin-mcp-browse-and-call-install-2-installed.png" alt="Claude Code after &#x27;/plugin install pyvar-mcp@pyvar-marketplace&#x27;: &#x27;Installed pyvar-mcp. Plugin is now active.&#x27;" width="1560" height="90" loading="lazy" style="display:block;max-width:100%;height:auto;background:#fff;border:1px solid var(--border);border-radius:var(--radius)"/></figure>
+<p class="body-md" style="margin:16px 0"><code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">/plugin</code> then lists it under Installed, with its version, 0.3.1 here:</p>
+<figure style="margin:24px 0"><img src="tutorial-img/plugin-mcp-browse-and-call-install-3-version.png" alt="The plugin manager&#x27;s page for pyvar-mcp: status on, marketplace pyvar-marketplace, scope user, version 0.3.1, author Fibtec Limited, one MCP server, pyvar." width="1560" height="792" loading="lazy" style="display:block;max-width:100%;height:auto;background:#fff;border:1px solid var(--border);border-radius:var(--radius)"/></figure>
+<p class="body-md" style="margin:16px 0">The pyvar API key is optional, and in this version of Claude Code (2.1.351) the install does not stop to ask for it: it is a plugin option, under Installed, pyvar-mcp, Configure options. Leave it empty to try the plugin now (other versions may ask at install time; the answer is the same).</p>
+<figure style="margin:24px 0"><img src="tutorial-img/plugin-mcp-browse-and-call-install-4-key-optional.png" alt="The plugin manager&#x27;s &#x27;Configure pyvar-mcp&#x27; page with an empty &#x27;pyvar API key&#x27; field and the note: Optional. Leave empty to try 30 functions with no sign-up (a few calls a day). For every function and higher limits, sign in at pyvar.com, create a key on the dashboard." width="1560" height="441" loading="lazy" style="display:block;max-width:100%;height:auto;background:#fff;border:1px solid var(--border);border-radius:var(--radius)"/></figure>
+<p class="body-md" style="margin:16px 0">If the tools do not show up, run <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">/reload-plugins</code>, and check that <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">/mcp</code> lists <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">pyvar</code> as connected:</p>
+<figure style="margin:24px 0"><img src="tutorial-img/plugin-mcp-browse-and-call-install-5-mcp-connected.png" alt="The /mcp screen: one plugin MCP server, plugin:pyvar-mcp:pyvar, connected, with 387 tools." width="1560" height="306" loading="lazy" style="display:block;max-width:100%;height:auto;background:#fff;border:1px solid var(--border);border-radius:var(--radius)"/></figure>
+<p class="body-md" style="margin:16px 0">The plugin gives Claude two generic tools and one tool per function. The generic ones are the first choice: <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">list_pyvar_functions</code> browses the catalogue, and <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">call_pyvar_function(domain, function_name, params)</code> calls any function by name. The 385 named tools, one for each function, carry a precise schema for each parameter, and Claude uses them when it already knows exactly which function it wants.</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">2. Ask what exists</h2>
+<p class="body-md" style="margin:16px 0">You do not need to know a function's name. Type this to Claude Code:</p>
+<blockquote class="body-md" style="margin:16px 0;padding:12px 18px;border-left:3px solid var(--green);background:var(--bg2);color:var(--text2)">Use pyvar to list its liquidity functions, and tell me which of them I can try without an API key.</blockquote>
+<figure style="margin:24px 0"><img src="tutorial-img/plugin-mcp-browse-and-call-1-answer.png" alt="Claude Code&#x27;s reply to the request to list the liquidity functions: it says 39 functions (the listing has 40), three of which run without an API key (liquidity_buffer_sizing, survival_horizon_calculator and wholesale_funding_concentration), in a table." width="1560" height="738" loading="lazy" style="display:block;max-width:100%;height:auto;background:#fff;border:1px solid var(--border);border-radius:var(--radius)"/></figure>
+<p class="body-md" style="margin:16px 0"><em>The screenshots on this page are one real Claude Code session in a terminal (the terminal app, version 2.1.351), on a fresh install of pyvar-mcp 0.3.1 from the marketplace, with no key set. Every call was answered by pyvar.com. Your reply will differ in wording, and the numbers should not.</em></p>
+<p class="body-md" style="margin:16px 0">Read Claude's count with care: it says 39 liquidity functions, but the listing it read has 40, as the call below shows. The three keyless functions it names are the right ones. The listing has the numbers; the summary around them is Claude's.</p>
+<p class="body-md" style="margin:16px 0">Claude's first move is the listing. Here is that call, run for real by the pyvar-mcp server on a fresh install with no key set, which is how it answers for a new user:</p>
+<p class="body-md" style="margin:16px 0">Claude calls <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">list_pyvar_functions</code> with:</p>
+<pre class="code-block" style="margin:20px 0">{"domain": "liquidity"}</pre>
+<p class="body-md" style="margin:16px 0">and reads back 40 entries, the first 3 of which are:</p>
+<pre class="code-block" style="margin:20px 0">{
+  "functions": [
+    {
+      "domain": "liquidity",
+      "function_name": "asset_encumbrance_ratio",
+      "summary": "Asset encumbrance ratio (EBA reporting).",
+      "required_params": ["encumbered_assets", "total_assets"],
+      "available_without_key": false
+    },
+    {
+      "domain": "liquidity",
+      "function_name": "available_stable_funding_asf_calc",
+      "summary": "Available Stable Funding for the NSFR numerator.",
+      "required_params": ["funding_amounts", "asf_factors"],
+      "available_without_key": false
+    },
+    {
+      "domain": "liquidity",
+      "function_name": "cash_flow_ladder_1_year",
+      "summary": "One-year bucketed contractual cash-flow ladder.",
+      "required_params": ["bucket_inflows", "bucket_outflows"],
+      "available_without_key": false
+    }
+  ]
+}</pre>
+<p class="body-md" style="margin:16px 0">followed by 37 more.</p>
+<p class="body-md" style="margin:16px 0">Each entry names the domain and the function, summarises it, lists the parameters it requires, and says whether it is <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">available_without_key</code>. The liquidity domain has 40 functions, and 3 of them are open to a keyless install: <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">liquidity_buffer_sizing</code>, <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">survival_horizon_calculator</code> and <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">wholesale_funding_concentration</code>. Across all 8 domains the count is 385 functions, 30 of them keyless. Ask Claude for another domain, or for a topic ("which functions deal with intraday liquidity?"), and it filters the same list.</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">3. Call one</h2>
+<p class="body-md" style="margin:16px 0">Pick a keyless function and ask for it:</p>
+<blockquote class="body-md" style="margin:16px 0;padding:12px 18px;border-left:3px solid var(--green);background:var(--bg2);color:var(--text2)">Use pyvar to run wholesale_funding_concentration for five counterparties funding us 400, 250, 150, 100 and 100 million. How concentrated are we?</blockquote>
+<figure style="margin:24px 0"><img src="tutorial-img/plugin-mcp-browse-and-call-2-answer.png" alt="Claude Code&#x27;s reply to the wholesale funding concentration request: an HHI of 0.265, 3.8 effective counterparties and a largest counterparty at 40%." width="1560" height="954" loading="lazy" style="display:block;max-width:100%;height:auto;background:#fff;border:1px solid var(--border);border-radius:var(--radius)"/></figure>
+<p class="body-md" style="margin:16px 0">This is the first call that needs a ticket, so it is the one where the plugin first asks pyvar.com for an anonymous ticket (section 4); the call itself then runs on pyvar.com.</p>
+<p class="body-md" style="margin:16px 0">The detailed transcript (<code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">ctrl+o</code>) shows the call and its result:</p>
+<figure style="margin:24px 0"><img src="tutorial-img/plugin-mcp-browse-and-call-2-tools.png" alt="The detailed transcript showing the wholesale_funding_concentration call with its five amounts and its result." width="1560" height="1143" loading="lazy" style="display:block;max-width:100%;height:auto;background:#fff;border:1px solid var(--border);border-radius:var(--radius)"/></figure>
+<p class="body-md" style="margin:16px 0">Claude sends these arguments to pyvar, here to the generic <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">call_pyvar_function</code> tool (the function's own tool takes the <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">params</code> alone):</p>
+<pre class="code-block" style="margin:20px 0">{"domain": "liquidity", "function_name": "wholesale_funding_concentration", "params": {"counterparty_amounts": [400, 250, 150, 100, 100]}}</pre>
+<p class="body-md" style="margin:16px 0">and reads back:</p>
+<pre class="code-block" style="margin:20px 0">{
+  "hhi": 0.265,
+  "top1_share": 0.4,
+  "top5_share": 1.0,
+  "effective_counterparties": 3.7736
+}</pre>
+<p class="body-md" style="margin:16px 0">The largest counterparty provides 40% of the funding. The Herfindahl-Hirschman index, the sum of the squared shares, is 0.265, which means the funding behaves as if it came from 3.8 equal counterparties rather than five. The function's description is the reference: a higher index means more concentrated funding.</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">4. With no key, and with one</h2>
+<p class="body-md" style="margin:16px 0">With no key set, the first call that needs one makes the plugin ask pyvar.com for an anonymous installation ticket. The plugin's README sets out exactly what that sends and stores: a solved proof-of-work puzzle and nothing else, with the ticket kept in the plugin's own data directory. The ticket lasts 72 hours and allows 10 calls a day, 30 in all, on the 30 keyless functions. When the allowance is spent the answer says so and points to a free key. Nothing is requested when the server starts or when tools are listed, so the listing in step 2 costs nothing.</p>
+<p class="body-md" style="margin:16px 0">A free key lifts those limits and opens every function. Sign in at <a href="https://www.pyvar.com#get-api-key" target="_blank" rel="noopener" style="color:var(--green)">pyvar.com</a> with an emailed link or Google, create a key on the dashboard (it starts with <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">pyvar_</code>, is shown once, lasts a year and can be revoked there), and set it in the plugin's settings. Do not paste it into the chat. A key you set is always the one the plugin uses, and a free key allows 20 calls a day across all functions.</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">What to check before you rely on it</h2>
+<ul class="body-md" style="margin:16px 0 16px 22px;line-height:1.7"><li style="margin:6px 0"><strong>The inputs are yours.</strong> pyvar computes what the function computes from the figures you give it; the domain pages in this series show what each answer does and does not mean.</li><li style="margin:6px 0"><strong>Look for the tool call.</strong> If the transcript shows no call to a pyvar tool, the answer did not come from pyvar. Ask Claude to show you the arguments it sent, and name pyvar in your request.</li><li style="margin:6px 0"><strong>Everything else in the reply is Claude's.</strong> Commentary that the tool results do not contain comes from Claude's memory: check it before you act on it.</li><li style="margin:6px 0"><strong>Keyless calls are limited.</strong> 10 a day, 30 in all, on 30 functions. If Claude reports that the allowance is spent, that is the reason; a key removes it.</li></ul>
+<p class="body-md" style="margin:16px 0">The data in this tutorial is synthetic and the page is not investment or regulatory advice.</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">Where next</h2>
+<ul class="body-md" style="margin:16px 0 16px 22px;line-height:1.7"><li style="margin:6px 0"><a href="tutorial-plugin-market-risk-var-and-drivers.html" style="color:var(--green)">Ask Claude Code for a VaR and what drives it</a> adds the market-risk plugin on top of this one.</li><li style="margin:6px 0"><a href="guide-rest-api.html" style="color:var(--green)">The REST API guide</a> and <a href="guide-pyvar-client.html" style="color:var(--green)">the Python client guide</a> cover the other ways in.</li><li style="margin:6px 0">The <a href="guide-claude-plugins.html" style="color:var(--green)">plugins guide</a> explains how the 14 plugins fit together.</li></ul>
+    </div>
+  </div>
+</section>
+
+<section class="section-dark" style="padding:56px 0;text-align:center">
+  <div class="container">
+    <div class="label reveal" style="justify-content:center">Keep going</div>
+    <h2 class="h2 reveal" style="margin-bottom:28px">More <em>tutorials</em></h2>
+    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap" class="reveal">
+      <a href="tutorial-liquidity-lcr-nsfr-monitor.html" class="btn-ghost">Monitor LCR and NSFR →</a><a href="tutorial-liquidity-survival-horizon.html" class="btn-ghost">Survival horizon under stress →</a><a href="tutorial-plugin-liquidity-how-long-does-the-buffer-last.html" class="btn-ghost">Ask Claude how long the buffer lasts →</a>
+      <a href="tutorials.html" class="btn-ghost">All tutorials →</a>
+      <a href="guides.html" class="btn-ghost">Guides →</a>
+      <a href="https://github.com/fibtecltd/pyvar/blob/master/docs/tutorials/src/plugin-mcp-browse-and-call.md" target="_blank" rel="noopener" class="btn-green">Source on GitHub ↗</a>
+    </div>
+  </div>
+</section>
+
+</main>
+<!-- site-links:start (generated by scripts/sync_portal_seo.py; edit the script, not this block) -->
+<nav class="site-links" aria-label="All pages">
+  <div class="container">
+    <div class="site-links-col"><span class="site-links-title">Start</span><a href="/">Home</a><a href="plugins.html">Claude Code plugins</a><a href="local.html">pyvar Local (offline)</a><a href="guides.html">All guides</a></div>
+    <div class="site-links-col"><span class="site-links-title">Domains</span><a href="domain-market-risk.html">Market Risk</a><a href="domain-credit-risk.html">Credit Risk</a><a href="domain-liquidity-risk.html">Liquidity Risk</a><a href="domain-operational-risk.html">Operational Risk</a><a href="domain-portfolio-analytics.html">Portfolio Analytics</a><a href="domain-regulatory.html">Regulatory &amp; Compliance</a><a href="domain-derivatives.html">Derivatives &amp; Pricing</a><a href="domain-alm.html">ALM &amp; Balance Sheet</a></div>
+    <div class="site-links-col"><span class="site-links-title">Guides</span><a href="guide-rest-api.html">REST API</a><a href="guide-pyvar-client.html">Python SDK</a><a href="guide-pyvar-jupyter.html">Jupyter</a><a href="guide-claude-plugins.html">Claude plugins guide</a><a href="guide-technical-deepdive.html">Compute engine</a></div>
+    <div class="site-links-col"><span class="site-links-title">Tutorials</span><a href="tutorials.html">All tutorials</a><a href="tutorial-market-risk-daily-var-report.html">Your daily VaR report</a><a href="tutorial-market-risk-stress-testing.html">Stress testing a book</a><a href="tutorial-credit-risk-ifrs9-ecl.html">IFRS 9 expected credit loss</a><a href="tutorial-credit-risk-sa-vs-irb-capital.html">Standardised or IRB capital</a><a href="tutorial-liquidity-lcr-nsfr-monitor.html">Monitor LCR and NSFR</a><a href="tutorial-liquidity-survival-horizon.html">Survival horizon under stress</a><a href="tutorial-operational-kri-and-sma.html">KRIs and SMA capital</a><a href="tutorial-operational-loss-data-to-opvar.html">Loss data to operational VaR</a><a href="tutorial-portfolio-build-a-portfolio.html">Build a portfolio</a><a href="tutorial-portfolio-judge-the-result.html">Judge the result</a><a href="tutorial-regulatory-capital-ratios-and-buffers.html">Capital ratios and buffers</a><a href="tutorial-regulatory-icaap-capital-assessment.html">An ICAAP capital assessment</a><a href="tutorial-derivatives-curve-bond-and-swap.html">A curve, a bond and a swap</a><a href="tutorial-derivatives-option-pricing-and-greeks.html">Option prices and Greeks</a><a href="tutorial-alm-deposits-and-ftp.html">Deposits and transfer prices</a><a href="tutorial-alm-irrbb-six-shocks.html">IRRBB: the six shocks</a></div>
+    <div class="site-links-col"><span class="site-links-title">Claude Code tutorials</span><a href="tutorial-plugin-market-risk-var-and-drivers.html">Ask Claude for a VaR</a><a href="tutorial-plugin-credit-risk-borrower-and-provision.html">Ask Claude about a borrower</a><a href="tutorial-plugin-liquidity-how-long-does-the-buffer-last.html">Ask Claude how long the buffer lasts</a><a href="tutorial-plugin-mcp-browse-and-call.html">Browse the catalogue from Claude Code</a><a href="tutorial-plugin-operational-risk-sma-capital-and-a-kri.html">Ask Claude for SMA capital and a KRI status</a><a href="tutorial-plugin-portfolio-three-funds-and-their-weights.html">Ask Claude for portfolio weights</a><a href="tutorial-plugin-regulatory-where-does-the-bank-stand.html">Ask Claude where the bank stands</a><a href="tutorial-plugin-derivatives-price-a-call-and-read-its-greeks.html">Ask Claude to price an option</a><a href="tutorial-plugin-alm-duration-gap-and-the-six-shocks.html">Ask Claude about rate risk in the banking book</a></div>
+    <div class="site-links-col"><span class="site-links-title">Legal</span><a href="privacy.html">Privacy policy</a><a href="terms.html">Terms of service</a></div>
+  </div>
+</nav>
+<!-- site-links:end -->
+<script>document.write(buildFooter())</script>
+<script>
+initReveal(); initNav();
+</script>
+</body>
+</html>
