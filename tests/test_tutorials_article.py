@@ -114,16 +114,22 @@ def test_every_tutorial_link_names_an_existing_portal_page():
 
 
 def test_the_article_does_not_link_to_the_tutorials_on_github_any_more():
-    """Readers are sent to the rendered pages; GitHub is only for the sources and the scripts.
+    """Readers are sent to the rendered pages on pyvar.com (all twenty-five are there since 2026-12-17);
+    GitHub is only for the sources and the scripts."""
+    assert "github.com/fibtecltd/pyvar/blob/master/docs/tutorials/" not in _article()
 
-    The one exception is the plugin pages, which are not on the portal yet: the article may link
-    those on GitHub, and each link must name a page that exists.
-    """
-    for name in re.findall(
-        r"github\.com/fibtecltd/pyvar/blob/master/docs/tutorials/([A-Za-z0-9_.-]+)", _article()
+
+def test_the_article_links_the_plugin_pages_it_shows_and_the_index():
+    article = _article()
+    for name in (
+        "tutorials.html",
+        "tutorial-plugin-market-risk-var-and-drivers.html",
+        "tutorial-plugin-mcp-browse-and-call.html",
     ):
-        assert name.startswith("plugin-"), f"{name}: only plugin pages may be linked on GitHub"
-        assert name in PAGES, f"{name} is not a page in docs/tutorials"
+        assert f"https://www.pyvar.com/{name}" in article
+    assert (
+        "will join the sixteen on the site" not in article
+    ), "the plugin pages are on the site now"
 
 
 def test_the_python_version_in_the_article_is_what_the_packages_require():
