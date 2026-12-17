@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<link rel="icon" type="image/svg+xml" href="favicon.svg"/>
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"/>
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png"/>
+<link rel="apple-touch-icon" href="apple-touch-icon.png"/>
+<link rel="canonical" href="https://www.pyvar.com/tutorial-plugin-market-risk-var-and-drivers.html"/>
+<title>Ask Claude Code for a VaR and what drives it: the market-risk plugin — pyvar.com · Fibtec</title>
+<meta name="description" content="Install the market-risk plugin and pyvar-mcp, ask Claude Code for the VaR of a three-position book and what drives it, read the tool calls it makes, and check the answer."/>
+<meta property="og:type" content="article"/>
+<meta property="og:site_name" content="pyvar.com"/>
+<meta property="og:title" content="Ask Claude Code for a VaR and what drives it: the market-risk plugin — pyvar.com"/>
+<meta property="og:description" content="Install the market-risk plugin and pyvar-mcp, ask Claude Code for the VaR of a three-position book and what drives it, read the tool calls it makes, and check the answer."/>
+<meta property="og:url" content="https://www.pyvar.com/tutorial-plugin-market-risk-var-and-drivers.html"/>
+<meta property="og:image" content="https://www.pyvar.com/og-image.png"/>
+<meta property="og:image:type" content="image/png"/>
+<meta property="og:image:width" content="2400"/>
+<meta property="og:image:height" content="1260"/>
+<meta property="og:image:alt" content="pyvar.com: a dot-matrix VaR bell curve with the pyvar.com wordmark"/>
+<meta name="twitter:card" content="summary"/>
+<meta name="twitter:title" content="Ask Claude Code for a VaR and what drives it: the market-risk plugin — pyvar.com"/>
+<meta name="twitter:description" content="Install the market-risk plugin and pyvar-mcp, ask Claude Code for the VaR of a three-position book and what drives it, read the tool calls it makes, and check the answer."/>
+<meta name="twitter:image" content="https://www.pyvar.com/apple-touch-icon.png"/>
+<link rel="stylesheet" href="pyvar.css"/>
+</head>
+<body>
+<script src="pyvar.js"></script>
+<script>document.write(buildNav('guides'))</script>
+<main>
+
+<section class="page-hero">
+  <div class="hero-scanlines"></div>
+  <div class="hero-grid-lines"></div>
+  <div class="container" style="position:relative;z-index:1">
+    <div class="reveal" style="font-family:var(--mono);font-size:11px;color:var(--dim)"><a href="/" style="color:var(--dim);text-decoration:none">Fibtec</a> · <a href="/" style="color:var(--dim);text-decoration:none">pyvar.com</a> · <a href="guides.html" style="color:var(--dim);text-decoration:none">Guides</a> · <a href="tutorials.html" style="color:var(--dim);text-decoration:none">Tutorials</a></div>
+    <div style="margin-top:16px;max-width:820px">
+      <div style="font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--green);margin-bottom:16px"><a href="domain-market-risk.html" style="color:inherit;text-decoration:none">Market risk</a> · Claude Code tutorial</div>
+      <h1 class="h1 reveal d1" style="font-size:clamp(28px,4vw,44px)">Ask Claude Code for a VaR and what drives it: the market-risk plugin</h1>
+      <p class="body-lg reveal d2" style="margin:24px 0 0">Install the market-risk plugin and pyvar-mcp, ask Claude Code for the VaR of a three-position book and what drives it, read the tool calls it makes, and check the answer.</p>
+      <div class="reveal d2" style="margin-top:20px;font-family:var(--mono);font-size:11px;color:var(--dim)">Claude Code plugin: pyvar-market-risk · Level: beginner · 10 minutes · 5 calls, and it works with no API key</div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="reveal" style="max-width:760px;margin:0 auto">
+<p class="body-md" style="margin:16px 0">The quickest way to get a pyvar number is to ask for it. With two plugins installed, Claude Code can call pyvar for you: you describe the book in plain English, it picks the function, sends the numbers and reads the answer back. This tutorial does that for the question a risk team asks first, <em>how much could this book lose in a bad day, and which position is responsible?</em>, and shows how to tell that the answer came from pyvar and not from Claude's own arithmetic.</p>
+<p class="body-md" style="margin:16px 0"><strong>You will</strong> install two plugins, ask for a one-day VaR and its drivers, read the tool calls Claude makes, and follow up with a what-if.</p>
+<p class="body-md" style="margin:16px 0"><strong>You need</strong> <a href="https://code.claude.com/docs/en/overview" target="_blank" rel="noopener" style="color:var(--green)">Claude Code</a>, <a href="https://docs.astral.sh/uv/" target="_blank" rel="noopener" style="color:var(--green)">uv</a> on your PATH (the pyvar-mcp plugin starts its server with <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">uvx</code>), and, only for the small snippet in step 2 that prints the matrix, Python 3.11 or later with numpy. You do not need a pyvar API key for this page: the two functions it uses are among the 30 that work with no sign-up.</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">1. Install the two plugins</h2>
+<p class="body-md" style="margin:16px 0">Two plugins work together. <strong>pyvar-mcp</strong> gives Claude the tools: it starts a server that exposes every pyvar function, 385 of them, plus two generic tools, <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">list_pyvar_functions</code> and <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">call_pyvar_function</code>. <strong>pyvar-market-risk</strong> is a skill: it tells Claude which market-risk function fits a question, what to send and how to read the answer. In Claude Code:</p>
+<pre class="code-block" style="margin:20px 0">/plugin marketplace add fibtecltd/pyvar
+/plugin install pyvar-mcp@pyvar-marketplace
+/plugin install pyvar-market-risk@pyvar-marketplace</pre>
+<p class="body-md" style="margin:16px 0">Installing pyvar-mcp does not stop to ask for a pyvar API key in Claude Code 2.1.351 (other versions may ask): the key is an optional plugin setting. Leave it empty to use the 30 no-sign-up functions, a few calls a day; for every function and the higher limits, create a free key at <a href="https://www.pyvar.com#get-api-key" target="_blank" rel="noopener" style="color:var(--green)">pyvar.com</a> and set it in the plugin's settings. Do not paste a key into the chat.</p>
+<figure style="margin:24px 0"><img src="tutorial-img/plugin-market-risk-var-and-drivers-install-1-market-risk.png" alt="Claude Code after &#x27;/plugin install pyvar-market-risk@pyvar-marketplace&#x27;: &#x27;Installed pyvar-market-risk. Plugin is now active.&#x27;" width="1560" height="90" loading="lazy" style="display:block;max-width:100%;height:auto;background:#fff;border:1px solid var(--border);border-radius:var(--radius)"/></figure>
+<p class="body-md" style="margin:16px 0"> If the new tools do not show up, run <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">/reload-plugins</code>, and check that <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">/mcp</code> lists <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">pyvar</code> as connected.</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">2. The book</h2>
+<p class="body-md" style="margin:16px 0">The book is worth 10,000,000 and holds three positions. A risk system would give you the daily volatilities and correlations; the covariance matrix that pyvar's VaR functions take is built from them. This snippet builds it and prints the rows in the form you will paste into the request:</p>
+<pre class="code-block" style="margin:20px 0">import numpy as np
+
+names = ["equities", "bonds", "FX"]
+weights = np.array([0.50, 0.30, 0.20])
+daily_vol = np.array([0.012, 0.004, 0.006])
+corr = np.array([
+    [ 1.0, -0.3, 0.1],
+    [-0.3,  1.0, 0.0],
+    [ 0.1,  0.0, 1.0],
+])
+cov = np.outer(daily_vol, daily_vol) * corr
+book_value = 10_000_000
+
+for name, w, row in zip(names, weights, cov):
+    print(f"{name:9} weight {w:.0%}   covariance row: [" + ", ".join(f"{x:.7f}" for x in row) + "]")</pre>
+<pre class="code-block" style="margin:-8px 0 20px;border-left:3px solid var(--green)">equities  weight 50%   covariance row: [0.0001440, -0.0000144, 0.0000072]
+bonds     weight 30%   covariance row: [-0.0000144, 0.0000160, 0.0000000]
+FX        weight 20%   covariance row: [0.0000072, 0.0000000, 0.0000360]</pre>
+<p class="body-md" style="margin:16px 0">The covariance is per day. Equities are the volatile position and bonds are slightly negatively correlated with them, which matters for the answer.</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">3. Ask, and name pyvar</h2>
+<p class="body-md" style="margin:16px 0">Type this to Claude Code:</p>
+<blockquote class="body-md" style="margin:16px 0;padding:12px 18px;border-left:3px solid var(--green);background:var(--bg2);color:var(--text2)">My book is worth 10,000,000: 50% equities, 30% bonds and 20% FX. The daily covariance matrix of their returns is [[0.0001440, -0.0000144, 0.0000072], [-0.0000144, 0.0000160, 0.0000000], [0.0000072, 0.0000000, 0.0000360]]. Use pyvar to give me the 99% one-day parametric VaR and tell me which position contributes most to it.</blockquote>
+<p class="body-md" style="margin:16px 0">Say "use pyvar" or name the function. When we asked a question Claude could answer from the data in front of it, without those words, it did the arithmetic itself and never called pyvar, and its answer included a capital multiplier recalled from memory. That is a reasonable thing for a general assistant to do and the wrong thing for a number you may have to defend. After every request, look for the tool call in the transcript, as in the next step. An answer with no tool call is Claude's arithmetic, not pyvar's.</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">4. What Claude does</h2>
+<p class="body-md" style="margin:16px 0">Here is the reply in Claude Code:</p>
+<figure style="margin:24px 0"><img src="tutorial-img/plugin-market-risk-var-and-drivers-1-answer.png" alt="Claude Code in a terminal: the request about a 10,000,000 book of 50% equities, 30% bonds and 20% FX, the line &#x27;Called plugin:pyvar-mcp:pyvar 2 times&#x27;, and the reply: a 99% one-day VaR of about 139,581 with component VaR of 133,998 for equities, -2,792 for bonds and 8,375 for FX." width="1560" height="981" loading="lazy" style="display:block;max-width:100%;height:auto;background:#fff;border:1px solid var(--border);border-radius:var(--radius)"/></figure>
+<p class="body-md" style="margin:16px 0"><em>The install screenshot in section 1 and the two screenshots of this request are one real Claude Code session in a terminal (the terminal app, version 2.1.351), after a fresh install of both plugins from the marketplace with no key set; both calls were answered by pyvar.com. The screenshot of the follow-up in section 5 was taken earlier, with the plugins loaded from a local directory and a local copy of the pyvar API running the same code. Your reply will differ in wording, and the numbers should not.</em></p>
+<p class="body-md" style="margin:16px 0">Claude Code folds the tool calls into one line, "Called plugin:pyvar-mcp:pyvar". Press <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">ctrl+o</code> to open the detailed transcript, which shows each call with its arguments and result, and <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">ctrl+o</code> again to close it:</p>
+<figure style="margin:24px 0"><img src="tutorial-img/plugin-market-risk-var-and-drivers-1-tools.png" alt="The same session after pressing ctrl+o: the detailed transcript shows the parametric_delta_normal_var and component_var calls with their arguments, the JSON results and Claude&#x27;s reply." width="1560" height="1818" loading="lazy" style="display:block;max-width:100%;height:auto;background:#fff;border:1px solid var(--border);border-radius:var(--radius)"/></figure>
+<p class="body-md" style="margin:16px 0">With the plugins installed, Claude finds the right tool by itself: it may load the pyvar-market-risk skill first, and it calls either the generic <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">call_pyvar_function</code> tool or the function's own tool. Two functions answer the request, <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">parametric_delta_normal_var</code> for the total and <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">component_var</code> for the split by position. Here are the calls, made for this page's book by the real pyvar-mcp server, once through the generic tool and once through each function's own tool, and checked against the Python client. First the total:</p>
+<p class="body-md" style="margin:16px 0">Claude sends these arguments to pyvar, here to the generic <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">call_pyvar_function</code> tool (the function's own tool takes the <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">params</code> alone):</p>
+<pre class="code-block" style="margin:20px 0">{"domain": "market-risk", "function_name": "parametric_delta_normal_var", "params": {"weights": [0.5, 0.3, 0.2], "cov_matrix": [[0.000144, -1.44e-05, 7.2e-06], [-1.44e-05, 1.6e-05, 0.0], [7.2e-06, 0.0, 3.6e-05]], "portfolio_value": 10000000, "confidence_level": 0.99}}</pre>
+<p class="body-md" style="margin:16px 0">and reads back:</p>
+<pre class="code-block" style="margin:20px 0">{
+  "var_pct": 0.01395809,
+  "var_abs": 139580.87,
+  "sigma_p": 0.006,
+  "z_score": 2.326348,
+  "confidence_level": 0.99,
+  "horizon_days": 1
+}</pre>
+<p class="body-md" style="margin:16px 0">and the split by position:</p>
+<p class="body-md" style="margin:16px 0">Claude sends these arguments to pyvar, here to the generic <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">call_pyvar_function</code> tool (the function's own tool takes the <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">params</code> alone):</p>
+<pre class="code-block" style="margin:20px 0">{"domain": "market-risk", "function_name": "component_var", "params": {"weights": [0.5, 0.3, 0.2], "cov_matrix": [[0.000144, -1.44e-05, 7.2e-06], [-1.44e-05, 1.6e-05, 0.0], [7.2e-06, 0.0, 3.6e-05]], "portfolio_value": 10000000, "confidence_level": 0.99}}</pre>
+<p class="body-md" style="margin:16px 0">and reads back:</p>
+<pre class="code-block" style="margin:20px 0">{
+  "component_abs": [133997.64, -2791.62, 8374.85],
+  "var_abs": 139580.87
+}</pre>
+<p class="body-md" style="margin:16px 0">The one-day 99% VaR is <strong>139,581</strong>, which is 1.40% of the book. The split is in the order of the weights, equities, bonds and FX: equities contribute 133,998, or 96% of the total, FX contributes 8,375, and bonds contribute -2,792. A negative contribution means the position reduces the risk of the rest: the bonds are a hedge here, and the three numbers add up to the total.</p>
+<p class="body-md" style="margin:16px 0">Claude's reply around these results will vary from run to run. The numbers in it should be the ones above; if one is not, the tool call is where to look.</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">5. A what-if</h2>
+<p class="body-md" style="margin:16px 0">Ask a follow-up and Claude reuses the matrix:</p>
+<blockquote class="body-md" style="margin:16px 0;padding:12px 18px;border-left:3px solid var(--green);background:var(--bg2);color:var(--text2)">Move 10 points from equities into bonds and run it again.</blockquote>
+<figure style="margin:24px 0"><img src="tutorial-img/plugin-market-risk-var-and-drivers-2-answer.png" alt="Claude Code&#x27;s reply to &#x27;Move 10 points from equities into bonds and run it again&#x27;: the VaR falls to about 112,975 and the bonds&#x27; contribution turns positive, at 1,226." width="1560" height="765" loading="lazy" style="display:block;max-width:100%;height:auto;background:#fff;border:1px solid var(--border);border-radius:var(--radius)"/></figure>
+<p class="body-md" style="margin:16px 0">Claude sends these arguments to pyvar, here to the generic <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">call_pyvar_function</code> tool (the function's own tool takes the <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">params</code> alone):</p>
+<pre class="code-block" style="margin:20px 0">{"domain": "market-risk", "function_name": "parametric_delta_normal_var", "params": {"weights": [0.4, 0.4, 0.2], "cov_matrix": [[0.000144, -1.44e-05, 7.2e-06], [-1.44e-05, 1.6e-05, 0.0], [7.2e-06, 0.0, 3.6e-05]], "portfolio_value": 10000000, "confidence_level": 0.99}}</pre>
+<p class="body-md" style="margin:16px 0">and reads back:</p>
+<pre class="code-block" style="margin:20px 0">{
+  "var_pct": 0.01129753,
+  "var_abs": 112975.27,
+  "sigma_p": 0.00485634,
+  "z_score": 2.326348,
+  "confidence_level": 0.99,
+  "horizon_days": 1
+}</pre>
+<p class="body-md" style="margin:16px 0">With 40% in equities and 40% in bonds the VaR is 112,975, 19% lower. Moving a fifth of the equity position buys that much, because equities are most of the risk and the bonds partly offset them.</p>
+<p class="body-md" style="margin:16px 0">Claude will usually re-run the split as well, so that it can say what changed, and in the run we recorded it did:</p>
+<p class="body-md" style="margin:16px 0">Claude sends these arguments to pyvar, here to the generic <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">call_pyvar_function</code> tool (the function's own tool takes the <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">params</code> alone):</p>
+<pre class="code-block" style="margin:20px 0">{"domain": "market-risk", "function_name": "component_var", "params": {"weights": [0.4, 0.4, 0.2], "cov_matrix": [[0.000144, -1.44e-05, 7.2e-06], [-1.44e-05, 1.6e-05, 0.0], [7.2e-06, 0.0, 3.6e-05]], "portfolio_value": 10000000, "confidence_level": 0.99}}</pre>
+<p class="body-md" style="margin:16px 0">and reads back:</p>
+<pre class="code-block" style="margin:20px 0">{
+  "component_abs": [102091.63, 1226.33, 9657.32],
+  "var_abs": 112975.27
+}</pre>
+<p class="body-md" style="margin:16px 0">The bonds' contribution has changed sign, from -2,792 to 1,226: with 30% in bonds they offset some of the equity risk, and with 40% their own risk outweighs the offset. A what-if answers more than the one number you asked for.</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">6. When a call fails</h2>
+<p class="body-md" style="margin:16px 0">Claude has to type every number it sends, in the shape the tool asks for. If something does not fit, pyvar refuses the call and says why, and Claude can read the message and correct itself. Here is what pyvar says if the weights arrive as a labelled dictionary instead of a list:</p>
+<p class="body-md" style="margin:16px 0">The API answers with status 422 and, for <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">weights</code>, "Input should be a valid list". pyvar-mcp 0.3.1 describes <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">weights</code> and the other list parameters to Claude as lists, so it sends lists. Version 0.3.0 described them as <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">object</code>: in the session we recorded with it, the first two calls for the request above carried dictionaries, were refused with this message, and the next two, with lists, worked. If you see it, check that the plugin is on 0.3.1 or later.</p>
+<p class="body-md" style="margin:16px 0">Long series are the practical limit of this way in. We asked Claude for a Basel backtest on a file of 250 days of returns and VaR, three times. Once it did the counting itself without calling pyvar. In the other two its first call to pyvar carried lists of different lengths, because it had retyped the series and dropped a few values, and the API refused it with a 422; one run recovered on the second attempt and in the other neither of two attempts succeeded. Keep what you ask Claude to send to a few dozen values. For a series like that, use the Python client or a notebook, as in <a href="tutorial-market-risk-daily-var-report.html" style="color:var(--green)">your daily VaR report</a>.</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">What to check before you rely on it</h2>
+<ul class="body-md" style="margin:16px 0 16px 22px;line-height:1.7"><li style="margin:6px 0"><strong>The inputs are yours.</strong> pyvar computes the VaR of the weights and covariance you give it. A parametric VaR assumes normal returns; the <a href="tutorial-market-risk-daily-var-report.html" style="color:var(--green)">daily VaR report</a> shows how far other methods can differ for a fat-tailed book.</li><li style="margin:6px 0"><strong>Look for the tool call.</strong> If the transcript shows no call to a pyvar tool, the answer did not come from pyvar. Ask Claude to show you the arguments it sent.</li><li style="margin:6px 0"><strong>Everything else in the reply is Claude's.</strong> Commentary, thresholds and capital figures that the tool results do not contain come from Claude's memory: check them against your rulebook.</li><li style="margin:6px 0"><strong>Free allowance.</strong> With no key, the plugin works through an anonymous ticket (10 calls a day, 30 in all). This page needs four calls, and more if Claude has to retry.</li></ul>
+<p class="body-md" style="margin:16px 0">The data in this tutorial is synthetic and the page is not investment or regulatory advice.</p>
+<h2 class="h2" style="margin:48px 0 18px;font-size:clamp(22px,2.4vw,30px)">Where next</h2>
+<ul class="body-md" style="margin:16px 0 16px 22px;line-height:1.7"><li style="margin:6px 0"><a href="tutorial-market-risk-daily-var-report.html" style="color:var(--green)">Your daily VaR report</a> builds four VaRs for a book from its return history.</li><li style="margin:6px 0"><a href="tutorial-market-risk-stress-testing.html" style="color:var(--green)">Stress testing a book</a> asks what a scenario would do to the same kind of book.</li><li style="margin:6px 0">The <a href="guide-claude-plugins.html" style="color:var(--green)">plugins guide</a> explains how the 14 plugins fit together.</li></ul>
+    </div>
+  </div>
+</section>
+
+<section class="section-dark" style="padding:56px 0;text-align:center">
+  <div class="container">
+    <div class="label reveal" style="justify-content:center">Keep going</div>
+    <h2 class="h2 reveal" style="margin-bottom:28px">More <em>tutorials</em></h2>
+    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap" class="reveal">
+      <a href="tutorial-market-risk-daily-var-report.html" class="btn-ghost">Your daily VaR report →</a><a href="tutorial-market-risk-stress-testing.html" class="btn-ghost">Stress testing a book →</a>
+      <a href="tutorials.html" class="btn-ghost">All tutorials →</a>
+      <a href="guides.html" class="btn-ghost">Guides →</a>
+      <a href="https://github.com/fibtecltd/pyvar/blob/master/docs/tutorials/src/plugin-market-risk-var-and-drivers.md" target="_blank" rel="noopener" class="btn-green">Source on GitHub ↗</a>
+    </div>
+  </div>
+</section>
+
+</main>
+<!-- site-links:start (generated by scripts/sync_portal_seo.py; edit the script, not this block) -->
+<nav class="site-links" aria-label="All pages">
+  <div class="container">
+    <div class="site-links-col"><span class="site-links-title">Start</span><a href="/">Home</a><a href="plugins.html">Claude Code plugins</a><a href="local.html">pyvar Local (offline)</a><a href="guides.html">All guides</a></div>
+    <div class="site-links-col"><span class="site-links-title">Domains</span><a href="domain-market-risk.html">Market Risk</a><a href="domain-credit-risk.html">Credit Risk</a><a href="domain-liquidity-risk.html">Liquidity Risk</a><a href="domain-operational-risk.html">Operational Risk</a><a href="domain-portfolio-analytics.html">Portfolio Analytics</a><a href="domain-regulatory.html">Regulatory &amp; Compliance</a><a href="domain-derivatives.html">Derivatives &amp; Pricing</a><a href="domain-alm.html">ALM &amp; Balance Sheet</a></div>
+    <div class="site-links-col"><span class="site-links-title">Guides</span><a href="guide-rest-api.html">REST API</a><a href="guide-pyvar-client.html">Python SDK</a><a href="guide-pyvar-jupyter.html">Jupyter</a><a href="guide-claude-plugins.html">Claude plugins guide</a><a href="guide-technical-deepdive.html">Compute engine</a></div>
+    <div class="site-links-col"><span class="site-links-title">Tutorials</span><a href="tutorials.html">All tutorials</a><a href="tutorial-market-risk-daily-var-report.html">Your daily VaR report</a><a href="tutorial-market-risk-stress-testing.html">Stress testing a book</a><a href="tutorial-credit-risk-ifrs9-ecl.html">IFRS 9 expected credit loss</a><a href="tutorial-credit-risk-sa-vs-irb-capital.html">Standardised or IRB capital</a><a href="tutorial-liquidity-lcr-nsfr-monitor.html">Monitor LCR and NSFR</a><a href="tutorial-liquidity-survival-horizon.html">Survival horizon under stress</a><a href="tutorial-operational-kri-and-sma.html">KRIs and SMA capital</a><a href="tutorial-operational-loss-data-to-opvar.html">Loss data to operational VaR</a><a href="tutorial-portfolio-build-a-portfolio.html">Build a portfolio</a><a href="tutorial-portfolio-judge-the-result.html">Judge the result</a><a href="tutorial-regulatory-capital-ratios-and-buffers.html">Capital ratios and buffers</a><a href="tutorial-regulatory-icaap-capital-assessment.html">An ICAAP capital assessment</a><a href="tutorial-derivatives-curve-bond-and-swap.html">A curve, a bond and a swap</a><a href="tutorial-derivatives-option-pricing-and-greeks.html">Option prices and Greeks</a><a href="tutorial-alm-deposits-and-ftp.html">Deposits and transfer prices</a><a href="tutorial-alm-irrbb-six-shocks.html">IRRBB: the six shocks</a></div>
+    <div class="site-links-col"><span class="site-links-title">Claude Code tutorials</span><a href="tutorial-plugin-market-risk-var-and-drivers.html">Ask Claude for a VaR</a><a href="tutorial-plugin-credit-risk-borrower-and-provision.html">Ask Claude about a borrower</a><a href="tutorial-plugin-liquidity-how-long-does-the-buffer-last.html">Ask Claude how long the buffer lasts</a><a href="tutorial-plugin-mcp-browse-and-call.html">Browse the catalogue from Claude Code</a><a href="tutorial-plugin-operational-risk-sma-capital-and-a-kri.html">Ask Claude for SMA capital and a KRI status</a><a href="tutorial-plugin-portfolio-three-funds-and-their-weights.html">Ask Claude for portfolio weights</a><a href="tutorial-plugin-regulatory-where-does-the-bank-stand.html">Ask Claude where the bank stands</a><a href="tutorial-plugin-derivatives-price-a-call-and-read-its-greeks.html">Ask Claude to price an option</a><a href="tutorial-plugin-alm-duration-gap-and-the-six-shocks.html">Ask Claude about rate risk in the banking book</a></div>
+    <div class="site-links-col"><span class="site-links-title">Legal</span><a href="privacy.html">Privacy policy</a><a href="terms.html">Terms of service</a></div>
+  </div>
+</nav>
+<!-- site-links:end -->
+<script>document.write(buildFooter())</script>
+<script>
+initReveal(); initNav();
+</script>
+</body>
+</html>

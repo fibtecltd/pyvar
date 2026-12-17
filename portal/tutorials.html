@@ -8,11 +8,11 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png"/>
 <link rel="canonical" href="https://www.pyvar.com/tutorials.html"/>
 <title>Tutorials — pyvar.com · Fibtec</title>
-<meta name="description" content="16 task-based pyvar tutorials across eight risk domains, each run for real: the same call over REST, the Python client, a notebook and Claude Code."/>
+<meta name="description" content="16 task-based pyvar tutorials across eight risk domains, each run for real: the same call over REST, the Python client, a notebook and Claude Code. Plus 9 Claude Code walk-throughs with screenshots of a real install."/>
 <meta property="og:type" content="article"/>
 <meta property="og:site_name" content="pyvar.com"/>
 <meta property="og:title" content="Tutorials — pyvar.com"/>
-<meta property="og:description" content="16 task-based pyvar tutorials across eight risk domains, each run for real: the same call over REST, the Python client, a notebook and Claude Code."/>
+<meta property="og:description" content="16 task-based pyvar tutorials across eight risk domains, each run for real: the same call over REST, the Python client, a notebook and Claude Code. Plus 9 Claude Code walk-throughs with screenshots of a real install."/>
 <meta property="og:url" content="https://www.pyvar.com/tutorials.html"/>
 <meta property="og:image" content="https://www.pyvar.com/og-image.png"/>
 <meta property="og:image:type" content="image/png"/>
@@ -21,7 +21,7 @@
 <meta property="og:image:alt" content="pyvar.com: a dot-matrix VaR bell curve with the pyvar.com wordmark"/>
 <meta name="twitter:card" content="summary"/>
 <meta name="twitter:title" content="Tutorials — pyvar.com"/>
-<meta name="twitter:description" content="16 task-based pyvar tutorials across eight risk domains, each run for real: the same call over REST, the Python client, a notebook and Claude Code."/>
+<meta name="twitter:description" content="16 task-based pyvar tutorials across eight risk domains, each run for real: the same call over REST, the Python client, a notebook and Claude Code. Plus 9 Claude Code walk-throughs with screenshots of a real install."/>
 <meta name="twitter:image" content="https://www.pyvar.com/apple-touch-icon.png"/>
 <link rel="stylesheet" href="pyvar.css"/>
 <style>
@@ -157,6 +157,71 @@
   </div>
 </section>
 
+<section class="section" style="padding-top:0">
+  <div class="container">
+    <div class="label reveal">From Claude Code</div>
+    <h2 class="h2 reveal">Nine more, <em>for Claude Code.</em></h2>
+    <p class="body-md reveal" style="margin:16px 0 28px;max-width:760px">The same kind of job, asked in plain English. Each page shows the request to type, the tool call Claude makes and the result it reads back, with screenshots of a real install, and each is checked the same way: the build sends the page's arguments to the real pyvar-mcp server and fails unless the answer equals the Python client's. They need no API key: the plugin runs 30 of the functions with none, a few calls a day.</p>
+    <div class="guide-grid reveal">
+      <a href="tutorial-plugin-market-risk-var-and-drivers.html" class="guide-card">
+        <div class="guide-eyebrow">Market risk · beginner · 10 min</div>
+        <div class="guide-title">Ask Claude Code for a VaR and what drives it: the market-risk plugin</div>
+        <div class="guide-desc">Install the market-risk plugin and pyvar-mcp, ask Claude Code for the VaR of a three-position book and what drives it, read the tool calls it makes, and check the answer.</div>
+        <div class="guide-cta">5 calls · no key needed →</div>
+      </a>
+      <a href="tutorial-plugin-credit-risk-borrower-and-provision.html" class="guide-card">
+        <div class="guide-eyebrow">Credit risk · beginner · 10 min</div>
+        <div class="guide-title">Ask Claude Code about a borrower: an Altman Z-score and an IFRS 9 provision with the credit-risk plugin</div>
+        <div class="guide-desc">Install the credit-risk plugin, ask Claude Code how safe a borrower looks and what provision a loan to it would carry, read the tool calls, and check the answers.</div>
+        <div class="guide-cta">3 calls · no key needed →</div>
+      </a>
+      <a href="tutorial-plugin-liquidity-how-long-does-the-buffer-last.html" class="guide-card">
+        <div class="guide-eyebrow">Liquidity risk · beginner · 10 min</div>
+        <div class="guide-title">Ask Claude Code how long the liquidity buffer lasts: survival horizon and buffer size with the liquidity-risk plugin</div>
+        <div class="guide-desc">Install the liquidity-risk plugin, ask Claude Code how many days a bank&#x27;s buffer survives a run and how big it would need to be, read the tool calls, and check the answers.</div>
+        <div class="guide-cta">4 calls · no key needed →</div>
+      </a>
+      <a href="tutorial-plugin-mcp-browse-and-call.html" class="guide-card">
+        <div class="guide-eyebrow">Liquidity risk · beginner · 10 min</div>
+        <div class="guide-title">Browse the pyvar catalogue from Claude Code: the pyvar-mcp plugin, with and without a key</div>
+        <div class="guide-desc">Install pyvar-mcp on its own, ask Claude Code which pyvar functions cover a topic and which work with no key, call one, and learn what a key adds.</div>
+        <div class="guide-cta">1 calls · no key needed →</div>
+      </a>
+      <a href="tutorial-plugin-operational-risk-sma-capital-and-a-kri.html" class="guide-card">
+        <div class="guide-eyebrow">Operational risk · beginner · 10 min</div>
+        <div class="guide-title">Ask Claude Code for operational risk capital and a KRI status with the operational-risk plugin</div>
+        <div class="guide-desc">Install the operational-risk plugin, ask Claude Code for a bank&#x27;s standardised measurement approach capital and for the status of a key risk indicator, read the tool calls, and check the answers.</div>
+        <div class="guide-cta">3 calls · no key needed →</div>
+      </a>
+      <a href="tutorial-plugin-portfolio-three-funds-and-their-weights.html" class="guide-card">
+        <div class="guide-eyebrow">Portfolio analytics · beginner · 10 min</div>
+        <div class="guide-title">Ask Claude Code for portfolio weights: a mean-variance optimisation with the portfolio-analytics plugin</div>
+        <div class="guide-desc">Install the portfolio-analytics plugin, ask Claude Code for the mean-variance weights of three funds, see how a more cautious investor&#x27;s weights differ, and check the tool calls.</div>
+        <div class="guide-cta">3 calls · no key needed →</div>
+      </a>
+      <a href="tutorial-plugin-regulatory-where-does-the-bank-stand.html" class="guide-card">
+        <div class="guide-eyebrow">Regulatory · beginner · 10 min</div>
+        <div class="guide-title">Ask Claude Code where a bank stands: capital ratios and the output floor with the regulatory plugin</div>
+        <div class="guide-desc">Install the regulatory plugin, ask Claude Code for a bank&#x27;s CET1 and leverage ratios and what the Basel output floor does to them, read the tool calls, and check the answers.</div>
+        <div class="guide-cta">4 calls · no key needed →</div>
+      </a>
+      <a href="tutorial-plugin-derivatives-price-a-call-and-read-its-greeks.html" class="guide-card">
+        <div class="guide-eyebrow">Derivatives · beginner · 10 min</div>
+        <div class="guide-title">Ask Claude Code to price an option and read its Greeks with the derivatives plugin</div>
+        <div class="guide-desc">Install the derivatives plugin, ask Claude Code for the price of a European call and put and the call&#x27;s Greeks, read the tool calls, and check that the answers hang together.</div>
+        <div class="guide-cta">5 calls · no key needed →</div>
+      </a>
+      <a href="tutorial-plugin-alm-duration-gap-and-the-six-shocks.html" class="guide-card">
+        <div class="guide-eyebrow">ALM · beginner · 10 min</div>
+        <div class="guide-title">Ask Claude Code about interest rate risk in the banking book: duration gap and the six shocks with the ALM plugin</div>
+        <div class="guide-desc">Install the ALM plugin, ask Claude Code what a rate rise does to a bank&#x27;s economic value through its duration gap, and for the six standard IRRBB shocks, then read the tool calls and check the answers.</div>
+        <div class="guide-cta">2 calls · no key needed →</div>
+      </a>
+    </div>
+    <p class="body-md reveal" style="margin:32px 0 0;max-width:760px">To try one, type <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">/plugin marketplace add fibtecltd/pyvar</code> and <code style="font-family:var(--mono);color:var(--amber);background:var(--bg3);padding:2px 6px;border-radius:3px;font-size:0.9em">/plugin install pyvar-mcp@pyvar-marketplace</code> into Claude Code. The <a href="guide-claude-plugins.html" style="color:var(--green)">Claude Code plugins guide</a> covers the rest.</p>
+  </div>
+</section>
+
 <section class="section-dark" style="padding:56px 0;text-align:center">
   <div class="container">
     <div class="label reveal" style="justify-content:center">Keep going</div>
@@ -179,6 +244,7 @@
     <div class="site-links-col"><span class="site-links-title">Domains</span><a href="domain-market-risk.html">Market Risk</a><a href="domain-credit-risk.html">Credit Risk</a><a href="domain-liquidity-risk.html">Liquidity Risk</a><a href="domain-operational-risk.html">Operational Risk</a><a href="domain-portfolio-analytics.html">Portfolio Analytics</a><a href="domain-regulatory.html">Regulatory &amp; Compliance</a><a href="domain-derivatives.html">Derivatives &amp; Pricing</a><a href="domain-alm.html">ALM &amp; Balance Sheet</a></div>
     <div class="site-links-col"><span class="site-links-title">Guides</span><a href="guide-rest-api.html">REST API</a><a href="guide-pyvar-client.html">Python SDK</a><a href="guide-pyvar-jupyter.html">Jupyter</a><a href="guide-claude-plugins.html">Claude plugins guide</a><a href="guide-technical-deepdive.html">Compute engine</a></div>
     <div class="site-links-col"><span class="site-links-title">Tutorials</span><a href="tutorials.html">All tutorials</a><a href="tutorial-market-risk-daily-var-report.html">Your daily VaR report</a><a href="tutorial-market-risk-stress-testing.html">Stress testing a book</a><a href="tutorial-credit-risk-ifrs9-ecl.html">IFRS 9 expected credit loss</a><a href="tutorial-credit-risk-sa-vs-irb-capital.html">Standardised or IRB capital</a><a href="tutorial-liquidity-lcr-nsfr-monitor.html">Monitor LCR and NSFR</a><a href="tutorial-liquidity-survival-horizon.html">Survival horizon under stress</a><a href="tutorial-operational-kri-and-sma.html">KRIs and SMA capital</a><a href="tutorial-operational-loss-data-to-opvar.html">Loss data to operational VaR</a><a href="tutorial-portfolio-build-a-portfolio.html">Build a portfolio</a><a href="tutorial-portfolio-judge-the-result.html">Judge the result</a><a href="tutorial-regulatory-capital-ratios-and-buffers.html">Capital ratios and buffers</a><a href="tutorial-regulatory-icaap-capital-assessment.html">An ICAAP capital assessment</a><a href="tutorial-derivatives-curve-bond-and-swap.html">A curve, a bond and a swap</a><a href="tutorial-derivatives-option-pricing-and-greeks.html">Option prices and Greeks</a><a href="tutorial-alm-deposits-and-ftp.html">Deposits and transfer prices</a><a href="tutorial-alm-irrbb-six-shocks.html">IRRBB: the six shocks</a></div>
+    <div class="site-links-col"><span class="site-links-title">Claude Code tutorials</span><a href="tutorial-plugin-market-risk-var-and-drivers.html">Ask Claude for a VaR</a><a href="tutorial-plugin-credit-risk-borrower-and-provision.html">Ask Claude about a borrower</a><a href="tutorial-plugin-liquidity-how-long-does-the-buffer-last.html">Ask Claude how long the buffer lasts</a><a href="tutorial-plugin-mcp-browse-and-call.html">Browse the catalogue from Claude Code</a><a href="tutorial-plugin-operational-risk-sma-capital-and-a-kri.html">Ask Claude for SMA capital and a KRI status</a><a href="tutorial-plugin-portfolio-three-funds-and-their-weights.html">Ask Claude for portfolio weights</a><a href="tutorial-plugin-regulatory-where-does-the-bank-stand.html">Ask Claude where the bank stands</a><a href="tutorial-plugin-derivatives-price-a-call-and-read-its-greeks.html">Ask Claude to price an option</a><a href="tutorial-plugin-alm-duration-gap-and-the-six-shocks.html">Ask Claude about rate risk in the banking book</a></div>
     <div class="site-links-col"><span class="site-links-title">Legal</span><a href="privacy.html">Privacy policy</a><a href="terms.html">Terms of service</a></div>
   </div>
 </nav>
