@@ -58,7 +58,7 @@ Two more are worth the click. In [Build a portfolio](https://www.pyvar.com/tutor
 
 ## Nine more, for Claude Code
 
-The sixteen tutorials show the Claude Code request as one of four ways to make a call. The plugins deserve pages of their own, because what Claude does with a request is the part nobody controls, so we ran it. There are nine, one for each plugin you can install: market risk, credit risk, liquidity, operational risk, portfolio analytics, regulatory capital, derivatives, ALM and pyvar-mcp itself. Each shows the request to type, the tool call Claude makes and the result it reads back. They are checked like the rest: the build sends each page's arguments to the real pyvar-mcp server, once through the generic tool and once through the function's own tool, and fails unless both return what the Python client returns.
+The sixteen tutorials show the Claude Code request as one of four ways to make a call. The plugins deserve pages of their own, because what Claude does with a request is the part nobody controls, so we ran it. There are nine, one for each plugin you can install: market risk, credit risk, liquidity, operational risk, portfolio analytics, regulatory capital, derivatives, ALM and pyvar-mcp itself. Each shows the request to type, the tool call Claude makes and the result it reads back. They are checked like the rest: the build sends each page's arguments to the real pyvar-mcp server, once through the generic tool and once through the function's own tool, and fails unless both return what the Python client returns. All nine are on the [tutorials page](https://www.pyvar.com/tutorials.html), below the sixteen.
 
 They need no key. With none set, pyvar-mcp asks pyvar.com for an anonymous ticket at the first call that needs one, and the ticket runs 30 of the functions: 10 calls a day, 30 in all. The screenshots below are one real session, on a fresh install from the marketplace, with no key, in Claude Code's terminal app. Every call was answered by pyvar.com.
 
@@ -66,13 +66,13 @@ They need no key. With none set, pyvar-mcp asks pyvar.com for an anonymous ticke
 
 *After `/plugin marketplace add fibtecltd/pyvar` and `/plugin install pyvar-mcp@pyvar-marketplace`, `/mcp` shows the server connected. No key was entered.*
 
-Asking is plain English. The detailed transcript (`ctrl+o`) shows what Claude sent and what came back, here for a request to run `wholesale_funding_concentration` for five counterparties funding the bank 400, 250, 150, 100 and 100 million:
+Asking is plain English. The detailed transcript (`ctrl+o`) shows what Claude sent and what came back, here, from [the pyvar-mcp page](https://www.pyvar.com/tutorial-plugin-mcp-browse-and-call.html), for a request to run `wholesale_funding_concentration` for five counterparties funding the bank 400, 250, 150, 100 and 100 million:
 
 ![The detailed transcript in Claude Code: the wholesale_funding_concentration call with the five amounts, its JSON result with an HHI of 0.265, and Claude's reply with a table and notes.](./assets/tutorials/plugin-2-keyless-call.png)
 
 *The funding is concentrated: an HHI of 0.265, 40% with the largest counterparty, 3.8 effective counterparties. The call is the function's own tool, with the amounts as a list.*
 
-The market-risk page asks for a 99% one-day parametric VaR on a 10,000,000 book of 50% equities, 30% bonds and 20% FX, and which position contributes most. Claude made two calls:
+[The market-risk page](https://www.pyvar.com/tutorial-plugin-market-risk-var-and-drivers.html) asks for a 99% one-day parametric VaR on a 10,000,000 book of 50% equities, 30% bonds and 20% FX, and which position contributes most. Claude made two calls:
 
 ![The detailed transcript in Claude Code: parametric_delta_normal_var and component_var, each with the weights and the covariance matrix as lists, their JSON results, and Claude's reply: a VaR of 139,581, of which equities contribute 133,998.](./assets/tutorials/plugin-3-var-transcript.png)
 
@@ -103,7 +103,6 @@ A new user should be able to run a page from top to bottom. Free keys are limite
 
 ## What is not here yet
 
-- **The plugin pages on pyvar.com.** The nine are in the repository, with their screenshots, and will join the sixteen on the site in a later release. Until then they are linked from the sources below.
 - **Real market data.** Every input is synthetic, generated in the page from a fixed seed. The exact digits depend on the numpy version, and each page says which one it was built with.
 - **Advice.** The functions compute figures. The loss thresholds, risk weights, run-off rates and scenarios in a real report are your institution's decisions, and each page lists the ones to take from your own rulebook.
 
@@ -129,7 +128,7 @@ You can get a free key by signing in at [pyvar.com](https://www.pyvar.com). Star
 
 - [`docs/tutorials/`](https://github.com/fibtecltd/pyvar/tree/master/docs/tutorials): the sixteen tutorials and their index.
 - [`docs/tutorials/src/`](https://github.com/fibtecltd/pyvar/tree/master/docs/tutorials/src): the sources the pages are built from.
-- [The market-risk plugin page](https://github.com/fibtecltd/pyvar/blob/master/docs/tutorials/plugin-market-risk-var-and-drivers.md) and [the pyvar-mcp page](https://github.com/fibtecltd/pyvar/blob/master/docs/tutorials/plugin-mcp-browse-and-call.md): the two behind the screenshots. The other seven plugin pages sit beside them in `docs/tutorials/`.
+- [The Claude Code tutorials](https://www.pyvar.com/tutorials.html), below the sixteen: the nine plugin pages, with the market-risk and pyvar-mcp pages behind the screenshots above.
 - [`scripts/generate_tutorials.py`](https://github.com/fibtecltd/pyvar/blob/master/scripts/generate_tutorials.py): the build that runs the code and checks the four surfaces.
 - [`docs/plan-tutorials.md`](https://github.com/fibtecltd/pyvar/blob/master/docs/plan-tutorials.md): the plan, the conventions and the list of what remains.
 - [`tests/test_tutorials_sources.py`](https://github.com/fibtecltd/pyvar/blob/master/tests/test_tutorials_sources.py): the checks that run on every pull request.
