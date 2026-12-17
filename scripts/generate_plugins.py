@@ -184,10 +184,12 @@ ARCH_WHAT = (
 KEY_SECTION = """
 ## The API key
 
-The skill needs your own pyvar API key to call the API, and never reads one from your
-machine. Get a free key at https://www.pyvar.com#get-api-key (sign in with Google or an emailed
-link; no password, no card). The dashboard shows the key once; it lasts a year and can be revoked
-or replaced there at any time. Keep it to yourself: do not paste it into a chat.
+A free pyvar API key opens every function, and the skill never reads one from your machine. If
+your session already has the pyvar tools, a few functions also run with no key (a few calls a day;
+the skill lists which). For the rest, or once that is spent, get a free key at
+https://www.pyvar.com#get-api-key (sign in with Google or an emailed link; no password, no card).
+The dashboard shows the key once; it lasts a year and can be revoked or replaced there at any time.
+Keep it to yourself: do not paste it into a chat.
 
 Use it with the Python client:
 

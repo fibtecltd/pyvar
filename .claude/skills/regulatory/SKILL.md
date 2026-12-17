@@ -4,9 +4,9 @@ description: >
   Run pyvar's 30 regulatory-capital functions on the live pyvar.com API: Basel III/IV ratios
   and output floor, ICAAP/SREP Pillar 2, FRTB, MiFID II, EMIR/SFTR, AIFMD/UCITS/Solvency II
   and CRR2 buffers. Use when the user wants a capital ratio, buffer or regulatory test
-  computed rather than only explained. Needs a free pyvar API key; the skill explains how to
-  get one.
-version: "1.3.2"
+  computed rather than only explained. Needs a free pyvar API key (the skill explains how to
+  get one); a few functions also run with no key when the pyvar tools are available.
+version: "1.3.3"
 author: "Fibtec Limited — pyvar.com"
 tags: [regulatory, Basel-III, Basel-IV, FRTB, MiFID-II, EMIR, SFTR, ICAAP, SREP, CET1, Solvency-II, CRR2]
 ---
@@ -17,10 +17,10 @@ Regulatory calculations: capital ratios and buffers, Pillar 2, FRTB, MiFID II, E
 
 ## Before you call anything
 
-This skill is a guide to the **live pyvar.com API**. It computes nothing by itself, and every
-function needs the user's pyvar API key. Don't substitute your own numpy/scipy code and present
-the result as pyvar output: these are regulatory-grade functions and the user wants pyvar's own
-numbers.
+This skill is a guide to the **live pyvar.com API**. It computes nothing by itself. A free pyvar
+API key opens every function, and a few functions also run with no key when the pyvar tools are
+available (step 1). Don't substitute your own numpy/scipy code and present the result as pyvar
+output: these are regulatory-grade functions and the user wants pyvar's own numbers.
 
 The key is the user's to hold. Never look for it on their machine (environment variables, files,
 shell history, other tools' settings), and don't ask them to paste it into the chat.
@@ -30,7 +30,12 @@ shell history, other tools' settings), and don't ask them to paste it into the c
    `call_pyvar_function(domain="regulatory", function_name="<function>", params=body)` with the
    request body below (every example in this skill is a real, tested request), and use
    `list_pyvar_functions` to browse.
-2. **No pyvar tools available? Say so, and help the user get a key** (free, about a minute).
+   With no key set, only the functions `list_pyvar_functions` marks `available_without_key` run (in
+   this domain: `basel_iii_cet1_ratio`, `basel_iii_leverage_ratio`, `basel_iv_output_floor`; 10
+   calls a day, 30 in all). For any other function, or once that allowance is spent, the user needs
+   a free key (step 2).
+2. **Need a key, or no pyvar tools available? Say so, and help the user get a key** (free, about a
+   minute).
    Open https://www.pyvar.com#get-api-key, then either click "Sign in with Google" (when it is shown) or enter an
    email and click the link we send (single use; the same form signs returning users in). The
    dashboard opens with a first API key already created: a string starting `pyvar_`, shown once.
@@ -50,7 +55,8 @@ shell history, other tools' settings), and don't ask them to paste it into the c
 Errors: `401` bad or expired key; `422` a parameter is wrong (the `detail` field names it: fix it
 and retry, never resend the same body); `429` the daily quota is used up (free tier: 20 calls per
 day across all pyvar functions; the `Retry-After` header is in seconds): tell the user instead of
-retrying in a loop.
+retrying in a loop. A keyless call refused with `429` (the answer says the no-sign-up trial is busy
+or spent) needs the same: a free key, step 2.
 
 ## Worked examples
 

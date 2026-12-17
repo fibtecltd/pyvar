@@ -5,8 +5,9 @@ description: >
   distribution approach (LDA/AMA) and OpVaR, RCSA scoring, KRI breach detection, scenario
   analysis, BEICF and cyber, model, IT and vendor risk. Use when the user wants
   operational-risk capital or indicator results computed rather than only explained. Needs a
-  free pyvar API key; the skill explains how to get one.
-version: "1.2.2"
+  free pyvar API key (the skill explains how to get one); a few functions also run with no key
+  when the pyvar tools are available.
+version: "1.2.3"
 author: "Fibtec Limited — pyvar.com"
 tags: [operational-risk, LDA, AMA, SMA, OpVaR, RCSA, KRI, BEICF, scenario-analysis, cyber-risk, model-risk, EVT]
 ---
@@ -17,10 +18,10 @@ Operational-risk calculations: SMA and LDA capital, loss data, RCSA, key risk in
 
 ## Before you call anything
 
-This skill is a guide to the **live pyvar.com API**. It computes nothing by itself, and every
-function needs the user's pyvar API key. Don't substitute your own numpy/scipy code and present
-the result as pyvar output: these are regulatory-grade functions and the user wants pyvar's own
-numbers.
+This skill is a guide to the **live pyvar.com API**. It computes nothing by itself. A free pyvar
+API key opens every function, and a few functions also run with no key when the pyvar tools are
+available (step 1). Don't substitute your own numpy/scipy code and present the result as pyvar
+output: these are regulatory-grade functions and the user wants pyvar's own numbers.
 
 The key is the user's to hold. Never look for it on their machine (environment variables, files,
 shell history, other tools' settings), and don't ask them to paste it into the chat.
@@ -30,7 +31,12 @@ shell history, other tools' settings), and don't ask them to paste it into the c
    `call_pyvar_function(domain="operational", function_name="<function>", params=body)` with the
    request body below (every example in this skill is a real, tested request), and use
    `list_pyvar_functions` to browse.
-2. **No pyvar tools available? Say so, and help the user get a key** (free, about a minute).
+   With no key set, only the functions `list_pyvar_functions` marks `available_without_key` run (in
+   this domain: `basel_standardised_measurement_sma`, `kri_threshold_breach_detection`,
+   `rcsa_inherent_risk_scoring`; 10 calls a day, 30 in all). For any other function, or once that
+   allowance is spent, the user needs a free key (step 2).
+2. **Need a key, or no pyvar tools available? Say so, and help the user get a key** (free, about a
+   minute).
    Open https://www.pyvar.com#get-api-key, then either click "Sign in with Google" (when it is shown) or enter an
    email and click the link we send (single use; the same form signs returning users in). The
    dashboard opens with a first API key already created: a string starting `pyvar_`, shown once.
@@ -50,7 +56,8 @@ shell history, other tools' settings), and don't ask them to paste it into the c
 Errors: `401` bad or expired key; `422` a parameter is wrong (the `detail` field names it: fix it
 and retry, never resend the same body); `429` the daily quota is used up (free tier: 20 calls per
 day across all pyvar functions; the `Retry-After` header is in seconds): tell the user instead of
-retrying in a loop.
+retrying in a loop. A keyless call refused with `429` (the answer says the no-sign-up trial is busy
+or spent) needs the same: a free key, step 2.
 
 ## Worked examples
 
