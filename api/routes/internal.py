@@ -18,6 +18,8 @@ Reasoning:
   this one mutates account state rather than only reading it.
 - No enforce_compute_rate_limit dependency: this isn't a compute endpoint,
   and "internal" tier is already exempt regardless.
+- GET /internal/key-report is the other exception: it lists e-mail addresses, so a tier claim is not enough. It
+  takes a REPORT token only (`aud` "pyvar-report", require_report_token), which the daily report Lambda signs.
 - The /internal/admin/* routes (education grants; account erasure and the data-access export at a holder's request; the
   six-year audit clean-up; docs/plan-education-tier.md)
   are the exception to the auth rule above:
@@ -34,15 +36,29 @@ Reasoning:
 
 from __future__ import annotations
 
+from dataclasses import asdict
 from datetime import datetime, timedelta, timezone
 
 import structlog
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy import func, select
 
-from api import account_erasure, account_export, audit_retention, billing_gate, education_grants
+from api import (
+    account_erasure,
+    account_export,
+    audit_retention,
+    billing_gate,
+    education_grants,
+    key_report,
+)
 from api.assistant import allowlist as assistant_allowlist
-from api.middleware.auth import AdminPayload, TokenPayload, get_current_user, require_admin_token
+from api.middleware.auth import (
+    AdminPayload,
+    TokenPayload,
+    get_current_user,
+    require_admin_token,
+    require_report_token,
+)
 from config import get_settings
 from observability.redact import email_domain
 from schemas.internal import (
@@ -66,6 +82,7 @@ from schemas.internal import (
     EducationSuspendResponse,
     EducationTidyRequest,
     EducationTidyResponse,
+    KeyReportResponse,
     SuppressEmailRequest,
     SuppressEmailResponse,
     TokenReportResponse,
@@ -163,6 +180,27 @@ async def token_report(
         issued_today=issued_today,
         issued_cumulative=issued_cumulative,
     )
+
+
+@router.get("/key-report", response_model=KeyReportResponse, include_in_schema=False)
+async def keys_issued_report(
+    response: Response, publisher: str = Depends(require_report_token)
+) -> KeyReportResponse:
+    """API keys issued per account, for the same daily e-mail (api/key_report.py).
+
+    Takes a report token only (require_report_token): the response lists e-mail addresses. The log line
+    carries counts, never an address.
+    """
+    async with get_sessionmaker()() as session:
+        report = await key_report.read_key_report(session)
+    logger.info(
+        "key_report_read",
+        publisher=publisher,
+        named_accounts=report.named_accounts,
+        total_keys=report.total_keys,
+    )
+    response.headers["Cache-Control"] = "no-store"
+    return KeyReportResponse(**asdict(report))
 
 
 # ── /internal/admin/education/* (admin token only) ────────────────────────────────────────────────────────

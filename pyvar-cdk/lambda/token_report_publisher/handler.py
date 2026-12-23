@@ -1,5 +1,5 @@
 """
-lambda/token_report_publisher/handler.py — daily JWT-issuance email report
+lambda/token_report_publisher/handler.py — daily JWT-issuance and API-key email report
 
 Reasoning:
 - Scheduled once per environment (stacks/token_report_stack.py, 07:00 UTC),
@@ -26,6 +26,14 @@ Reasoning:
   Lambda does exactly one thing per invocation, so a real failure should
   raise and surface as a Lambda error / CloudWatch metric rather than
   silently skip a day's report.
+- The one exception is the API-key part (owner's decision, 2026-12-23: the
+  output of scripts/api_key_report.py goes in this mail): if it cannot be
+  read, the token counts are still sent and the mail says the key report is
+  missing. Raising there would send nothing, or, on Lambda's retries, the
+  same mail three times.
+- The key list holds e-mail addresses. It is read from GET /internal/key-report
+  with its own token (`aud` "pyvar-report"), goes into the mail as a CSV
+  attachment, and is never logged or returned.
 """
 
 from __future__ import annotations
@@ -34,9 +42,13 @@ import base64
 import hashlib
 import hmac
 import json
+import logging
 import os
 from datetime import datetime, timedelta, timezone
+from email.message import EmailMessage
+from http.client import HTTPException
 from typing import Any
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 import boto3
@@ -48,6 +60,10 @@ SES_DOMAIN = os.environ["SES_DOMAIN"]
 NOTIFICATION_RECIPIENT = os.environ["NOTIFICATION_RECIPIENT"]
 
 SENDER_EMAIL = f"reports@{SES_DOMAIN}"
+PUBLISHER = "internal-token-report-publisher"
+REPORT_AUDIENCE = "pyvar-report"  # api/middleware/auth.py::REPORT_TOKEN_AUDIENCE
+
+logger = logging.getLogger(__name__)
 
 secretsmanager = boto3.client("secretsmanager")
 ses = boto3.client("ses")
@@ -57,55 +73,94 @@ def _b64url(data: bytes) -> str:
     return base64.urlsafe_b64encode(data).rstrip(b"=").decode("ascii")
 
 
-def _sign_service_jwt(secret: str) -> str:
-    """Hand-rolled HS256 JWT — see module docstring for why (copied verbatim
-    from ses_suppression_handler/public_data_publisher's own helper)."""
+def _sign(secret: str, claims: dict[str, Any]) -> str:
+    """Hand-rolled HS256 JWT — see module docstring for why (copied from
+    ses_suppression_handler/public_data_publisher's own helper)."""
     header = _b64url(json.dumps({"alg": "HS256", "typ": "JWT"}).encode())
-    expire = datetime.now(timezone.utc) + timedelta(minutes=10)
-    claims = {
-        "sub": "internal-token-report-publisher",
-        "tier": "internal",
-        "exp": int(expire.timestamp()),
-    }
     payload = _b64url(json.dumps(claims).encode())
     signing_input = f"{header}.{payload}".encode()
     signature = hmac.new(secret.encode(), signing_input, hashlib.sha256).digest()
     return f"{header}.{payload}.{_b64url(signature)}"
 
 
+def _sign_service_jwt(secret: str) -> str:
+    """The "internal" service token of GET /internal/token-report."""
+    expire = datetime.now(timezone.utc) + timedelta(minutes=10)
+    return _sign(secret, {"sub": PUBLISHER, "tier": "internal", "exp": int(expire.timestamp())})
+
+
+def _sign_report_jwt(secret: str) -> str:
+    """The token of GET /internal/key-report: an audience, no tier, ten minutes."""
+    now = int(datetime.now(timezone.utc).timestamp())
+    return _sign(secret, {"sub": PUBLISHER, "aud": REPORT_AUDIENCE, "iat": now, "exp": now + 600})
+
+
 def _get_secret(secret_arn: str) -> str:
     return secretsmanager.get_secret_value(SecretId=secret_arn)["SecretString"]
 
 
-def _fetch_token_report(token: str) -> dict[str, Any]:
-    url = f"{API_BASE_URL}/api/v1/internal/token-report"
-    req = Request(url, method="GET")
+def _get_json(path: str, token: str) -> dict[str, Any]:
+    req = Request(f"{API_BASE_URL}/api/v1/internal/{path}", method="GET")
     req.add_header("Authorization", f"Bearer {token}")
     with urlopen(req, timeout=15) as resp:  # nosec B310  # fixed, hardcoded API domain
         return json.loads(resp.read())
 
 
-def _send_report_email(report: dict[str, Any]) -> None:
-    subject = f"[{ENV_NAME}] pyvar daily token report — {report['date']}"
-    body = (
+def _key_section(token: str) -> tuple[str, str | None, int | None]:
+    """The mail's text about API keys, the CSV to attach and the total; no CSV if it cannot be read."""
+    try:
+        keys = _get_json("key-report", token)
+        text = (
+            "API keys issued since the start (revoked and expired keys included):\n"
+            f"  Accounts with at least one key: {keys['named_accounts']}\n"
+            f"  Erased accounts with keys: {keys['erased_accounts']} ({keys['erased_keys']} keys)\n"
+            f"  Total keys: {keys['total_keys']}\n"
+            f"  Accounts with a legacy digest: {keys['legacy_digest_users']}\n"
+            "Keys per e-mail address: see the attached CSV.\n"
+        )
+        return text, str(keys["keys_csv"]), int(keys["total_keys"])
+    except (OSError, ValueError, KeyError, HTTPException) as exc:
+        # The class and status only: a message could quote the response, which holds addresses.
+        reason = f"HTTP {exc.code}" if isinstance(exc, HTTPError) else type(exc).__name__
+        logger.error("key report unavailable: %s", reason)
+        return f"API keys issued: NOT AVAILABLE today ({reason}).\n", None, None
+
+
+def _send_report_email(report: dict[str, Any], key_text: str, keys_csv: str | None) -> None:
+    message = EmailMessage()
+    message["Subject"] = f"[{ENV_NAME}] pyvar daily token report — {report['date']}"
+    message["From"] = SENDER_EMAIL
+    message["To"] = NOTIFICATION_RECIPIENT
+    message.set_content(
         f"pyvar daily JWT-issuance report — {ENV_NAME}\n"
         f"Date: {report['date']}\n\n"
         f"Tokens issued today: {report['issued_today']}\n"
-        f"Tokens issued cumulative (since inception): {report['issued_cumulative']}\n"
+        f"Tokens issued cumulative (since inception): {report['issued_cumulative']}\n\n"
+        f"{key_text}",
+        cte="quoted-printable",  # both parts stay 7-bit, whatever an address holds
     )
-    ses.send_email(
+    if keys_csv is not None:
+        message.add_attachment(
+            keys_csv,
+            subtype="csv",
+            cte="base64",
+            filename=f"api-keys-{ENV_NAME}-{report['date']}.csv",
+        )
+    ses.send_raw_email(
         Source=SENDER_EMAIL,
-        Destination={"ToAddresses": [NOTIFICATION_RECIPIENT]},
-        Message={
-            "Subject": {"Data": subject},
-            "Body": {"Text": {"Data": body}},
-        },
+        Destinations=[NOTIFICATION_RECIPIENT],
+        RawMessage={"Data": message.as_bytes()},
     )
 
 
 def handler(event, context):  # noqa: ANN001, ANN201 — Lambda entrypoint signature is fixed
     jwt_secret = _get_secret(JWT_SECRET_ARN)
-    token = _sign_service_jwt(jwt_secret)
-    report = _fetch_token_report(token)
-    _send_report_email(report)
-    return {"env": ENV_NAME, "date": report["date"], "issued_today": report["issued_today"]}
+    report = _get_json("token-report", _sign_service_jwt(jwt_secret))
+    key_text, keys_csv, total_keys = _key_section(_sign_report_jwt(jwt_secret))
+    _send_report_email(report, key_text, keys_csv)
+    return {
+        "env": ENV_NAME,
+        "date": report["date"],
+        "issued_today": report["issued_today"],
+        "total_keys": total_keys,
+    }

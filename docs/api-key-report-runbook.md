@@ -1,7 +1,7 @@
 # API-key report: how many keys each account has been issued
 
 Tool: `scripts/api_key_report.py` (ops wrapper `scripts/ops/api-key-report.sh`), task side `scripts/api_key_report_task.py`,
-tests `tests/test_api_key_report.py`. Owner-run, by hand; there is no schedule (see section 5).
+tests `tests/test_api_key_report.py`. Owner-run, by hand. The same list also goes out in the daily report mail (section 5).
 
 ## 1. What it answers, and what it cannot
 
@@ -52,8 +52,19 @@ refused by a guard, 5 the run or the check failed.
 | failed: task exited with code N | read the migrate log group for that task id; nothing was written |
 | failed: still running after N s | the task was not stopped; check it in ECS, then run again |
 
-## 5. Making it regular
+## 5. In the daily report mail
 
-Run it by hand when needed. Do not schedule it to e-mail the result: that would put every address in a mailbox. If a
-recurring job is wanted, write the CSV to a private bucket (the API task role can only read the results bucket today,
-so that needs an infrastructure change) and keep the encrypted-output rule.
+Owner's decision of 2026-12-23 (it replaces "do not schedule it to e-mail the result"): the daily report to
+info@pyvar.com (07:00 UTC, one mail per environment) carries the counts in its text and the CSV as an attachment.
+
+- The script in this runbook is not what runs there. The API reads the same two counts itself (`api/key_report.py`,
+  `GET /api/v1/internal/key-report`) and the report Lambda (`pyvar-cdk/lambda/token_report_publisher`) mails them.
+  `tests/test_key_report.py` holds the two CSVs byte for byte equal; change both or neither.
+- The route lists addresses, so it takes a report token only (`aud` "pyvar-report", 10 minutes, no tier): a session,
+  an API key, an "internal" token and an admin token are refused. The Lambda signs it with the environment's JWT secret.
+- If the list cannot be read, the mail still goes, says `NOT AVAILABLE today` and the status; the Lambda logs the same.
+- **Every mail is a full list of addresses in the company mailbox** (Aruba; privacy page section 9 says so). Keep them
+  short-lived: set a mailbox rule that deletes these reports after a few days, or delete old ones by hand (each day's
+  mail replaces the one before). Erasing an account means deleting the earlier report mails and emptying the bin
+  (`scripts/account_erase.py` says so), and the privacy page promises an address is gone within one month.
+- To stop it: revert the change that added it. The token counts mail is the same as before without it.

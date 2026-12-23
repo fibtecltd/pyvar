@@ -15,7 +15,7 @@ Reasoning:
   again and exits 5 unless the address no longer matches any account: it does what it says.
 - Only free and education accounts. A pro, enterprise or internal account is refused (exit 5, the API's reason).
 - It cannot clear everything, and prints what is left to do by hand: the company mailbox (messages, and the
-  webmail bin), Stripe if the account was linked to a Stripe customer, the requests log, and a note that an
+  webmail bin, and the daily report mails, whose attached CSV lists addresses), Stripe if the account was linked to a Stripe customer, the requests log, and a note that an
   account that signed up with Google cannot sign in with that Google account again (it can register by e-mail).
 - The address is never written down: not to the ledger (default ~/.pyvar/erasures.jsonl, 0600: time, operator,
   environment, the account identifier, how many keys), not to stdout, not to a log line. The account identifier
@@ -109,6 +109,11 @@ def _by_hand(data: dict[str, Any], out: TextIO) -> None:
     print("Still to do by hand:", file=out)
     print(
         "  - the company mailbox: delete this person's messages, empty the webmail bin",
+        file=out,
+    )
+    print(
+        "  - the daily report mails in that mailbox from before today: delete them (their attached CSV"
+        " lists every address with a key, and a mail search may not look inside it)",
         file=out,
     )
     if data.get("stripe_linked"):

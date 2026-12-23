@@ -95,6 +95,7 @@ pyvar/
 │   ├── account_erasure.py     ← erase an account at its holder's request: e-mail NULL, keys revoked and blanked, rows kept (admin route only)
 │   ├── account_export.py      ← a copy of one account's data for a data-access request: four paged sections, no credentials (admin route only)
 │   ├── audit_retention.py     ← the six-year clean-up of var_jobs and billing_events: the only code that may delete them (admin route only)
+│   ├── key_report.py          ← API keys issued per account for the daily report mail: the same CSV as scripts/api_key_report.py (report token only)
 │   ├── routes/internal.py     ← service routes (internal tier); /internal/admin/* (education, account erasure and export, audit clean-up) take an admin token (aud "pyvar-admin")
 │   ├── responses.py           ← orjson response class
 │   └── errors.py              ← 422 handler that stays renderable for NaN/Infinity input
@@ -300,6 +301,11 @@ AWS:        CELERY_BROKER_URL = sqs://
   equal (python-jose lets a token with no `aud` through a decoder that names one), so a
   session JWT, an API key, an "internal" JWT and a stream token are all refused. Every
   other route keeps refusing the admin token. Do not accept it in get_current_user.
+- GET /internal/key-report lists account e-mail addresses (for the daily report mail to info@pyvar.com, owner's
+  decision of 2026-12-23). It accepts only a report token: `aud` "pyvar-report", required present and equal, `exp`
+  and `iat` at most 10 minutes apart, no tier, signed by pyvar-cdk/lambda/token_report_publisher. Never widen it to
+  get_current_user or an "internal" token, and never log what it returns. Its CSV must stay what
+  scripts/api_key_report.py writes (tests/test_key_report.py). docs/api-key-report-runbook.md section 5.
 - A grant or revocation writes its billing_events row in the same transaction as the tier
   change, with a code and a cohort label only: never an applicant's name or text.
 - Erasing an account (POST /internal/admin/accounts/erase) never deletes rows: users.email is set to NULL,

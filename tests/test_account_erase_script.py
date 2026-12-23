@@ -149,7 +149,11 @@ async def test_with_yes_it_erases_confirms_and_lists_what_is_left_to_do(world) -
     code, out, err = await run(world, *erase_args("--yes", "--operator", "fibtec-ops"))
     assert code == 0, err
     assert "erased: account ext-ada" in out and "confirmed by the API" in out
-    assert "the company mailbox" in out and "the requests log" in out
+    assert (
+        "the company mailbox" in out
+        and "the daily report mails" in out
+        and "the requests log" in out
+    )
     assert "ext-ada" in out  # the handle for searching logs and Sentry
     assert ADDRESS not in out + err
 
