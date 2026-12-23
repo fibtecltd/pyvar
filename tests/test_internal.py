@@ -7,14 +7,18 @@ storage.models.User instance, never a real Postgres connection.
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from unittest.mock import patch
 
 import pytest
 from httpx import ASGITransport, AsyncClient
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from sqlalchemy.pool import StaticPool
 
 from api.middleware.auth import create_access_token
+from api.routes import internal
 from main import create_app
-from storage.models import User
+from storage.models import Base, User
 from tests.test_auth import FakeAsyncSession, FakeResult
 
 
@@ -158,8 +162,8 @@ async def test_token_report_unauthenticated(app):
 
 
 @pytest.mark.asyncio
-async def test_token_report_returns_today_and_cumulative_counts(app):
-    # execute() is called today-count first, then cumulative-count — see
+async def test_token_report_returns_the_day_and_cumulative_counts(app):
+    # execute() is called day-count first, then cumulative-count — see
     # api/routes/internal.py::token_report().
     session = FakeSequentialSession(results=[3, 42])
     token = create_access_token(user_id="internal-svc", tier="internal")
@@ -173,7 +177,7 @@ async def test_token_report_returns_today_and_cumulative_counts(app):
 
     assert resp.status_code == 200
     body = resp.json()
-    assert body["issued_today"] == 3
+    assert body["issued_on_date"] == 3
     assert body["issued_cumulative"] == 42
     assert "date" in body and "env" in body
 
@@ -191,5 +195,51 @@ async def test_token_report_defaults_null_counts_to_zero(app):
             )
 
     assert resp.status_code == 200
-    assert resp.json()["issued_today"] == 0
+    assert resp.json()["issued_on_date"] == 0
     assert resp.json()["issued_cumulative"] == 0
+
+
+class _SevenInTheMorning(datetime):
+    """The clock at the hour the report runs."""
+
+    @classmethod
+    def now(cls, tz=None):
+        return datetime(2026, 12, 24, 7, 0, tzinfo=timezone.utc)
+
+
+@pytest.mark.asyncio
+async def test_token_report_counts_the_last_full_utc_day(app, monkeypatch):
+    engine = create_async_engine(
+        "sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
+    )
+    async with engine.begin() as conn:
+        await conn.run_sync(lambda c: Base.metadata.create_all(c, tables=[User.__table__]))
+    maker = async_sessionmaker(engine, expire_on_commit=False)
+    moments = (
+        datetime(2026, 12, 22, 23, 59, 59, tzinfo=timezone.utc),  # the day before: not counted
+        datetime(2026, 12, 23, 0, 0, tzinfo=timezone.utc),  # first instant of the day
+        datetime(2026, 12, 23, 18, 30, tzinfo=timezone.utc),  # after that day's 07:00 run
+        datetime(2026, 12, 23, 23, 59, 59, 999999, tzinfo=timezone.utc),
+        datetime(2026, 12, 24, 0, 0, tzinfo=timezone.utc),  # today: tomorrow's mail
+        None,  # verified before the time was recorded
+    )
+    async with maker() as session:
+        for number, moment in enumerate(moments):
+            session.add(User(external_id=f"u{number}", email_verified=True, verified_at=moment))
+        await session.commit()
+    monkeypatch.setattr(internal, "datetime", _SevenInTheMorning)
+    token = create_access_token(user_id="internal-svc", tier="internal")
+
+    with patch("api.routes.internal.get_sessionmaker", return_value=maker):
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            resp = await client.get(
+                "/api/v1/internal/token-report",
+                headers={"Authorization": f"Bearer {token}"},
+            )
+    await engine.dispose()
+
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["date"] == "2026-12-23"
+    assert body["issued_on_date"] == 3
+    assert body["issued_cumulative"] == 6
