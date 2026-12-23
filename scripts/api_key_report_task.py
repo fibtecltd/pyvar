@@ -1,6 +1,7 @@
 """Runs inside the pyvar-<env>-migrate task as `python -c`: two read-only SELECTs, encrypted output.
 Started by scripts/api_key_report.py (docs/api-key-report-runbook.md). No email is ever printed in the clear.
-Keep it short and self-contained: the whole file travels in a run-task override (limit 8,192 characters)."""
+Keep it short and self-contained: the whole file travels in a run-task override (limit 8,192 characters).
+"""
 
 import base64
 import csv
@@ -11,7 +12,8 @@ import re
 import zlib
 
 LINE_TAG = "PYVAR-KEYREPORT-V1"
-CHUNK = 100_000
+# Fargate's log driver splits a line over 16 KB into several events; the pieces would lose the LINE_TAG prefix.
+CHUNK = 8_000
 SQL_PER_EMAIL = "SELECT u.email, count(k.id) FROM users u JOIN api_keys k ON k.user_id = u.id GROUP BY u.id, u.email"
 SQL_LEGACY = "SELECT count(*) FROM users WHERE api_key_hash IS NOT NULL"
 _WRITE_WORDS = re.compile(
@@ -37,9 +39,7 @@ def build_report(
     rows: list[tuple[str | None, int]], legacy_users: int
 ) -> tuple[bytes, dict[str, int]]:
     """CSV (email,keys_issued) and the counts-only summary. NULL emails collapse into one row."""
-    named = sorted(
-        ((e, n) for e, n in rows if e is not None), key=lambda r: (-r[1], r[0])
-    )
+    named = sorted(((e, n) for e, n in rows if e is not None), key=lambda r: (-r[1], r[0]))
     erased = [n for e, n in rows if e is None]
     out = io.StringIO()
     writer = csv.writer(out, lineterminator="\n")
@@ -66,9 +66,7 @@ def encrypt_report(csv_bytes: bytes, public_pem: bytes) -> bytes:
     public_key = serialization.load_pem_public_key(public_pem)
     fernet_key = Fernet.generate_key()
     token = Fernet(fernet_key).encrypt(zlib.compress(csv_bytes, 9))
-    oaep = padding.OAEP(
-        mgf=padding.MGF1(hashes.SHA256()), algorithm=hashes.SHA256(), label=None
-    )
+    oaep = padding.OAEP(mgf=padding.MGF1(hashes.SHA256()), algorithm=hashes.SHA256(), label=None)
     wrapped = public_key.encrypt(fernet_key, oaep)  # type: ignore[union-attr]
     return len(wrapped).to_bytes(2, "big") + wrapped + token
 
@@ -76,10 +74,7 @@ def encrypt_report(csv_bytes: bytes, public_pem: bytes) -> bytes:
 def to_log_lines(blob: bytes, summary: dict[str, int]) -> list[str]:
     text = base64.urlsafe_b64encode(blob).decode("ascii")
     parts = [text[i : i + CHUNK] for i in range(0, len(text), CHUNK)] or [""]
-    lines = [
-        f"{LINE_TAG} DATA {i}/{len(parts)} {part}"
-        for i, part in enumerate(parts, start=1)
-    ]
+    lines = [f"{LINE_TAG} DATA {i}/{len(parts)} {part}" for i, part in enumerate(parts, start=1)]
     lines.append(f"{LINE_TAG} SUMMARY {json.dumps(summary, sort_keys=True)}")
     return lines
 

@@ -2,7 +2,8 @@
 
 No AWS, no database: the task-side code runs on in-memory SQLite behind a psycopg2-shaped fake, and a fake `aws`
 plays ECS and CloudWatch Logs. What is pinned: read-only SQL only; no address in anything printed, logged or put in
-the ledger; the output file is new, 0600 and checked against the task's own counts; the private key is always gone."""
+the ledger; the output file is new, 0600 and checked against the task's own counts; the private key is always gone.
+"""
 
 from __future__ import annotations
 
@@ -33,9 +34,7 @@ EMAILS = {
 }
 
 
-def rows_from(
-    mapping: dict[str, int], erased: list[int] | None = None
-) -> list[tuple[Any, int]]:
+def rows_from(mapping: dict[str, int], erased: list[int] | None = None) -> list[tuple[Any, int]]:
     rows: list[tuple[Any, int]] = list(mapping.items())
     for keys in erased or []:
         rows.append((None, keys))
@@ -126,6 +125,12 @@ def test_log_lines_chunking() -> None:
     assert json.loads(lines[-1].split(" SUMMARY ", 1)[1]) == summary
 
 
+def test_a_large_report_keeps_every_log_line_under_fargates_16_kb_split() -> None:
+    """A longer line reaches CloudWatch as several events, and all but the first lose the LINE_TAG prefix."""
+    lines = task.to_log_lines(b"x" * 100_000, {"total_keys": 0})
+    assert max(len(line.encode("utf-8")) for line in lines) < 16 * 1024
+
+
 def _make_keypair() -> tuple[Any, bytes]:
     from cryptography.hazmat.primitives import serialization
     from cryptography.hazmat.primitives.asymmetric import rsa
@@ -149,9 +154,7 @@ def independent_decrypt(blob: bytes) -> bytes:
     from cryptography.hazmat.primitives.asymmetric import padding
 
     size = int.from_bytes(blob[:2], "big")
-    oaep = padding.OAEP(
-        mgf=padding.MGF1(hashes.SHA256()), algorithm=hashes.SHA256(), label=None
-    )
+    oaep = padding.OAEP(mgf=padding.MGF1(hashes.SHA256()), algorithm=hashes.SHA256(), label=None)
     fernet_key = PRIVATE_KEY.decrypt(blob[2 : 2 + size], oaep)
     return zlib.decompress(Fernet(fernet_key).decrypt(blob[2 + size :]))
 
@@ -207,12 +210,8 @@ class FakeConnection:
 
 def sqlite_with_data() -> FakeConnection:
     db = sqlite3.connect(":memory:")
-    db.execute(
-        "CREATE TABLE users (id INTEGER PRIMARY KEY, email TEXT, api_key_hash TEXT)"
-    )
-    db.execute(
-        "CREATE TABLE api_keys (id INTEGER PRIMARY KEY, user_id INTEGER, revoked_at TEXT)"
-    )
+    db.execute("CREATE TABLE users (id INTEGER PRIMARY KEY, email TEXT, api_key_hash TEXT)")
+    db.execute("CREATE TABLE api_keys (id INTEGER PRIMARY KEY, user_id INTEGER, revoked_at TEXT)")
     db.executemany(
         "INSERT INTO users VALUES (?, ?, ?)",
         [
@@ -287,9 +286,7 @@ def test_main_connects_read_only_and_prints_only_report_lines(
         seen.update(kwargs)
         return conn
 
-    monkeypatch.setitem(
-        sys.modules, "psycopg2", types.SimpleNamespace(connect=fake_connect)
-    )
+    monkeypatch.setitem(sys.modules, "psycopg2", types.SimpleNamespace(connect=fake_connect))
     monkeypatch.setenv("PYVAR_REPORT_PUBKEY", PUBLIC_PEM.decode())
     for name, value in {
         "DB_HOST": "h",
@@ -353,14 +350,10 @@ def test_overrides_under_limit_and_shape() -> None:
         local.build_overrides("x = 1\n" * 2000, PUBLIC_PEM)
 
 
-def test_round_trip_task_to_local(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_round_trip_task_to_local(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     private_path, public_pem = local.make_keypair(tmp_path / "k")
     mapping = {f"user{i}@example.com": (i % 5) + 1 for i in range(120)}
-    text, _blob, _summary = make_log_text(
-        rows_from(mapping, erased=[2]), public_pem, monkeypatch
-    )
+    text, _blob, _summary = make_log_text(rows_from(mapping, erased=[2]), public_pem, monkeypatch)
     assert text.count(" DATA ") > 1  # several chunks went through
     blob, summary = local.parse_log(text)
     csv_bytes = local.decrypt_report(blob, private_path.read_bytes())
@@ -374,9 +367,7 @@ def test_round_trip_task_to_local(
 
 def test_csv_round_trip_awkward_emails(tmp_path: Path) -> None:
     emails = ["a,b@x.com", 'o"quote@x.com', "new\nline@x.com", "ünï@exämple.com"]
-    csv_bytes, summary = task.build_report(
-        [(e, i + 1) for i, e in enumerate(emails)], 0
-    )
+    csv_bytes, summary = task.build_report([(e, i + 1) for i, e in enumerate(emails)], 0)
     local.verify(csv_bytes, summary)
     out = tmp_path / "r.csv"
     local.write_report(csv_bytes, out)
@@ -387,9 +378,7 @@ def test_csv_round_trip_awkward_emails(tmp_path: Path) -> None:
 def test_formula_emails_get_a_quote_prefix_in_the_local_file(tmp_path: Path) -> None:
     risky = ["=SUM(1)@x.com", "+1@x.com", "-a@x.com", "@h@x.com", "\tt@x.com"]
     safe = ["fine@x.com", "a=b@x.com"]
-    csv_bytes, _summary = task.build_report(
-        [(e, 1) for e in risky + safe] + [(None, 1)], 0
-    )
+    csv_bytes, _summary = task.build_report([(e, 1) for e in risky + safe] + [(None, 1)], 0)
     out = tmp_path / "r.csv"
     assert local.write_report(csv_bytes, out) == len(risky)
     emails = [row[0] for row in parse_csv(out.read_bytes())[1:]]
@@ -413,28 +402,20 @@ def test_parse_log_noise_shuffle_duplicates(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _private, public_pem = local.make_keypair(tmp_path / "k")
-    text, blob, summary = make_log_text(
-        rows_from(EMAILS), public_pem, monkeypatch, chunk=64
-    )
+    text, blob, summary = make_log_text(rows_from(EMAILS), public_pem, monkeypatch, chunk=64)
     lines = text.splitlines()
     data = [ln for ln in lines if " DATA " in ln]
     assert len(data) >= 3
-    noisy = (
-        ["UserWarning: something", "2026-12-23 INFO started"] + data[::-1] + [data[0]]
-    )
+    noisy = ["UserWarning: something", "2026-12-23 INFO started"] + data[::-1] + [data[0]]
     noisy += ["noise " + lines[-1], "trailing noise"]
     for joiner in ("\n", "\t", "\r\n"):
         got_blob, got_summary = local.parse_log(joiner.join(noisy))
         assert got_blob == blob and got_summary == summary
 
 
-def test_parse_missing_chunk_is_error(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_parse_missing_chunk_is_error(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     _private, public_pem = local.make_keypair(tmp_path / "k")
-    text, _blob, _summary = make_log_text(
-        rows_from(EMAILS), public_pem, monkeypatch, chunk=64
-    )
+    text, _blob, _summary = make_log_text(rows_from(EMAILS), public_pem, monkeypatch, chunk=64)
     lines = text.splitlines()
     gone = next(i for i, ln in enumerate(lines) if " DATA 2/" in ln)
     with pytest.raises(local.ReportError, match="missing"):
@@ -445,17 +426,13 @@ def test_parse_rejects_conflicts_and_wrong_shapes(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _private, public_pem = local.make_keypair(tmp_path / "k")
-    text, _blob, summary = make_log_text(
-        rows_from(EMAILS), public_pem, monkeypatch, chunk=64
-    )
+    text, _blob, summary = make_log_text(rows_from(EMAILS), public_pem, monkeypatch, chunk=64)
     lines = text.splitlines()
     first = next(ln for ln in lines if " DATA 1/" in ln)
     conflicting = first[:-4] + "AAAA"
     with pytest.raises(local.ReportError):
         local.parse_log("\n".join(lines + [conflicting]))
-    other_summary = f"{task.LINE_TAG} SUMMARY " + json.dumps(
-        {**summary, "total_keys": 1}
-    )
+    other_summary = f"{task.LINE_TAG} SUMMARY " + json.dumps({**summary, "total_keys": 1})
     with pytest.raises(local.ReportError):
         local.parse_log("\n".join(lines + [other_summary]))
     with pytest.raises(local.ReportError):
@@ -464,9 +441,7 @@ def test_parse_rejects_conflicts_and_wrong_shapes(
         local.parse_log("nothing here")
 
 
-def test_wrong_key_writes_nothing(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_wrong_key_writes_nothing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     _private_a, public_a = local.make_keypair(tmp_path / "a")
     private_b, _public_b = local.make_keypair(tmp_path / "b")
     text, _blob, _summary = make_log_text(rows_from(EMAILS), public_a, monkeypatch)
@@ -479,13 +454,9 @@ def test_wrong_key_writes_nothing(
     assert code != 0 and not out.exists()
 
 
-def test_tampered_data_writes_nothing(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_tampered_data_writes_nothing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     private, public_pem = local.make_keypair(tmp_path / "k")
-    text, _blob, _summary = make_log_text(
-        rows_from(EMAILS), public_pem, monkeypatch, chunk=64
-    )
+    text, _blob, _summary = make_log_text(rows_from(EMAILS), public_pem, monkeypatch, chunk=64)
     lines = text.splitlines()
     idx = next(i for i, ln in enumerate(lines) if " DATA 2/" in ln)
     flipped = "B" if lines[idx][-6] != "B" else "C"
@@ -510,14 +481,10 @@ def test_tampered_data_writes_nothing(
     assert not out.exists()
 
 
-def test_count_mismatch_writes_nothing(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_count_mismatch_writes_nothing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     private, public_pem = local.make_keypair(tmp_path / "k")
     text, _blob, summary = make_log_text(rows_from(EMAILS), public_pem, monkeypatch)
-    wrong = json.dumps(
-        {**summary, "total_keys": summary["total_keys"] + 1}, sort_keys=True
-    )
+    wrong = json.dumps({**summary, "total_keys": summary["total_keys"] + 1}, sort_keys=True)
     lines = text.splitlines()[:-1] + [f"{task.LINE_TAG} SUMMARY {wrong}"]
     log = tmp_path / "log.txt"
     log.write_text("\n".join(lines))
@@ -539,9 +506,7 @@ def test_count_mismatch_writes_nothing(
     assert not out.exists()
 
 
-def test_existing_output_is_refused(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_existing_output_is_refused(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     private, public_pem = local.make_keypair(tmp_path / "k")
     text, _blob, _summary = make_log_text(rows_from(EMAILS), public_pem, monkeypatch)
     log = tmp_path / "log.txt"
@@ -574,10 +539,7 @@ def test_cli_end_to_end_prints_counts_only(
     assert local.main(["keygen", "--dir", str(work)]) == 0
     pub = work / "report-public.pem"
     overrides_file = work / "overrides.json"
-    assert (
-        local.main(["overrides", "--pubkey", str(pub), "--out", str(overrides_file)])
-        == 0
-    )
+    assert local.main(["overrides", "--pubkey", str(pub), "--out", str(overrides_file)]) == 0
     assert mode_of(overrides_file) == 0o600 and len(overrides_file.read_text()) < 8000
     text, _blob, _summary = make_log_text(
         rows_from(EMAILS, erased=[1]), pub.read_bytes(), monkeypatch
@@ -671,17 +633,11 @@ class FakeAws:
         if op == ("ecs", "describe-services"):
             return json.dumps(SERVICES)
         if op == ("ecs", "run-task"):
-            overrides_file = Path(
-                args[args.index("--overrides") + 1].removeprefix("file://")
-            )
+            overrides_file = Path(args[args.index("--overrides") + 1].removeprefix("file://"))
             self.work_dir = overrides_file.parent
-            env = json.loads(overrides_file.read_text())["containerOverrides"][0][
-                "environment"
-            ][0]
+            env = json.loads(overrides_file.read_text())["containerOverrides"][0]["environment"][0]
             self.lines = task.run_report(sqlite_with_data, env["value"].encode())
-            return json.dumps(
-                {"failures": [], "tasks": [{"taskArn": "arn/pyvar-prod/abcd1234"}]}
-            )
+            return json.dumps({"failures": [], "tasks": [{"taskArn": "arn/pyvar-prod/abcd1234"}]})
         if op == ("ecs", "describe-tasks"):
             status = "RUNNING" if self.never_stops else "STOPPED"
             return json.dumps(
@@ -726,18 +682,14 @@ def run_cli(
     return local.main(argv, runner=fake, sleep=lambda _seconds: None)
 
 
-def test_run_dry_run_starts_nothing(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_run_dry_run_starts_nothing(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     fake = FakeAws()
     assert run_cli(fake, tmp_path, "--yes-prod") == 0
     assert fake.ops() == ["ecs describe-task-definition", "ecs describe-services"]
     assert "dry run" in capsys.readouterr().out and not (tmp_path / "keys.csv").exists()
 
 
-def test_run_apply_end_to_end(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_run_apply_end_to_end(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     fake = FakeAws()
     assert run_cli(fake, tmp_path, "--yes", "--yes-prod") == 0
     out = tmp_path / "keys.csv"
@@ -749,9 +701,7 @@ def test_run_apply_end_to_end(
         ["(erased accounts: 1)", "3"],
     ]
     assert fake.ops().count("ecs run-task") == 1 and "ecs stop-task" not in fake.ops()
-    assert (
-        fake.work_dir is not None and not fake.work_dir.exists()
-    )  # the private key went with it
+    assert fake.work_dir is not None and not fake.work_dir.exists()  # the private key went with it
     ledger_text = (tmp_path / "ledger.jsonl").read_text()
     assert json.loads(ledger_text)["total_keys"] == 6
     printed = capsys.readouterr()
@@ -777,18 +727,14 @@ def test_run_refuses_a_task_definition_with_more_than_the_database_secrets(
     tmp_path: Path,
 ) -> None:
     extra = json.loads(json.dumps(DEFINITION))
-    extra["taskDefinition"]["containerDefinitions"][0]["secrets"].append(
-        {"name": "JWT_SECRET"}
-    )
+    extra["taskDefinition"]["containerDefinitions"][0]["secrets"].append({"name": "JWT_SECRET"})
     fake = FakeAws(definition=extra)
     assert run_cli(fake, tmp_path, "--yes", "--yes-prod") == 5
     assert "ecs run-task" not in fake.ops()
 
 
 @pytest.mark.parametrize("scenario", ["bad_exit", "timeout", "no_summary"])
-def test_run_failures_write_nothing_and_remove_the_key(
-    tmp_path: Path, scenario: str
-) -> None:
+def test_run_failures_write_nothing_and_remove_the_key(tmp_path: Path, scenario: str) -> None:
     fake = FakeAws(
         exit_code=1 if scenario == "bad_exit" else 0,
         never_stops=scenario == "timeout",

@@ -208,9 +208,7 @@ def _cmd_decrypt(args: argparse.Namespace) -> int:
     out = Path(args.out)
     if out.exists():
         raise FileExistsError(str(out))
-    blob, summary = parse_log(
-        Path(args.log_file).read_text(encoding="utf-8", errors="replace")
-    )
+    blob, summary = parse_log(Path(args.log_file).read_text(encoding="utf-8", errors="replace"))
     csv_bytes = decrypt_report(blob, Path(args.key).read_bytes())
     verify(csv_bytes, summary)
     prefixed = write_report(csv_bytes, out)
@@ -238,9 +236,7 @@ def make_runner(region: str) -> Runner:
             check=False,
         )
         if result.returncode != 0:
-            raise ToolError(
-                f"aws {args[0]} {args[1]} failed: {_mask(result.stderr.strip())[:300]}"
-            )
+            raise ToolError(f"aws {args[0]} {args[1]} failed: {_mask(result.stderr.strip())[:300]}")
         return result.stdout
 
     return run
@@ -302,14 +298,10 @@ def describe_target(runner: Runner, env: str) -> Target:
     )
 
 
-def start_task(
-    runner: Runner, env: str, target: Target, directory: Path, public_pem: bytes
-) -> str:
+def start_task(runner: Runner, env: str, target: Target, directory: Path, public_pem: bytes) -> str:
     overrides, network = directory / "overrides.json", directory / "network.json"
     script_text = TASK_SCRIPT.read_text(encoding="utf-8")
-    _write_new(
-        overrides, json.dumps(build_overrides(script_text, public_pem)).encode("utf-8")
-    )
+    _write_new(overrides, json.dumps(build_overrides(script_text, public_pem)).encode("utf-8"))
     _write_new(network, json.dumps(target.network).encode("utf-8"))
     started = json.loads(
         runner(
@@ -447,10 +439,7 @@ def execute(
             "operator": getpass.getuser(),
             "env": env,
             "task": task_tail,
-            **{
-                k: summary[k]
-                for k in ("named_accounts", "erased_accounts", "total_keys")
-            },
+            **{k: summary[k] for k in ("named_accounts", "erased_accounts", "total_keys")},
         },
     )
     print(summary_line(summary, prefixed, out))
@@ -470,9 +459,7 @@ def _cmd_run(
         print("refused: --out already exists; it is never overwritten", file=sys.stderr)
         return 2
     chosen = runner if runner is not None else make_runner(args.region)
-    ledger = ledger_path(
-        args.ledger, "PYVAR_KEY_REPORT_LEDGER", "api-key-reports.jsonl"
-    )
+    ledger = ledger_path(args.ledger, "PYVAR_KEY_REPORT_LEDGER", "api-key-reports.jsonl")
     try:
         return execute(env, out, args.yes, chosen, ledger, args.timeout, sleep)
     except (
@@ -487,18 +474,13 @@ def _cmd_run(
         return 5
 
 
-def main(
-    argv: list[str],
-    runner: Runner | None = None,
-    sleep: Callable[[float], None] = time.sleep,
-) -> int:
+def build_parser() -> argparse.ArgumentParser:
+    """The command line (tests/test_ops_wrappers.py hands the wrapper's arguments to this)."""
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
     keygen = sub.add_parser("keygen", help="make the one-time key pair")
     keygen.add_argument("--dir", required=True)
-    overrides = sub.add_parser(
-        "overrides", help="write the run-task --overrides JSON file"
-    )
+    overrides = sub.add_parser("overrides", help="write the run-task --overrides JSON file")
     overrides.add_argument("--pubkey", required=True)
     overrides.add_argument("--out", required=True)
     run = sub.add_parser(
@@ -511,14 +493,20 @@ def main(
     run.add_argument("--yes-prod", action="store_true")
     run.add_argument("--ledger")
     run.add_argument("--region", default=DEFAULT_REGION)
-    run.add_argument(
-        "--timeout", type=int, default=300, help="seconds to wait for the task"
-    )
+    run.add_argument("--timeout", type=int, default=300, help="seconds to wait for the task")
     decrypt = sub.add_parser("decrypt", help="log text -> verified CSV")
     decrypt.add_argument("--log-file", required=True)
     decrypt.add_argument("--key", required=True)
     decrypt.add_argument("--out", required=True)
-    args = parser.parse_args(argv)
+    return parser
+
+
+def main(
+    argv: list[str],
+    runner: Runner | None = None,
+    sleep: Callable[[float], None] = time.sleep,
+) -> int:
+    args = build_parser().parse_args(argv)
     if args.command == "run":
         return _cmd_run(args, runner, sleep)
     try:
