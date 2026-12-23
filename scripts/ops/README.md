@@ -9,6 +9,7 @@ script's own exit code. The Python scripts still enforce every rule; a wrapper o
 | `education-grant.sh` | `education_grant.py` | `list` reads; `tidy` has a dry run; `grant`, `extend`, `revoke`, `suspend-all` change data |
 | `account-erase.sh` | `account_erase.py` | dry run; `--apply` erases |
 | `account-export.sh` | `account_export.py` | reads, writes one local JSON file |
+| `api-key-report.sh` | `api_key_report.py` | dry run reads; `--apply` starts one read-only one-off task and writes one CSV |
 | `audit-cleanup.sh` | `audit_cleanup.py` | dry run; `--apply` deletes rows older than six years |
 | `billing-checkout-allow.sh` | `billing_checkout_allow.py` | `list` reads; `allow`, `remove`, `clear` have a dry run; `--apply` does it |
 | `assistant-allow.sh` | `assistant_allow.py` | `list` reads; `allow`, `remove`, `clear` have a dry run; `--apply` does it |
