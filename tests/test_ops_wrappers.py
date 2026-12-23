@@ -16,6 +16,7 @@ import importlib.util
 import os
 import shutil
 import subprocess
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -123,6 +124,7 @@ def test_there_is_a_wrapper_for_each_operator_script() -> None:
     assert [path.name for path in WRAPPERS] == [
         "account-erase.sh",
         "account-export.sh",
+        "api-key-report.sh",
         "assistant-allow.sh",
         "audit-cleanup.sh",
         "billing-checkout-allow.sh",
@@ -183,6 +185,18 @@ PARSER_CASES: list[tuple[str, str, list[str], dict[str, Any]]] = [
         "account_export",
         ["--env", "prod", "--email", EMAIL, "--out", "x.json"],
         {"yes_prod": True},
+    ),
+    (
+        "api-key-report.sh",
+        "api_key_report",
+        ["run", "--env", "prod", "--out", "keys.csv", "--apply"],
+        {"yes": True, "yes_prod": True},
+    ),
+    (
+        "api-key-report.sh",
+        "api_key_report",
+        ["run", "--env", "prod", "--out", "keys.csv"],
+        {"yes": False, "yes_prod": True},
     ),
     (
         "audit-cleanup.sh",
@@ -260,7 +274,11 @@ def _script_parser(script: str) -> Any:
     )
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    sys.modules[spec.name] = module  # a @dataclass in the script looks itself up here
+    try:
+        spec.loader.exec_module(module)
+    finally:
+        del sys.modules[spec.name]
     return module.build_parser()
 
 

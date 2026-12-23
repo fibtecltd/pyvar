@@ -46,6 +46,10 @@ optional_bearer_scheme = HTTPBearer(auto_error=False)
 STREAM_TOKEN_AUDIENCE = "pyvar-stream"
 # `aud` of the operator token scripts/education_grant.py signs for the /internal/admin/ routes: 10 minutes, no tier.
 ADMIN_TOKEN_AUDIENCE = "pyvar-admin"
+# `aud` of the token the daily report Lambda signs for GET /internal/key-report, the one service route that
+# returns e-mail addresses: no tier, and good for 10 minutes at most.
+REPORT_TOKEN_AUDIENCE = "pyvar-report"
+REPORT_TOKEN_MAX_SECONDS = 600
 
 
 class TokenPayload:
@@ -198,6 +202,59 @@ async def require_admin_token(
             detail="Invalid or expired admin token.",
             headers={"WWW-Authenticate": "Bearer"},
         ) from exc
+
+
+def decode_report_payload(token: str) -> str:
+    """Validate the token of GET /internal/key-report and return its subject label.
+
+    A tier claim is not enough for that route: "internal" is carried by other service and operator tokens, and
+    the response lists e-mail addresses. So, as for the admin token: signed with the environment's secret, `aud`
+    EXACTLY "pyvar-report" (checked by hand, because python-jose lets a token with no `aud` through), `exp` and
+    `iat` present and at most REPORT_TOKEN_MAX_SECONDS apart, a subject, no `tier`. Every other route refuses
+    it (decode_token_payload names no audience); do not accept it in get_current_user.
+
+    Raises:
+        JWTError: on any of the above.
+    """
+    payload = jwt.decode(
+        token,
+        cfg.jwt_secret,
+        algorithms=[cfg.jwt_algorithm],
+        audience=REPORT_TOKEN_AUDIENCE,
+        options={"require_exp": True, "require_iat": True},
+    )
+    if payload.get("aud") != REPORT_TOKEN_AUDIENCE:
+        raise JWTError("Not a report token")
+    subject = payload.get("sub")
+    if not isinstance(subject, str) or not subject or len(subject) > 128:
+        raise JWTError("Missing subject label")
+    if "tier" in payload:
+        raise JWTError("A report token carries no tier")
+    try:
+        lifetime = int(payload["exp"]) - int(payload["iat"])
+    except (TypeError, ValueError) as exc:
+        raise JWTError("Malformed times") from exc
+    if lifetime > REPORT_TOKEN_MAX_SECONDS:
+        raise JWTError("Report token lives too long")
+    return subject
+
+
+async def require_report_token(
+    request: Request,
+    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
+) -> str:
+    """FastAPI dependency for GET /internal/key-report: a report token or a 401."""
+    try:
+        subject = decode_report_payload(credentials.credentials)
+    except JWTError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or expired report token.",
+            headers={"WWW-Authenticate": "Bearer"},
+        ) from exc
+    # The usage row is a service call, not customer traffic (api/middleware/usage.py reads this).
+    request.state.pyvar_tier = "internal"
+    return subject
 
 
 async def get_current_user(

@@ -3,7 +3,8 @@ schemas/internal.py — Pydantic v2 contracts for service-only ("internal" tier)
 endpoints. First user: POST /internal/suppress-email (SES bounce/complaint
 handling), called by pyvar-cdk/lambda/ses_suppression_handler/handler.py.
 Second user: GET /internal/token-report (daily JWT-issuance report), called
-by pyvar-cdk/lambda/token_report_publisher/handler.py.
+by pyvar-cdk/lambda/token_report_publisher/handler.py, which also calls
+GET /internal/key-report (API keys issued per account).
 
 Reasoning:
 - email is normalized (stripped + lowercased) the same way
@@ -52,6 +53,17 @@ class TokenReportResponse(BaseModel):
     date: str
     issued_today: int
     issued_cumulative: int
+
+
+class KeyReportResponse(BaseModel):
+    """Returned by GET /internal/key-report. `keys_csv` holds e-mail addresses."""
+
+    named_accounts: int
+    erased_accounts: int
+    erased_keys: int
+    total_keys: int
+    legacy_digest_users: int
+    keys_csv: str
 
 
 # ── /internal/admin/education/* (docs/plan-education-tier.md) ─────────────────────────────────────────────
