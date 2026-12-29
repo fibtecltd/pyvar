@@ -2,7 +2,7 @@
 
 Every endpoint below is `POST /api/v1/<prefix>/<name>` and sits behind the compute rate limit (`main.py:217-234`). Names are the path strings declared on each router; a few of them are modelled on a regulatory framework or a textbook model, and the README warns that roughly a quarter of functions carry a `caveat` in `portal/functions.json` that should be read before relying on them (`README.md:259-264`). The general conventions, authentication and quotas are in [api-reference.md](api-reference.md).
 
-Counts come from `docugen-src grep` over each router module and total 385: 71 + 55 + 62 + 40 + 44 + 50 + 30 + 33.
+Counts come from a text search over each router module and total 385: 71 + 55 + 62 + 40 + 44 + 50 + 30 + 33.
 
 ## market-risk (71)
 

@@ -191,12 +191,12 @@ All at release `c52e056`, the code running in dev.
 | NAT hours | 107.14 | 71.43 | 35.71 | 0 | 0 | 0% |
 | Fargate | 55.16 | 36.76 | 18.40 | 0 | 0 | +0.12% |
 | ALB | 37.50 | 18.75 | 18.75 | 0 | 0 | 0% |
-| WAF | 36.18 | 10.00 | 18.13 | 8.00 (tengrade) | 0.05 | 0% |
+| WAF | 36.18 | 10.00 | 18.13 | 8.00 (another product) | 0.05 | 0% |
 | CloudWatch | 28.62 | 9.95 | 9.95 | 2.70 | 6.01 | not bounded |
 | Public IPv4 | 26.06 | 14.89 | 11.17 | 0 | 0 | -0.07% |
 | **Total** | **977.03** | **557.73** (57.1%) | **402.53** (41.2%) | **10.70** (1.1%) | **6.06** (0.6%) | |
 
-- **Almost nothing is shared.** Prod and dev each have their own VPC, NAT, cache, Aurora cluster and ALB; the other products own none of these except one WAF ACL (tengrade) and some CloudWatch metrics and alarms. What cannot be split is part of CloudWatch, one RDS OS-metrics log group used by both clusters, and about $0.12 of residuals.
+- **Almost nothing is shared.** Prod and dev each have their own VPC, NAT, cache, Aurora cluster and ALB; the other products own none of these except one WAF ACL and some CloudWatch metrics and alarms. What cannot be split is part of CloudWatch, one RDS OS-metrics log group used by both clusters, and about $0.12 of residuals.
 - **CloudWatch is the weakest estimate.** The $28.62 is custom-metric billing ($25.93, mostly ECS Container Insights, enabled on the two pyvar clusters only) plus alarms ($2.70). The agent split the eu-west-1 metrics by today's metric counts (116 non-AWS metrics, 96 of them Container Insights) and could not reconcile that to the 80.4 billed metric-months. The "unknown" $6.01 is us-east-1's $4.34, where no custom metric exists today, plus $1.67 of pyvar metrics with no environment dimension.
 - **Idle-looking.** Both Aurora readers (prod and dev) had 0 connections every day of October but bill the minimum capacity: about $105 for prod and $52 for dev, roughly half the Aurora line. They are promotion-tier-1 instances, so probably a deliberate failover target; intent cannot be read from AWS. The prod API ECR repository has no lifecycle policy and holds 157 images (ECR billed $17.46, not one of the nine lines). The agent found no unassociated Elastic IPs, running EC2 instances or EBS volumes, and nothing in the other 15 regions.
 - **Outside the nine lines, not split:** tax $210.40, EC2 Spot $30.46, ECR $17.46, Secrets Manager $11.77, CodePipeline $3.58, CodeBuild $2.65.

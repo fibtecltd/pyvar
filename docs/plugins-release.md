@@ -11,7 +11,7 @@ freely and the directory sees a new commit only when `plugins-release` is advanc
 | What | Follows |
 |---|---|
 | The 13 directory listings (8 domain, 5 `arch`) | `plugins-release` |
-| `pyvar-mcp` and `tengrade` (published through platform.claude.com) | the default branch, `master` |
+| `pyvar-mcp` and one other product's plugin (published through platform.claude.com) | the default branch, `master` |
 | `/plugin marketplace add fibtecltd/pyvar` | the default branch, `master` |
 | CodePipeline (Test, Build, Dev, Prod) | pushes to `master` only; `plugins-release` never starts a run |
 

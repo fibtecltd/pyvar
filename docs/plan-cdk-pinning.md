@@ -1,7 +1,7 @@
 # Plan: pin the AWS CDK (decided 2026-12-21, not applied)
 
-The owner decided on **one shared pair of CDK versions for every Fibtec repo that uses CDK** (pyvar, etlgen,
-tengrade and the claude-docker image), bumped together, each repo changed in its own dedicated PR. **Nothing in
+The owner decided on **one shared pair of CDK versions for every Fibtec repo that uses CDK** (and the
+claude-docker image), bumped together, each repo changed in its own dedicated PR. **Nothing in
 this repo is pinned yet.** This note records the decision and what the pinning PR will change; it is under `docs/`
 on purpose (see "Why this is a note first").
 
@@ -17,13 +17,13 @@ on purpose (see "Why this is a note first").
 
 The deploy path is CodePipeline: a push to `master` that is not docs-only runs Test, Build and the **dev deploy**,
 and prod waits for a manual approval. So today a merge deploys dev with whichever CDK version is newest that day,
-and no one reads a `cdk diff` first. That is the difference from etlgen and tengrade, whose deploys are run by hand
+and no one reads a `cdk diff` first. That is the difference from the other repos, whose deploys are run by hand
 behind a diff gate.
 
 ## Why
 
 - A CDK that has moved since the last deploy also updates CDK's own helper resources (custom-resource Lambdas, the
-  AWS CLI layer, `CDKMetadata`), so a diff can carry changes that are not the change (seen in etlgen on
+  AWS CLI layer, `CDKMetadata`), so a diff can carry changes that are not the change (seen in another Fibtec repo on
   2026-12-20, when the container's CLI went from 2.1145.0 to 2.1151.0 with `aws-cdk-lib` 2.279.0).
 - CI's `cdk-synth` job and the pipeline's Synth step can run different versions, so green CI does not say what the
   pipeline will deploy.

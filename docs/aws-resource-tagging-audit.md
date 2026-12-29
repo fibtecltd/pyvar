@@ -1,4 +1,6 @@
-# AWS Resource Tagging Audit — pyvar / tengrade / common
+# AWS Resource Tagging Audit — pyvar / common
+
+> Trimmed on 2026-12-29: the part that listed another product's resources was removed from this public copy.
 
 Account **347228921290**, regions **eu-west-1** (primary) and **us-east-1** (CloudFront/WAF edge resources, per `CLAUDE.md` §3.4). Generated via the AWS Resource Groups Tagging API (`get-resources`, both regions) supplemented with per-service `list-*`/`describe-*` calls for resource types that API covers poorly or not at all (IAM roles/users, S3 bucket tags, ACM, CloudFront, ElastiCache/VPC endpoints, Route53, SES, budgets, KMS, GuardDuty, Config, CloudTrail) — the Tagging API only returns resources that carry at least one tag already, so fully-untagged resources are otherwise invisible to it, and this is exactly where several of the real findings below came from.
 
@@ -6,7 +8,6 @@ Account **347228921290**, regions **eu-west-1** (primary) and **us-east-1** (Clo
 
 ## Live tagging — results
 
-- **tengrade: 121/121 tagged** `Project=tengrade` (86 API-visible resources + 34 IAM roles + 1 IAM user). Verified via a post-tagging `resourcegroupstaggingapi get-resources` re-scan plus full IAM tag checks (not sampled).
 - **common: 20/20 tagged** `Project=common` (9 API-visible resources, excluding the 2 non-actionable payment-instrument records + 10 IAM bootstrap roles + the `fibtec-daily` budget). One exception: `awscodestarnotifications-rule` **cannot be tagged** — AWS rejects it outright (`ManagedRuleException: Tag related operations on the managed rule awscodestarnotifications-rule is not allowed`). This is an AWS-managed system resource with no tagging API surface at all, confirmed by the live API call, not assumed.
 - **pyvar: 6/6 gap resources tagged** `Project=pyvar` (ACM cert, ECR repo, 3 secrets, IAM user), plus **19 additional pyvar resources** found mid-execution to be untagged despite being correctly attributed to pyvar in the discovery pass (6 ElastiCache-managed VPC endpoints, 12 ECS/ASG target-tracking CloudWatch alarms, 1 Chatbot Slack config) — all now tagged `Project=pyvar` (+ `Environment=dev`/`prod` from the subnet/name evidence already in the discovery pass, + `Owner=fibtec-limited` where the resource type supports it).
 - **Post-tagging verification:** re-ran the full Tagging API scan across both regions. Only the 2 non-actionable `payments:payment-instrument` records and the un-taggable `awscodestarnotifications-rule` remain without a `Project` tag — both expected and documented above, not oversights.
@@ -17,11 +18,10 @@ Account **347228921290**, regions **eu-west-1** (primary) and **us-east-1** (Clo
 | Classification | Resources found | Tagged before this task | Tagged live in this pass | Still untagged (non-actionable) |
 |---|---|---|---|---|
 | pyvar | 658 (+2 stale/deleted records, excluded) | 633 (658 minus the 25 total tagged in this pass) | **25** (6 documented gaps + 19 found mid-execution — see "Live tagging — results") | 0 |
-| tengrade | 121 | 0 | **121** | 0 |
 | common | 22 actionable (+8 non-actionable found) | 0 | **20** | 2 (payment-instrument records; `awscodestarnotifications-rule` is also untaggable — AWS rejects it) |
 | unclear | 0 | — | — | — |
 
-No genuinely unclear resources were found — every resource in the account could be confidently attributed to pyvar, tengrade, or shared account infrastructure using name matching, CloudFront origin inspection, VPC subnet cross-referencing, or CDK source cross-checks. This account has no Route53 hosted zones (DNS for pyvar.com is external, per `edge_stack.py`'s own comments), no CloudTrail trail, no GuardDuty detector, no Config recorder, and no Cost and Usage Report — noted here since the task asked to check for them, not because any of them need tagging.
+No genuinely unclear resources were found — every resource in the account could be confidently attributed to pyvar, another product, or shared account infrastructure using name matching, CloudFront origin inspection, VPC subnet cross-referencing, or CDK source cross-checks. This account has no Route53 hosted zones (DNS for pyvar.com is external, per `edge_stack.py`'s own comments), no CloudTrail trail, no GuardDuty detector, no Config recorder, and no Cost and Usage Report — noted here since the task asked to check for them, not because any of them need tagging.
 
 ## Key finding: pyvar's CDK tagging is essentially complete already
 
@@ -108,40 +108,14 @@ The 6 pyvar gaps found below are a *different* category: resources CDK never cre
 
 **Stale Tagging-API records (excluded from all counts above, not actionable):** the Resource Groups Tagging API also returned 2 RDS cluster ARNs — `cluster-32i6b45grlcd3pfb6r3q25zspq` (tagged `pyvar-dev-data`/`Aurora2CBAB212`) and `cluster-6x4ziuxssz436enp2u4ybyj5jy` (tagged `pyvar-prod-data`/`Aurora2CBAB212`) — that no longer exist (`rds describe-db-clusters` returns `DBClusterNotFoundFault` for both). These are the same CloudFormation logical resource as the current live clusters (`pyvar-dev-data-aurora2cbab212-mlrlhqiuzvo5` / `pyvar-prod-data-aurora2cbab212-jjfuk8uep9wl`, both confirmed live and tagged), just an earlier physical incarnation — the Aurora cluster was replaced by a prior stack update and the Tagging API's index hasn't purged the old ARN's tag record yet. Not real resources; nothing to tag; not included in any count.
 
-## tengrade — all 121 resources need `Project=tengrade` (none currently tagged)
-
-Confirmed by direct code search: GitHub code search for `Tags.of` across `fibtecltd/tengrade` returns **zero hits**. Every tengrade resource below carries only AWS/CDK system tags (`aws:cloudformation:*`, `aws-cdk:*`) or no tags at all — never a `Project` tag. This matches the task's own premise exactly.
-
-| Resource type | Count | Names |
-|---|---|---|
-| CloudFormation stacks | 13 | TenGradeData, TenGradeAuth, TenGradeApi, TenGradeExaminerApi, TenGradeRunnerApi, TenGradeMcpApi, TenGradeAnchor, TenGradeGradingPipeline, TenGradeMarketing, TenGradeWeb, TenGradeStatus, TenGradeAlerts, TenGradeWaf (us-east-1) |
-| Lambda functions | 33 | TenGradeApi-{ApiKeys,Bank,Billing,Dashboard,Exams,Export,Instances,Org,ProctoringWebhook,Qagen}Fn; TenGradeAuth-{DomainVetting,PostConfirmation}Fn; TenGradeExaminerApi-{ExaminerApi,ExaminerAuth}Fn; TenGradeGradingPipeline-{Aggregate,GradeAnswer,GradingTrigger,LoadContext,Review}Fn; TenGradeAnchor-AnchorFn; TenGradeRunnerApi-{Runner,RunnerAuth}Fn; TenGradeMcpApi-McpServerFn; CDK custom-resource handlers (BucketDeployment / CrossRegionExportReader / AutoDeleteObjects, one set each for Marketing/Web/Status); TenGradeWaf's cross-region export writer (us-east-1) |
-| Lambda event source mappings | 2 | DynamoDB streams feeding ReviewFn and GradingTriggerFn (TenGradeGradingPipeline) |
-| API Gateway v2 HTTP APIs + `$default` stages | 8 | TenGradeHttpApi, TenGradeExaminerHttpApi, TenGradeMcpHttpApi, TenGradeRunnerHttpApi (API + stage each) |
-| CloudFront distributions | 4 | Untagged, no aliases — attributed to tengrade by inspecting each distribution's origin: tengrademarketing-marketingbucket…, tengradeweb-runnerbucket…, tengradeweb-portalbucket…, tengradestatus-statusbucket… |
-| CloudWatch alarms | 6 | tengrade-anchor-fn-errors, tengrade-api-5xx, tengrade-grade-answer-fn-errors, tengrade-grading-state-machine-failed, tengrade-review-fn-errors, tengrade-runner-api-5xx |
-| Cognito user pool | 1 | tengrade-examiners (eu-west-1_nvauqwEdr) |
-| EventBridge rules | 2 | TenGradeAnchor-AnchorBatchRule, TenGradeAnchor-AnchorUpgradeRule |
-| S3 buckets | 5 | tengradedata-answersbucket, tengrademarketing-marketingbucket, tengradestatus-statusbucket, tengradeweb-portalbucket, tengradeweb-runnerbucket |
-| Secrets Manager secrets | 6 | tengrade/anthropic-api-key, tengrade/runner-token-key, tengrade/stripe-secret-key, tengrade/stripe-webhook-signing-secret, tengrade/proctorsafe-api-key, tengrade/proctorsafe-webhook-signing-secret |
-| SNS topics | 1 | tengrade-alerts |
-| SSM parameters (CDK cross-region exports) | 3 | /cdk/exports/{TenGradeMarketing,TenGradeStatus,TenGradeWeb}/TenGradeWafuseast1FnGetAttWebAclArn… |
-| Step Functions state machine | 1 | GradingStateMachine (TenGradeGradingPipeline) |
-| WAFv2 Web ACL (CloudFront/global) | 1 | tengrade-waf (us-east-1) |
-| IAM roles | 34 | TenGrade{Anchor,Api,Auth,ExaminerApi,GradingPipeline,Marketing,McpApi,RunnerApi,Status,Waf,Web}-*ServiceRole* (Lambda execution roles + CDK custom-resource provider roles) — checked in full, 0/34 carry any Project tag |
-| IAM user | 1 | tengrade-cdk-deployer |
-| **Total** | **121** | |
-
-**Out of scope, noted per instructions:** adding `Tags.of()` to `fibtecltd/tengrade`'s own CDK (`infra/app.py`, `infra/stacks/*.py`) is that repo's decision and not folded into this PR. Live-tagging the resources above (step 2, pending confirmation) makes *today's* cost reports readable, but without a `Tags.of()` Aspect in tengrade's own CDK, every future tengrade deploy will keep creating untagged resources and this drift will recur. Flagging this so it isn't mistaken for a permanent fix.
-
 ## common — 20 actionable, 8 found-but-non-actionable
 
 Account-level or CDK-toolkit infrastructure not created by either project's own CDK app, used in support of both (or neither project specifically, but present for the account as a whole).
 
 | Resource | ARN / ID | Current tags | Proposed tag | Evidence |
 |---|---|---|---|---|
-| CloudFormation stack `CDKToolkit` (eu-west-1) | arn:aws:cloudformation:eu-west-1:347228921290:stack/CDKToolkit/159b9450-6bbb-11f1-808b-0a79c02de095 | _none_ | Project=common | `cdk bootstrap` stack for this account/region — both pyvar-cdk and tengrade's infra deploy through it |
-| CloudFormation stack `CDKToolkit` (us-east-1) | arn:aws:cloudformation:us-east-1:347228921290:stack/CDKToolkit/3aa2a4f0-6bbb-11f1-96fb-0affc612a6cb | _none_ | Project=common | Same — bootstrapped for CloudFront/WAF edge deploys (pyvar's edge stack and tengrade's TenGradeWaf both deploy here) |
+| CloudFormation stack `CDKToolkit` (eu-west-1) | arn:aws:cloudformation:eu-west-1:347228921290:stack/CDKToolkit/159b9450-6bbb-11f1-808b-0a79c02de095 | _none_ | Project=common | `cdk bootstrap` stack for this account/region — both pyvar-cdk and another product's infrastructure deploy through it |
+| CloudFormation stack `CDKToolkit` (us-east-1) | arn:aws:cloudformation:us-east-1:347228921290:stack/CDKToolkit/3aa2a4f0-6bbb-11f1-96fb-0affc612a6cb | _none_ | Project=common | Same — bootstrapped for CloudFront/WAF edge deploys (pyvar's edge stack and another product's web ACL both deploy here) |
 | S3 bucket `cdk-hnb659fds-assets-...-eu-west-1` | arn:aws:s3:::cdk-hnb659fds-assets-347228921290-eu-west-1 | _none (only CDK system tags)_ | Project=common | CDK asset staging bucket, shared by both apps' synth/deploy |
 | S3 bucket `cdk-hnb659fds-assets-...-us-east-1` | arn:aws:s3:::cdk-hnb659fds-assets-347228921290-us-east-1 | _none (only CDK system tags)_ | Project=common | Same, us-east-1 |
 | ECR repo `cdk-hnb659fds-container-assets-...-eu-west-1` | arn:aws:ecr:eu-west-1:347228921290:repository/cdk-hnb659fds-container-assets-347228921290-eu-west-1 | _none (only CDK system tags)_ | Project=common | CDK container-image asset repo, shared |
@@ -159,7 +133,7 @@ Account-level or CDK-toolkit infrastructure not created by either project's own 
 | IAM role `cdk-hnb659fds-lookup-role-...-eu-west-1` | arn:aws:iam::347228921290:role/cdk-hnb659fds-lookup-role-347228921290-eu-west-1 | `aws-cdk:bootstrap-role=lookup` | Project=common | Same |
 | IAM role `cdk-hnb659fds-lookup-role-...-us-east-1` | arn:aws:iam::347228921290:role/cdk-hnb659fds-lookup-role-347228921290-us-east-1 | `aws-cdk:bootstrap-role=lookup` | Project=common | Same |
 | AWS Budget `fibtec-daily` | _(Budgets have no ARN; identified by name)_ `fibtec-daily`, $40/day COST budget | _none_ | Project=common | Company-wide daily budget, not scoped to either project — unlike `pyvar-dev-monthly`/`pyvar-prod-monthly`, which are pyvar-specific and already tagged |
-| EventBridge rule `awscodestarnotifications-rule` | arn:aws:events:eu-west-1:347228921290:rule/awscodestarnotifications-rule | _none_ | Project=common | AWS-managed singleton (`ManagedBy=codestar-notifications.amazonaws.com`), auto-created once per account/region to route CodeBuild/CodeCommit/CodeDeploy/CodePipeline events to CodeStar Notifications. Not created by either project's CDK. Currently only pyvar has CodeStar Notification Rules registered (2, both already `Project=pyvar`) — if tengrade ever registers one, this same rule starts serving it too, which is why `common` rather than `pyvar` fits it better long-term. |
+| EventBridge rule `awscodestarnotifications-rule` | arn:aws:events:eu-west-1:347228921290:rule/awscodestarnotifications-rule | _none_ | Project=common | AWS-managed singleton (`ManagedBy=codestar-notifications.amazonaws.com`), auto-created once per account/region to route CodeBuild/CodeCommit/CodeDeploy/CodePipeline events to CodeStar Notifications. Not created by either project's CDK. Currently only pyvar has CodeStar Notification Rules registered (2, both already `Project=pyvar`) — if another product ever registers one, this same rule starts serving it too, which is why `common` rather than `pyvar` fits it better long-term. |
 
 ### Found but non-actionable (not proposed for tagging)
 
@@ -175,6 +149,6 @@ No resources were left unclassified. The two genuinely ambiguous cases going in 
 ## Status — completed
 
 1. ~~Human review of this table~~ — done; user confirmed to proceed.
-2. ~~Live-tag everything marked "needs tagging"~~ — done. 166 resources tagged live (121 tengrade + 20 common + 25 pyvar), verified by a full post-tagging Tagging API re-scan across both regions plus direct IAM tag checks. Tag-only — no resource was deleted, modified, or restarted.
+2. ~~Live-tag everything marked "needs tagging"~~ — done. 166 resources tagged live (121 of another product + 20 common + 25 pyvar), verified by a full post-tagging Tagging API re-scan across both regions plus direct IAM tag checks. Tag-only — no resource was deleted, modified, or restarted.
 3. No pyvar-cdk code change was required for the Aspect-reachability issue this task was watching for (see "Key finding" above) — it was already fixed by a prior PR. The 6 documented pyvar gaps plus the 19 found mid-execution are one-time manual-resource tagging, a different and non-fixable-in-CDK class of gap (AWS-auto-created supporting resources and CDK-imported/external resources have no CFN resource for `Tags.of()` to attach to).
-4. tengrade's own CDK tagging remains explicitly out of scope for this PR — flagging to the tengrade team as a follow-up so future deploys stop drifting untagged. Today's tags make current cost reports readable; they will not survive a future tengrade stack update that recreates any of these resources without a `Tags.of()` aspect in tengrade's own CDK.
+4. Tagging in the other product's own CDK was out of scope for this PR.

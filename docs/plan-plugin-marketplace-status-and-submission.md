@@ -4,7 +4,7 @@
 investigation + submission actions, no new engineering.
 
 > **Status 2026-11-01:** §3 and §4 are historical. All 13 skill plugins have since been submitted
-> and are published in the developer portal; `pyvar-mcp` and `tengrade` are still listings from
+> and are published in the developer portal; `pyvar-mcp` is still a listing from
 > the retired Claude Console form. The current state, what it shows and what not to do are in §6.
 
 > **Update 2026-11-17:** the directory team did not answer four e-mails about the nine held plugins (§6), so waiting for the
@@ -194,13 +194,12 @@ listed there is with Anthropic; none is waiting on us.
 | arch-storage | 1.0.0 | 1.1.1 | Publish requested, waiting for an Anthropic reviewer |
 | arch-api-gateway | 1.1.2 | 1.1.3 | Publish requested, waiting for an Anthropic reviewer |
 | arch-compute, arch-data-ingestion | 1.1.1 | 1.1.1 | Current |
-| pyvar-mcp, tengrade | old Console listings | 0.2.2 (pyvar-mcp) | Not in the portal (see 6.3) |
+| pyvar-mcp | old Console listing | 0.2.2 | Not in the portal (see 6.3) |
 
 The panel names only 5 of the 8 "Held for review" plugins ("and 3 more not shown"); `alm`,
 `portfolio-analytics` and `regulatory` are placed there by elimination, from the plugins list
 showing them as "Update ready · Flagged". The nine held plugins are live at `fd74de5` (2026-10-15), the commit before the key-lookup wording
-existed. The panel also lists a plugin called ETL Integrator ("With a reviewer", seen 2 weeks ago);
-it is not one of the pyvar plugins.
+existed.
 
 ### 6.2 What the evidence shows
 
@@ -231,14 +230,14 @@ it is not one of the pyvar plugins.
    `privacyPolicyUrl`, `termsOfServiceUrl`; "Field from another tool's manifest" for `icon`) are
    marked "No action needed" and are not holds.
 
-### 6.3 `pyvar-mcp` and `tengrade` (retired Console form)
+### 6.3 `pyvar-mcp` (retired Console form)
 
 - Anthropic's [publishing page](https://claude.com/docs/directory/publish.md#move-an-earlier-submission-to-the-developer-portal)
   says the Console form is no longer supported and existing listings stay as they are. To move
   one: a row with a **Withdraw** button is withdrawn and then resubmitted in the portal; a row
   without one is moved by email to `directory@anthropic.com`, after any portal draft for the same
   repository and folder is deleted.
-- On 2026-11-01 both Console rows (`tengrade`, `pyvar-mcp`) are Published with nothing to click, so
+- On 2026-11-01 the `pyvar-mcp` Console row is Published with nothing to click, so
   no Withdraw. The email route has had no reply as of this date.
 - Do not use **New submission** in the Console: it is unsupported, and a Console submission left in
   place can make the portal refuse **Submit for review** for the same repository and folder
@@ -247,10 +246,9 @@ it is not one of the pyvar plugins.
   the portal "can" refuse it, not that it will. If it is accepted there may be a duplicate or a
   "Name is taken" block; a submission can be withdrawn, and it counts toward the limit of 10
   submissions per 24 hours.
-- Cost of leaving them: both stay live. `pyvar-mcp` releases after that listing (0.2.x) do not
+- Cost of leaving it: it stays live. `pyvar-mcp` releases after that listing (0.2.x) do not
   reach directory users. The skills send Claude Code users to `pyvar-mcp@pyvar-marketplace`, our own
   marketplace, so they do not depend on the directory listing.
-- Not verified: whether `tengrade`'s plugin meets the pre-submission checklist.
 
 ### 6.4 Rules until a decision lands
 
@@ -280,13 +278,13 @@ it is not one of the pyvar plugins.
 Read from "Copy as text" of each plugin's newest version (all at `67d6c37`, the docs-only #414
 merge) and one screenshot.
 
-- All 11 plugins with a pending update showed "Update failed", and ETL Integrator "Needs changes".
+- All 11 plugins with a pending update showed "Update failed", and another product's plugin "Needs changes".
   Every version said "Directory policy: Blocked by directory policy" with one new item, **"Plugin
   not fully checked"** ("A new check may be all it needs… 'Check for new commits', even if nothing
   has changed. If the next check says the same, try again later"). Anthropic's pages do not define
   that label, "Update failed" or "Blocked by directory policy".
 - Not our files: each fetch matched its plugin folder in file count and bytes, and `market-risk`
-  v1.2.0, Approved on 2026-11-01, was Blocked on 2026-11-06 with identical bytes. ETL Integrator's
+  v1.2.0, Approved on 2026-11-01, was Blocked on 2026-11-06 with identical bytes. That other plugin's
   commit (2026-10-20) went from "Meets directory policy" to Blocked too, and its Review row says "No
   reviewer action recorded", so "Needs changes" there was not a reviewer's decision.
 - After a manual **Check for new commits** the button stayed grey for a while; a re-check reported
@@ -294,13 +292,13 @@ merge) and one screenshot.
   allowed list accepted only from Verified organizations… Remove each frontmatter key outside the
   allowed list, then push a new commit." No way to become Verified exists yet. The plugin was not
   recorded; every pyvar `SKILL.md` had `version`, `author` and `tags`, which Claude Code does not
-  read from a skill, and ETL Integrator's skill (`name`, `description` only) drew no such finding.
+  read from a skill, and the other plugin's skill (`name`, `description` only) drew no such finding.
 - Fix (PR from `fix/plugin-skill-frontmatter`): each plugin's `SKILL.md` keeps `name` and
   `description` only (`scripts/generate_plugins.py`), all 13 plugins up one patch version,
   `tests/test_plugin_directory_policy.py` pins the keys. The directory's allowed list is not
   published; if the next scan names another key, add it to the test's comment and remove it.
 - Not verified: which key(s) the portal named (the finding was collapsed in the screenshot), and
-  whether `liquidity-risk` and ETL Integrator still carry their credential findings next to this one.
+  whether `liquidity-risk` and the other plugin still carry their credential findings next to this one.
 
 Sources (read 2026-11-01): [Publish to the directory](https://claude.com/docs/directory/publish.md),
 [Submit your plugin](https://claude.com/docs/plugins/submit.md),

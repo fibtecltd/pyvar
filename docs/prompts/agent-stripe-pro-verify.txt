@@ -7,7 +7,7 @@ PRECONDITIONS (check first; if one fails, stop and say which)
 SETTINGS (fixed values; never stop for them)
 - API base: https://dev.pyvar.com/api/v1. Cards: 4242 4242 4242 4242 pays; 4000 0000 0000 0341 attaches but fails every charge.
 - The Stripe sandbox is SHARED with other Fibtec products. Touch only account A's objects, endpoint we_1UEwCrQk6KiRREvyRKAI8EP6 and portal bpc_1UeeEgQk6KiRREvyDIzeKYac. Never run `stripe trigger` (it fires every product's endpoint).
-- Your Stripe calls use ETLGEN_STRIPE_SECRET_KEY as in the first run: only through each command's environment, never printed or written to disk.
+- Your Stripe calls use the sandbox secret key in your environment (the owner names the variable) as in the first run: only through each command's environment, never printed or written to disk.
 - Account "A": one throwaway account. Sign-in links go to a real inbox: ask the owner for the address and the link. Never put an address in your report.
 - Allowed: Stripe test mode; HTTPS calls to the dev API as A; read-only CloudWatch Logs of the dev API if you have them. Not allowed: live mode; a real card; any dev setting, secret or database change; deleting or archiving Stripe objects (cancel test subscriptions only); printing any token, key or secret. Stop at once on a denied call.
 - Tier probe: with an API key of A, POST /var/compute with 30 small log-returns and n_simulations 100001. It answers 403 before any job is queued, naming the tier: 'free' with 10,000, or 'pro' with 100,000. Keys cache the tier 60 seconds: wait 70 seconds after a change.

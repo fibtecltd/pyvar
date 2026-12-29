@@ -689,7 +689,7 @@ The following additions are scoped for v0.2.0, informed by usage statistics from
 pyvar.com's existence validates all four Fibtec services in production:
 - **IntegratePro** — generates the Bloomberg/Refinitiv data connectors for v0.2.0
 - **OptimizePro** — profiles and optimises the Numba kernels in P7
-- **DocuGen** — generates the API reference documentation from the FastAPI routes
+- **Documentation generator** — generates the API reference documentation from the FastAPI routes
 - **SecureAudit** — runs the pre-launch security review in P5
 
 This is a genuine dogfooding opportunity — use Fibtec's own services on pyvar.com and document the results as case studies for the Anthropic partner application.
