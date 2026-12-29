@@ -47,11 +47,11 @@ class SuppressEmailResponse(BaseModel):
 
 
 class TokenReportResponse(BaseModel):
-    """Returned by GET /internal/token-report."""
+    """Returned by GET /internal/token-report. `date` is the last full UTC day."""
 
     env: str
     date: str
-    issued_today: int
+    issued_on_date: int
     issued_cumulative: int
 
 

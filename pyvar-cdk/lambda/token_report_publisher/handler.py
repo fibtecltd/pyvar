@@ -11,6 +11,9 @@ Reasoning:
   Lambdas' own module docstrings for why this shape (hand-rolled HS256 JWT,
   API_BASE_URL env var) is used instead of a VPC-attached Lambda with its
   own DB credentials.
+- The token count is for the last full UTC day (the API picks it), because a
+  count of the current day at 07:00 would leave most of each day out of every
+  mail. The API-key list is the list at the time of sending.
 - Deliberately two separate per-environment emails, not one combined
   dev+prod email: dev and prod are fully isolated (separate VPCs, separate
   SES identities per ses_stack.py — pyvar.com for dev, mail.pyvar.com for
@@ -133,18 +136,21 @@ def _send_report_email(report: dict[str, Any], key_text: str, keys_csv: str | No
     message["To"] = NOTIFICATION_RECIPIENT
     message.set_content(
         f"pyvar daily JWT-issuance report — {ENV_NAME}\n"
-        f"Date: {report['date']}\n\n"
-        f"Tokens issued today: {report['issued_today']}\n"
-        f"Tokens issued cumulative (since inception): {report['issued_cumulative']}\n\n"
+        f"Day counted: {report['date']} (the last full UTC day)\n\n"
+        f"Tokens issued that day: {report['issued_on_date']}\n"
+        f"Tokens issued cumulative (since inception, at the time of sending): "
+        f"{report['issued_cumulative']}\n\n"
         f"{key_text}",
         cte="quoted-printable",  # both parts stay 7-bit, whatever an address holds
     )
     if keys_csv is not None:
+        # Named by the day it was sent: the list is as it stands now, not on the day counted.
+        sent_on = datetime.now(timezone.utc).date().isoformat()
         message.add_attachment(
             keys_csv,
             subtype="csv",
             cte="base64",
-            filename=f"api-keys-{ENV_NAME}-{report['date']}.csv",
+            filename=f"api-keys-{ENV_NAME}-{sent_on}.csv",
         )
     ses.send_raw_email(
         Source=SENDER_EMAIL,
@@ -161,6 +167,6 @@ def handler(event, context):  # noqa: ANN001, ANN201 — Lambda entrypoint signa
     return {
         "env": ENV_NAME,
         "date": report["date"],
-        "issued_today": report["issued_today"],
+        "issued_on_date": report["issued_on_date"],
         "total_keys": total_keys,
     }
