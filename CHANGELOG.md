@@ -284,7 +284,7 @@ and versioning follows [Semantic Versioning](https://semver.org/).
   the aggregate rule): 30 requests per 300 s per address on `/api/v1/assistant/`, a backstop above the route's own quotas. Synth before and after (dev,
   staging and prod; asset hashes masked): per environment the API stack gains 8 metric filters, 8 alarms and one changed IAM policy, and the edge stack's
   web ACL gains the one rule; nothing is removed or replaced. Tests: `tests/test_cdk_assistant_infra.py` (19). Needs the commit before it: the app
-  reads the key from that secret. Pattern from the trial lane's alarms and fibtec-etlgen and fibtec-docugen's key handling.
+  reads the key from that secret. Pattern from the trial lane's alarms and the key handling of other Fibtec services.
 
 - **The dashboard shows which account is signed in (`feat(auth)`, issue #454)** — A person with more than one address could
   not tell, from the dashboard, which account a stored session, a key or a purchase belonged to. New read-only
@@ -602,7 +602,7 @@ and versioning follows [Semantic Versioning](https://semver.org/).
   A failed read is never a stale or empty key and is retried after 15 seconds; its log lines carry the secret's short name, the exception class and the
   AWS error code, never the value. `AnthropicClient` takes an optional `api_key`. `require_available` also writes one `assistant_budget_high` line (the
   ratio only) while the day's spend is at or above 80% of the cap, for the CDK alarm. Nothing is switched on: `assistant_typed_enabled` stays false
-  everywhere, and the secret does not exist yet. Pattern from fibtec-etlgen's `api/lib/secret_value.py`; the Stripe resolver's rules (a value in settings
+  everywhere, and the secret does not exist yet. Pattern: a call-time read with a short cache; the Stripe resolver's rules (a value in settings
   wins, nothing is read outside ECS). Tests: `tests/test_assistant_key.py` (15); the existing assistant tests still pass; `CLAUDE.md` 3.7.
 
 ### Changed
@@ -621,7 +621,7 @@ and versioning follows [Semantic Versioning](https://semver.org/).
   Adaptive Pricing is on. The owner's decision (2026-11-23) is that it stays on, for every Fibtec service, because payments are
   collected worldwide: `POST /billing/checkout` never sends `adaptive_pricing`. The session, the subscription it creates and the customer now carry `metadata[service]=pyvar`
   (`STRIPE_SERVICE`): the account is shared and Stripe sends every endpoint every event, so the other services can tell pyvar's
-  events from their own (TenGrade's webhook already ignores anything without its marker). pyvar's webhook does not read the
+  events from their own (another service's webhook already ignores anything without its marker). pyvar's webhook does not read the
   marker: it matches users by Stripe customer id. Tests: `tests/test_billing.py`.
 - **Tier e-mails no longer log the holder's address; the grant e-mail states the end date; the education ledger holds no address** —
   `send_tier_change_email` logs the address's domain (and the account id where the caller has it) instead of the address, and on a failed

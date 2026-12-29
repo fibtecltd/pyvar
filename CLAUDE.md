@@ -273,7 +273,7 @@ AWS:        CELERY_BROKER_URL = sqs://
   on every attempt, not after the last) and a paid invoice never do. Enterprise and internal accounts are never
   changed by a Stripe event. Keep "Billing is not configured" a returned 503, not a raised one (a raised 5xx is a
   Sentry error event).
-- The Stripe account is SHARED with other Fibtec services (etlgen, TenGrade, DocuGen) and sends every endpoint every
+- The Stripe account is SHARED with other Fibtec services and sends every endpoint every
   event. Every object pyvar creates (customer, Checkout session, subscription) carries metadata service=pyvar
   (billing.STRIPE_SERVICE). Adaptive Pricing is ON by the owner's decision (2026-11-23: payments are collected worldwide):
   never send adaptive_pricing[enabled]=false. A converted payment's Checkout Session keeps its currency and amounts in GBP and
