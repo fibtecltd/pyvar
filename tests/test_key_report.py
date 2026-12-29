@@ -17,6 +17,7 @@ import time
 import uuid
 from collections.abc import AsyncIterator
 from dataclasses import asdict
+from datetime import datetime, timezone
 from email import policy
 from email.message import EmailMessage
 from pathlib import Path
@@ -259,8 +260,16 @@ def answers(**by_path: Any) -> Any:
     return urlopen
 
 
-TOKENS = {"env": "test", "date": "2026-12-23", "issued_today": 2, "issued_cumulative": 9}
+TOKENS = {"env": "test", "date": "2026-12-23", "issued_on_date": 2, "issued_cumulative": 9}
 KEYS = KeyReportResponse(**asdict(key_report.build_key_report(ROWS, 4))).model_dump()
+
+
+class SentNextMorning(datetime):
+    """The handler's clock: the morning after the day TOKENS counts."""
+
+    @classmethod
+    def now(cls, tz: Any = None) -> datetime:
+        return datetime(2026, 12, 24, 7, 0, tzinfo=timezone.utc)
 
 
 def sent_mail(handler: Any) -> EmailMessage:
@@ -291,6 +300,7 @@ def test_the_daily_mail_carries_the_counts_and_the_csv(
     handler: Any, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     monkeypatch.setattr(handler, "urlopen", answers(token_report=TOKENS, key_report=KEYS))
+    monkeypatch.setattr(handler, "datetime", SentNextMorning)
 
     result = handler.handler({}, None)
 
@@ -298,16 +308,17 @@ def test_the_daily_mail_carries_the_counts_and_the_csv(
     assert message["Subject"] == "[test] pyvar daily token report — 2026-12-23"
     assert message["To"] == "info@pyvar.com"
     body = body_of(message)
-    assert "Tokens issued today: 2" in body
+    assert "Day counted: 2026-12-23 (the last full UTC day)" in body
+    assert "Tokens issued that day: 2" in body
     assert "Accounts with at least one key: 5" in body
     assert "Erased accounts with keys: 2 (3 keys)" in body
     assert "Total keys: 11" in body
     assert "@x.com" not in body
     (attachment,) = list(message.iter_attachments())
-    assert attachment.get_filename() == "api-keys-test-2026-12-23.csv"
+    assert attachment.get_filename() == "api-keys-test-2026-12-24.csv"  # the day it was sent
     assert attachment.get_content_type() == "text/csv"
     assert attachment.get_content().replace("\r\n", "\n") == KEYS["keys_csv"]
-    assert result == {"env": "test", "date": "2026-12-23", "issued_today": 2, "total_keys": 11}
+    assert result == {"env": "test", "date": "2026-12-23", "issued_on_date": 2, "total_keys": 11}
     assert "@" not in caplog.text + json.dumps(result)
 
 
@@ -345,7 +356,7 @@ def test_without_the_key_report_the_token_counts_are_still_sent(
     result = handler.handler({}, None)
 
     message = sent_mail(handler)
-    assert "Tokens issued today: 2" in body_of(message)
+    assert "Tokens issued that day: 2" in body_of(message)
     assert f"API keys issued: NOT AVAILABLE today ({reason})." in body_of(message)
     assert list(message.iter_attachments()) == []
     assert result["total_keys"] is None

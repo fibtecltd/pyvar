@@ -56,6 +56,8 @@ refused by a guard, 5 the run or the check failed.
 
 Owner's decision of 2026-12-23 (it replaces "do not schedule it to e-mail the result"): the daily report to
 info@pyvar.com (07:00 UTC, one mail per environment) carries the counts in its text and the CSV as an attachment.
+The token count and the subject's date are for the last full UTC day; the key counts and the CSV (named by the day it
+was sent) are as they stand at the time of sending.
 
 - The script in this runbook is not what runs there. The API reads the same two counts itself (`api/key_report.py`,
   `GET /api/v1/internal/key-report`) and the report Lambda (`pyvar-cdk/lambda/token_report_publisher`) mails them.

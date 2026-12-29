@@ -35,6 +35,8 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **The daily token report counts the last full UTC day (`fix(report)`)** — the mail runs at 07:00 UTC and counted the current day, so anything after 07:00 appeared in no daily figure. `GET /internal/token-report` now returns the previous day, and its `issued_today` field is renamed `issued_on_date`. The CSV of API keys is unchanged and is named by the day it is sent.
+
 - **Stripe Tax on the Pro Checkout is on in prod, still in Stripe's test mode (`feat(infra)`)** — the owner's decision of 2026-12-17: the flag `stripe_automatic_tax_enabled` was on in dev (since 2026-11-24), the Stripe Tax set-up is done in the sandbox, and prod stays in the sandbox until Fibtec goes live, so prod takes what dev has. One line in the "prod" override of `pyvar-cdk/config.py` (the prod API task gets `STRIPE_AUTOMATIC_TAX_ENABLED=true` at the next deploy, prod approved last) and the expected value in `tests/test_cdk_stripe_tax_flag.py`; the Checkout then also sends `automatic_tax`, `tax_id_collection` and `customer_update` (name and address auto), never `invoice_creation` or `tax_behavior` (the Price is tax-inclusive). Nothing else changes: the checkout gate still lets only allowed accounts start a checkout, the keys are the test-mode ones, the webhook is untouched. `CLAUDE.md` section 3.5 and `docs/plan-pro-tier-stripe.md` (section 10 step 5 and 6) say so. Not covered: the outcome of the dev verification run is not recorded in the repository, and what section 10 lists as not verified (the VAT line and VAT ID on the invoice, a customer outside the UK, the address saved for renewals, the combination with Adaptive Pricing and the tax-inclusive Price) is still not verified; the first Pro payment on prod by an allowed account is where to see it.
 
 - **pyvar-mcp 0.3.2, and the domain skills say what runs with no key (`fix(plugins)`)** — the README (the PyPI description) said installing asks for a pyvar API key; Claude Code 2.1.351 does not ask (the key is a plugin option under Configure options), and the README now says so and that other versions may ask. The eight domain skills said "every function needs the user's pyvar API key" and "Needs a free pyvar API key" in their description, which stopped being true when the no-sign-up trial opened: each skill now says that, with the pyvar tools in the session and no key, only the functions `list_pyvar_functions` marks `available_without_key` run (the skill names its own domain's, from the lane's whitelist) within the trial's allowance (10 calls a day, 30 in all, read from config), and that any other function, or a spent allowance, needs a free key. The skill text names no server (the directory refuses that, `tests/test_plugin_directory_policy.py`). The plugin READMEs' key section follows. Patch versions: pyvar-mcp 0.3.2 (`pyproject.toml`, `plugin.json` and its pin); alm 1.2.3, credit-risk 1.2.4, derivatives 1.2.3, liquidity-risk 1.2.3, market-risk 1.2.3, operational-risk 1.2.3, portfolio-analytics 1.2.3, regulatory 1.3.3. `tests/test_skills_sync.py` pins the new text to the whitelist and the limits. The skills reach the directory only through a `plugins-release` pull request after this merges; pyvar-mcp 0.3.2 needs the tag `pyvar-mcp-v0.3.2`.
@@ -284,7 +286,7 @@ and versioning follows [Semantic Versioning](https://semver.org/).
   the aggregate rule): 30 requests per 300 s per address on `/api/v1/assistant/`, a backstop above the route's own quotas. Synth before and after (dev,
   staging and prod; asset hashes masked): per environment the API stack gains 8 metric filters, 8 alarms and one changed IAM policy, and the edge stack's
   web ACL gains the one rule; nothing is removed or replaced. Tests: `tests/test_cdk_assistant_infra.py` (19). Needs the commit before it: the app
-  reads the key from that secret. Pattern from the trial lane's alarms and fibtec-etlgen and fibtec-docugen's key handling.
+  reads the key from that secret. Pattern from the trial lane's alarms and the key handling of other Fibtec services.
 
 - **The dashboard shows which account is signed in (`feat(auth)`, issue #454)** — A person with more than one address could
   not tell, from the dashboard, which account a stored session, a key or a purchase belonged to. New read-only
@@ -602,7 +604,7 @@ and versioning follows [Semantic Versioning](https://semver.org/).
   A failed read is never a stale or empty key and is retried after 15 seconds; its log lines carry the secret's short name, the exception class and the
   AWS error code, never the value. `AnthropicClient` takes an optional `api_key`. `require_available` also writes one `assistant_budget_high` line (the
   ratio only) while the day's spend is at or above 80% of the cap, for the CDK alarm. Nothing is switched on: `assistant_typed_enabled` stays false
-  everywhere, and the secret does not exist yet. Pattern from fibtec-etlgen's `api/lib/secret_value.py`; the Stripe resolver's rules (a value in settings
+  everywhere, and the secret does not exist yet. Pattern: a call-time read with a short cache; the Stripe resolver's rules (a value in settings
   wins, nothing is read outside ECS). Tests: `tests/test_assistant_key.py` (15); the existing assistant tests still pass; `CLAUDE.md` 3.7.
 
 ### Changed
@@ -621,7 +623,7 @@ and versioning follows [Semantic Versioning](https://semver.org/).
   Adaptive Pricing is on. The owner's decision (2026-11-23) is that it stays on, for every Fibtec service, because payments are
   collected worldwide: `POST /billing/checkout` never sends `adaptive_pricing`. The session, the subscription it creates and the customer now carry `metadata[service]=pyvar`
   (`STRIPE_SERVICE`): the account is shared and Stripe sends every endpoint every event, so the other services can tell pyvar's
-  events from their own (TenGrade's webhook already ignores anything without its marker). pyvar's webhook does not read the
+  events from their own (another service's webhook already ignores anything without its marker). pyvar's webhook does not read the
   marker: it matches users by Stripe customer id. Tests: `tests/test_billing.py`.
 - **Tier e-mails no longer log the holder's address; the grant e-mail states the end date; the education ledger holds no address** —
   `send_tier_change_email` logs the address's domain (and the account id where the caller has it) instead of the address, and on a failed

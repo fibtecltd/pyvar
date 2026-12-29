@@ -180,7 +180,7 @@ Unit prices are list prices I assumed [A]: Fargate 0.5 vCPU + 1 GB about US$0.02
 | SES complaints or bounces | simulator `success+` addresses only, at most 5 an hour; no e-mail path at all in load tests |
 | Anthropic daily cap or a key limit | dev key only; session cap US$3.5; prod receives no assistant load; the dev app cap US$5 and audit pool US$2 stay |
 | Watchdog pin with no unpin tool | assistant load in dev only; in prod only the existing smoke style: 3 questions at most, after owner agreement |
-| Shared quotas and bill | session 0 reads Fargate and Spot vCPU quotas and stops if the test plus scale-out would pass 50% of the headroom; no quota request; the account is shared with etlgen, TenGrade, DocuGen and Stripe is never touched |
+| Shared quotas and bill | session 0 reads Fargate and Spot vCPU quotas and stops if the test plus scale-out would pass 50% of the headroom; no quota request; the account is shared with other services and Stripe is never touched |
 | Permanent rows in prod | `var_jobs` kept six years: `--max-jobs` per prod run (session 1 12 plus 8 cold and warm, session 3 8 plus 3, session 4 20, session 8 10, soak 30: about 100, re-run about 40 more), all with the prefix `stress-`; `api_usage` is prunable; education VaR pool untouched (cheap inline functions only for education claims) |
 | Trial-lane flags | prod at most 2 tickets and 3 calls; dev drain is followed by `trial_ctl.py` restore |
 | The agent's own power (deployer-like credentials [M p9 section 1]) | prompts name exact commands and a denied call is a STOP |

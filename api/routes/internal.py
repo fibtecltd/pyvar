@@ -148,23 +148,28 @@ async def token_report(
     see 0006_user_verified_at's migration docstring), for the scheduled
     pyvar-cdk/lambda/token_report_publisher email report.
 
-    Cumulative is always exact (COUNT of email_verified=true). issued_today
-    only reflects rows with a verified_at set today — rows verified before
-    0006_user_verified_at was deployed have no recorded day and are excluded
-    from issued_today (they're still counted in issued_cumulative).
+    The day counted is the last full UTC day. The report runs at 07:00 UTC, so
+    a count of the current day would leave everything after the run out of
+    every report.
+
+    Cumulative is always exact (COUNT of email_verified=true, at the time of
+    the request). issued_on_date only reflects rows with a verified_at on the
+    day counted — rows verified before 0006_user_verified_at was deployed have
+    no recorded day and are excluded from it (they're still counted in
+    issued_cumulative).
     """
     if user.tier != "internal":
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Internal service callers only.")
 
-    day_start = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
-    day_end = day_start + timedelta(days=1)
+    today_start = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+    day_start = today_start - timedelta(days=1)
 
     async with get_sessionmaker()() as session:
-        issued_today = (
+        issued_on_date = (
             await session.execute(
                 select(func.count())
                 .select_from(User)
-                .where(User.verified_at >= day_start, User.verified_at < day_end)
+                .where(User.verified_at >= day_start, User.verified_at < today_start)
             )
         ).scalar_one_or_none() or 0
 
@@ -177,7 +182,7 @@ async def token_report(
     return TokenReportResponse(
         env=cfg.app_env,
         date=day_start.date().isoformat(),
-        issued_today=issued_today,
+        issued_on_date=issued_on_date,
         issued_cumulative=issued_cumulative,
     )
 
