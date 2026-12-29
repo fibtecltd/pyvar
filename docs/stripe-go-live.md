@@ -8,9 +8,9 @@
 
 1. **Account.** Activated for live payments; business name, address and support contact; statement descriptor; receipts and
    branding.
-2. **Sandbox data in prod.** An account that ran a test checkout keeps its sandbox customer ID, and `api/routes/billing.py`
-   reuses it, so its live checkout would fail. For each such account, clear the stored customer ID and any Pro tier that came
-   from a test payment.
+2. **Sandbox data in prod.** An account that started a test checkout, finished or not, keeps its sandbox customer ID, and
+   `api/routes/billing.py` reuses it, so its live checkout would fail. For each such account, clear the stored customer ID and
+   any Pro tier that came from a test payment (no script does this yet).
 3. **Key.** A restricted key with only what the code calls (Customers, Checkout Sessions, customer portal); confirm the
    permission names in the sandbox first. Live keys go straight into AWS Secrets Manager: never into a chat, a file or a log.
 
