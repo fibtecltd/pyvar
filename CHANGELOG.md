@@ -140,6 +140,10 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 - **The stress test's accuracy checks stop failing on the engine's rounding (`fix(stress)`)** — session 4 of run `st-20261209`: the VaR scale check (gate 7) allows the 6-decimal rounding of `var_pct` and the cent rounding of `var_abs`; the homogeneity pass runs at 100 and 200 million and allows rounding on amounts only; a golden-diff line shows the two differing values and, for a foreign answer, the case it copied; the engine pass and the fresh-task bench run in a 4 GB task at 0.5 vCPU after being OOM-killed in 1 GB; the read-only probe prints account counts by tier and sign-up day (no address). The edge-block probe (`--profile wafprobe`) keeps sending after its 105 requests until the first 403 (a rate rule takes effect with a delay: session 2 saw no block), rests, then samples until the address is served again, and prints a `wafprobe-result` line with the requests before the first 403, the seconds to it and the recovery seconds. The scripts run from the API image, so this reaches prod with the next pipeline deploy.
 
+- **The load generator no longer drops requests when it falls behind (`fix(stress)`)** — once the job budget is spent it sends a cheap
+  call in place of a queued job, but on a stalled machine it planned every arrival before the first job had counted itself, and
+  the surplus was sent as nothing at all. Found by a test that failed once in CI; the test now stalls the clock on purpose.
+
 - **The pipeline's Synth project is now CodeBuild MEDIUM (`fix(cdk)`)** — the Synth step runs the whole test suite in one pytest
   process and peaked at about 2.3 GB of the 3 GB of SMALL (0.7 GB of headroom; one test that loaded aws-cdk-lib had killed the
   build with exit status 137, the merge of #472). `synth_code_build_defaults` in `pipeline_stack.py` sets MEDIUM (7 GB, 4 vCPU)

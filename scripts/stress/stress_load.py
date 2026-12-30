@@ -569,6 +569,7 @@ class Runner:
             mix["heavy"] = mix.get("heavy", 0.0) + 0.02
         inflight: set[asyncio.Task[None]] = set()
         loop = asyncio.get_running_loop()
+        planned_jobs = self.jobs  # counted here: a job counts itself only when its task starts, too late if we lag
         for offset in arrival_offsets(segments, args.arrivals == "poisson", self.rng):
             if self.stop.is_set():
                 break
@@ -580,12 +581,13 @@ class Runner:
             if wait > 0:
                 await _sleep_or_stop(self.stop, wait)
             cls = pick_class(mix, self.rng)
-            if cls == "queued" and self.jobs >= self.max_jobs:
+            if cls == "queued" and planned_jobs >= self.max_jobs:
                 cls = "cheap"
             self.serial += 1
             if len(inflight) >= args.max_inflight:
                 self.recorder.record(cls, -1, 0.0, offset)
                 continue
+            planned_jobs += cls == "queued"
             task = loop.create_task(self.one(cls, scheduled))
             inflight.add(task)
             task.add_done_callback(inflight.discard)
