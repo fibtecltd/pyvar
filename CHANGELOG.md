@@ -7,6 +7,14 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Anonymous visitors may ask the typed assistant in prod, inside their own share of the spend cap (`feat(assistant)`)** —
+  3 questions an hour per address, and at most `assistant_anon_budget_share` (30%) of the day's $5, their answers' audits
+  included. Past the share they get the cap's own refusal while signed-in accounts go on; the whole cap still stops
+  everyone. Enterprise stays closed and is now told so in words that are true for it. `scripts/assistant_ctl.py status`
+  shows the anonymous part. See `docs/assistant-runbook.md`, section 2, stage 4.
+
 ### Fixed
 
 - **The CDK versions are pinned, and CI's synth check can fail (`infra(cdk)`)** — `aws-cdk-lib` 2.280.0, its

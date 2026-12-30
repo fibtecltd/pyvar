@@ -10,7 +10,8 @@ Reasoning:
 - Anyone may ask, signed in or not (the portal's box works for a visitor). A bearer credential, if sent, is
   validated like on every other route and picks the tier: the quota and the model. Dependency order, fixed
   below: available (switches, kill switch, spend cap) -> allowed (the allowlist, while it is on: signed-in
-  accounts in the operator's set only) -> model client (a missing key) -> concurrency slot -> per-caller quota ->
+  accounts in the operator's set only) -> anonymous share (an anonymous visitor, while anonymous use is under its
+  part of the cap) -> model client (a missing key) -> concurrency slot -> per-caller quota ->
   the handler. A refusal at any step costs the visitor no quota and costs no model call.
 - `answer_question` is synchronous (the SDK client blocks), so it runs in a worker thread; the slot count bounds
   how many threads one API task spends on it.
@@ -19,7 +20,7 @@ Reasoning:
   its own counts line. The usage middleware writes one api_usage row (domain "assistant"), as for every
   /api/v1 path: path, tier, status, duration, no text.
 - After the answer, its dollar cost is added to the day's spend (api/assistant/store.py) so the circuit breaker
-  can open; a failure to record is counted and logged, never shown to the visitor.
+  can open, and to the anonymous part of it when nobody was signed in (the answer's audit too); a failure to record is counted and logged, never shown to the visitor.
 - An unexpected exception (a bug, not a model failure, which `answer_question` turns into static text) is
   logged with its stack and answered with the same 503 `assistant_unavailable`, so the page shows the static
   hint instead of a bare 500.
@@ -31,6 +32,7 @@ import asyncio
 import dataclasses
 import time
 import uuid
+from functools import partial
 
 import structlog
 from fastapi import APIRouter, BackgroundTasks, Depends
@@ -45,6 +47,7 @@ from api.assistant.deps import (
     model_for,
     refuse,
     require_allowed,
+    require_anonymous_share,
     require_available,
     tier_label,
 )
@@ -78,6 +81,7 @@ router = APIRouter(prefix="/assistant", tags=["assistant"])
     dependencies=[
         Depends(require_available),
         Depends(require_allowed),
+        Depends(require_anonymous_share),
         Depends(
             get_model_client
         ),  # resolved here so a missing key is refused before the quota is used
@@ -183,6 +187,8 @@ async def ask(
                 )
                 metrics.PINNED_SERVED.labels(when="post").inc()
 
+    # one adder for the answer and its audit, so that both are charged to the caller's side of the cap
+    add_spend = partial(store.add_spend, anonymous=user is None)
     seconds = time.monotonic() - started
     model_tier = tier_label(answer.served)
     metrics.ANSWERS.labels(
@@ -191,14 +197,14 @@ async def ask(
     metrics.ANSWER_SECONDS.observe(seconds)
     if answer.cost > 0:
         metrics.COST_USD.labels(model_tier=model_tier).inc(answer.cost)
-        await store.add_spend(answer.cost)
+        await add_spend(answer.cost)
     if watchdog is not None and answer.source == LIVE and tier != "enterprise":
         # decided and run after the response has gone: the question and the answer stay in memory until then
         background.add_task(
             audit_after,
             watchdog=watchdog,
             runner=runner,
-            add_spend=store.add_spend,
+            add_spend=add_spend,
             client=client,
             model=cfg.assistant_gate_model,
             question=body.question,

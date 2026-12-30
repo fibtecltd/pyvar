@@ -486,9 +486,12 @@ async def test_spend_under_the_budget_still_answers_and_a_pushed_over_budget_clo
 ) -> None:
     monkeypatch.setattr(cfg, "assistant_daily_budget_usd", 0.005)
     gateway.use(ok_reply(cost=0.004), ok_reply(cost=0.004), ok_reply())
-    assert (await gateway.post()).status_code == 200  # 0.004 spent, under 0.005
-    assert (await gateway.post()).status_code == 200  # the cap is checked before, not during
-    third = await gateway.post()  # 0.008 spent: closed
+    token = create_access_token(
+        "user-a", "free"
+    )  # an anonymous visitor stops earlier, at their share
+    assert (await gateway.post(token=token)).status_code == 200  # 0.004 spent, under 0.005
+    assert (await gateway.post(token=token)).status_code == 200  # checked before, not during
+    third = await gateway.post(token=token)  # 0.008 spent: closed
     assert third.status_code == 503 and third.json()["detail"]["code"] == "assistant_budget"
 
 

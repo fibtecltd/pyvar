@@ -7,7 +7,7 @@ Rationale: single source of truth; pydantic-settings validates types at startup.
 from functools import lru_cache
 from urllib.parse import quote
 
-from pydantic import SecretStr, model_validator
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # The signing secret config.py falls back to when JWT_SECRET is not set. Public, so it must never
@@ -298,6 +298,10 @@ class Settings(BaseSettings):
     # The spend is read from Redis before every question and, unlike the rate limiter, fails closed
     # (api/assistant/store.py). Kill switch without a deploy: SET pyvar:assistant:kill 1 (DEL to undo).
     assistant_daily_budget_usd: float = 5.0
+    # The part of that cap that anonymous visitors may use, their answers' audits included; past it they get the cap's own
+    # refusal and signed-in accounts go on, up to the whole cap (api/assistant/deps.py::require_anonymous_share).
+    # 0.3 of $5 is $1.50 a day (reasoning: docs/assistant-runbook.md section 2, stage 4).
+    assistant_anon_budget_share: float = Field(default=0.3, ge=0.0, le=1.0)
     assistant_max_usd_per_question: float = 0.15
     assistant_max_seconds_per_question: float = 30.0
     assistant_max_concurrent: int = 8  # answers in flight per API task; more get 503 busy

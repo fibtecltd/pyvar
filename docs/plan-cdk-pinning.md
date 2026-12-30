@@ -1,7 +1,8 @@
 # Plan: pin the AWS CDK (decided 2026-12-21, applied in this repo 2026-12-30)
 
 The owner decided on **one shared set of CDK versions for every Fibtec repo that uses CDK** (and the
-claude-docker image), bumped together, each repo changed in its own dedicated PR. This is the record for this repo.
+claude-docker image), bumped together, each repo changed in its own dedicated PR. Here the owner folded it into #528 with two other changes
+(2026-12-30). This is the record for this repo.
 
 ## The pinned set
 
@@ -31,7 +32,8 @@ writes in `cdk.out/manifest.json`. The self-mutation step takes a new CLI one ru
 The job piped `cdk synth` into `tail`, so its exit code was lost. It passed on all three PRs whose log was read (#526,
 #527, #528) although the synth had failed: for want of AWS credentials for the lookups, and on 2026-12-29 (#527, #528) also because the CLI it
 installed was too old for the library. Now nothing is piped, and `.github/cdk-ci-context.json` answers the three lookups
-(availability zones, the two worker AMIs) for the dummy account 123456789012. A new lookup needs a new line in that file;
+(availability zones, the two worker AMIs) for the dummy account 123456789012. With both in place the synth passes on
+master, and on those three PRs too: their `pyvar-cdk/` is the same, so nothing else was hidden. A new lookup needs a new line in that file;
 without it the check fails, which is intended.
 
 ## Why

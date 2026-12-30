@@ -23,8 +23,9 @@ its tests; since 2026-11-28 these have also run live: in dev the kill-switch and
 | Who may ask | CDK flag `assistant_allowlist_enabled` | yes | on: only accounts in the set (section 3); off: everyone the other switches admit |
 | The set of accounts | `scripts/ops/assistant-allow.sh` (section 3) | no | per account, at once |
 | The kill switch | `scripts/assistant_ctl.py kill on` or `kill off` in an ECS one-off (section 4) | no | on: 503 `assistant_disabled` for everyone, at once |
-| An audience, by quota | `assistant_quota_anon_per_hour`, `assistant_quota_<free\|pro\|enterprise>_daily` set to 0 | yes | 503 `assistant_closed` for that audience ("open to signed-in free and Pro accounts at the moment"), no quota taken, no model call, nobody else affected |
+| An audience, by quota | `assistant_quota_anon_per_hour`, `assistant_quota_<free\|pro\|enterprise>_daily` set to 0 | yes | 503 `assistant_closed` for that audience (anonymous: "open to signed-in free and Pro accounts at the moment"; an account: "not open to this type of account yet"), no quota taken, no model call, nobody else affected |
 | The day's spend | `assistant_daily_budget_usd` (5.0) | yes | at the cap: 503 `assistant_budget` until 00:00 UTC |
+| Anonymous visitors' part of it | `assistant_anon_budget_share` (0.3 of the cap, `ASSISTANT_ANON_BUDGET_SHARE`) | yes | at the share: the same 503 `assistant_budget` for anonymous visitors only; signed-in accounts go on |
 | Today's spend counter | `scripts/assistant_ctl.py spend set` or `clear` (section 4), for drills | no | over the cap: 503 `assistant_budget`; cleared: the route reopens |
 
 ## 2. Opening the route in stages (decision E7, 2026-11-26)
@@ -86,7 +87,21 @@ its tests; since 2026-11-28 these have also run live: in dev the kill-switch and
    reached (two questions do not, and the route reports no quota headers; the 429 path is tested through the route with a scripted model), an enterprise
    or internal account refused by the zero quota, Sentry. **No one but the two smoke tests had asked** by 11:20Z on 12-03, so the first read of real
    traffic (the stage 3 check prompt) has nothing to read yet.
-4. **Anonymous visitors**, then **enterprise** (enterprise answers are not audited until the synchronous reader is built).
+4. **Anonymous visitors** (the owner's decision of 2026-12-30, #528; live when that is merged and prod is deployed): 3 questions an
+   hour per address (`assistant_quota_anon_per_hour=3` in `pyvar-cdk/config.py`) and at most 30% of the day's cap
+   (`assistant_anon_budget_share`), so anonymous use cannot spend what signed-in accounts depend on. **Enterprise** stays closed (its
+   answers are not audited until the synchronous reader is built). Back out: the anonymous quota to 0 and deploy, or at once,
+   for everyone, `scripts/assistant_ctl.py kill on`.
+   *The bar, read by the owner on 2026-12-30:* all eight `pyvar-prod-assistant-*` alarms OK, last state change 2026-11-26, so
+   none fired during stage 3. The alarm on spend is at 80% of the cap, so the 50% line was not read separately.
+   *Why 30%.* An answer costs about $0.0007 and its audit about $0.008, and at low volume nearly every answer is audited, so plan
+   on $0.0087 each. $1.50 is then about 170 fully audited anonymous answers a day (57 visitors at 3 each), and the $3.50 that
+   anonymous use can never touch is about 400 signed-in ones (10 free accounts using all their 40). Anonymous use alone also stays
+   under the 50% bar below and the 80% alarm. Nothing is known yet about real anonymous volume: read `status` (section 4) after a week
+   and move the share if anonymous visitors are refused while the total stays low.
+   *What the share does not cover:* questions in flight when it is reached still finish; the eight answer slots per API task
+   and the $2 a day for audits are still common to everyone, so a burst of anonymous questions can cause a passing
+   503 `assistant_busy` or leave fewer audits for signed-in answers.
 
 Move to the next step only when, over the step: no pin is unresolved, the day's spend peaked below 50% of the cap, no
 scrub incident was found, and every alarm that fired is explained. Each step is the owner's decision.
