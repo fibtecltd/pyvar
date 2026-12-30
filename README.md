@@ -196,7 +196,7 @@ python scripts/db.py sql              # print SQL without applying
 
 ```bash
 cd pyvar-cdk
-pip install -r requirements.txt && npm install -g aws-cdk
+pip install -r requirements.txt && npm install -g aws-cdk@2.1152.0
 cdk bootstrap aws://ACCOUNT/eu-west-1
 cdk bootstrap aws://ACCOUNT/us-east-1
 cdk deploy pyvar-pipeline --context account=ACCOUNT

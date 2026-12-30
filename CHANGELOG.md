@@ -7,6 +7,14 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **The CDK versions are pinned, and CI's synth check can fail (`infra(cdk)`)** — `aws-cdk-lib` 2.280.0, its
+  `cloud-assembly-schema` 56.3.0 and the CLI 2.1152.0 are exact in both requirements files, the pipeline (Synth and
+  self-mutation) and CI, held equal by `tests/test_cdk_version_pins.py`; before, each merge deployed with whichever CDK was
+  newest. The `cdk-synth` job piped its output into `tail`, which hid a failed synth: it no longer does, and
+  `.github/cdk-ci-context.json` answers the lookups for the dummy account. See `docs/plan-cdk-pinning.md`.
+
 ### Added
 
 - **The nine Claude Code tutorials are on pyvar.com (`feat(portal)`)** — `portal/tutorial-plugin-*.html`, built by `scripts/generate_portal_tutorials.py` from `docs/tutorials/plugin-*.md` with their 35 screenshots (copied to `portal/tutorial-img/`, with each file's own width and height; only the plugin pages may carry images). The tutorials index has a "Nine more, for Claude Code" section, the site-links block a "Claude Code tutorials" column, the sitemap nine more entries, and each domain tutorial page a link to the plugin page of its domain. They need no key: the pages say so. `tests/test_portal_tutorials.py` pins the pages, the images (the docs copies, alt text, size, none left over), the index section, the cross-links and that the app serves a page and an image through the portal mount. Not covered: nothing was loaded from pyvar.com itself; the pages were opened from a local static server.
