@@ -32,7 +32,11 @@ _PATTERNS = (
         rf"(?<!{_B64})(?={_B64}*[A-Z])(?={_B64}*[a-z])(?={_B64}*\d){_B64}{{40,}}={{0,2}}(?!{_B64})"
     ),
 )
-_EMAIL = re.compile(r"(?<![\w.+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+(?![\w-])")
+# The lookbehind names every character of the local part, so a run of them is tried once, from its start, and not again
+# from each "%" inside it (quadratic in the length of the run until #529).
+_EMAIL = re.compile(
+    r"(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+(?![\w-])"
+)
 
 
 def scrub_secrets(text: str) -> tuple[str, int]:

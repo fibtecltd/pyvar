@@ -108,7 +108,8 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 - **An invalid question costs a visitor nothing (`fix(assistant)`)** — an empty, too long or malformed question to the typed assistant
   got its 422 but still used one of the caller's questions, of which an anonymous visitor has 3 an hour. The quota is now counted
-  only after the body is valid.
+  only after the body is valid. Two hardenings beside it, neither of them exploitable before: the e-mail scrub is linear in the
+  length of the text, and the bank file's name is taken from the catalogue entry.
 
 - **The CDK versions are pinned, and CI's synth check can fail (`infra(cdk)`)** — `aws-cdk-lib` 2.280.0, its
   `cloud-assembly-schema` 56.3.0 and the CLI 2.1152.0 are exact in both requirements files, the pipeline (Synth and
