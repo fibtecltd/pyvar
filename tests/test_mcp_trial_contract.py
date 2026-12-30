@@ -76,6 +76,9 @@ def lane_on(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     store = TrialStore(redis, clock)
     monkeypatch.setattr(trial_routes, "get_store", lambda: store)
     monkeypatch.setattr(lane.cfg, "trial_pow_bits", 6)
+    # This file tests the contract between client and lane, not speed: with the real 1 s deadline a slow CI runner
+    # answered one of these calls with the deadline's 504. tests/test_trial_routes.py tests the deadline itself.
+    monkeypatch.setattr(lane.cfg, "trial_deadline_seconds", 60.0)
     monkeypatch.setattr(trial_routes, "_busy", False)
     http = TestClient(APP, base_url=BASE)
     requests: list[tuple[str, str, dict[str, str]]] = []

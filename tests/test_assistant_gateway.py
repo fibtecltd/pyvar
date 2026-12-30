@@ -350,6 +350,26 @@ async def test_a_malformed_body_is_a_422_and_calls_nothing(
     assert client.calls == []
 
 
+@pytest.mark.parametrize("bad", [{}, {"question": ""}, {"question": "x" * 501}])
+async def test_a_malformed_body_uses_none_of_the_quota(
+    gateway: Gateway, monkeypatch: pytest.MonkeyPatch, bad: dict[str, Any]
+) -> None:
+    monkeypatch.setattr(cfg, "assistant_quota_anon_per_hour", 1)
+    monkeypatch.setattr(cfg, "assistant_quota_free_daily", 1)
+    gateway.use(ok_reply(), ok_reply())
+    signed_in = create_access_token("user-quota", "free")
+    for caller in ({"ip": "203.0.113.70"}, {"token": signed_in}):
+        for _ in range(3):
+            assert (await gateway.post(bad, **caller)).status_code == 422
+        assert (await gateway.post(**caller)).status_code == 200  # the one question is still there
+        assert (await gateway.post(**caller)).status_code == 429  # and a good one is counted
+
+
+async def test_a_validation_error_is_listed_once(gateway: Gateway) -> None:
+    detail = (await gateway.post({"question": ""})).json()["detail"]
+    assert [error["loc"] for error in detail] == [["body", "question"]]
+
+
 async def test_a_question_of_exactly_500_characters_is_accepted(gateway: Gateway) -> None:
     gateway.use(ok_reply())
     assert (await gateway.post({"question": "x" * 500})).status_code == 200

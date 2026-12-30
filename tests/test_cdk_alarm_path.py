@@ -25,7 +25,6 @@ DEPLOYED_BY_HAND = {
     "ami_stack": "the Image Builder pipeline (CLAUDE.md section 11)",
     "local_package_stack": "a build that is started by hand",
     "alb_waf_stack": "a fallback for running without CloudFront, not deployed with it",
-    "observability_stack": "a dashboard: it alerts nobody",
 }
 
 
@@ -48,6 +47,12 @@ def test_every_application_stack_is_deployed_by_the_pipeline() -> None:
     in_app = imported_stacks(source(CDK / "app.py"))
     assert "alerts_stack" in in_app and set(DEPLOYED_BY_HAND) <= in_app
     assert in_app - imported_stacks(stage()) == set(DEPLOYED_BY_HAND)
+
+
+def test_the_stage_updates_the_live_dashboard_stack() -> None:
+    call = stage()[stage().index("observability = ObservabilityStack(") :]
+    assert 'stack_name=f"{prefix}-observability"' in call[: call.index("\n        )")]
+    assert "observability.add_dependency(api)" in stage()
 
 
 def test_the_stage_updates_the_live_alerts_stack_and_does_not_make_a_second_one() -> None:

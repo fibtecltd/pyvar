@@ -225,7 +225,7 @@ AWS:        CELERY_BROKER_URL = sqs://
   the ASG's rolling update replaces the workers in that stage; a checkout that fails stops the boot
   (`set -euo pipefail`), so the instance never starts Celery on other code. Do not add a `|| true`.
 - A stack that app.py builds reaches dev and prod only if PyvarDeployStage (pipeline_stack.py) builds it too, with the
-  same pinned stack_name. alerts_stack was missing there until 2026-12-30 and was deployed by hand.
+  same pinned stack_name. alerts_stack and observability_stack were missing there until #529 and were deployed by hand.
   tests/test_cdk_alarm_path.py lists the few stacks that are left out on purpose.
 - Every SNS topic that alarms publish to has a weekly test alarm (stacks/alarm_path_test.py) and a line in the daily report
   mail, which says CHECK THE ALARMS in its subject when a test failed, did not run or had no subscriber. A new alert topic
@@ -368,9 +368,11 @@ AWS:        CELERY_BROKER_URL = sqs://
   measurement run has been approved and read (docs/assistant-phase0-results.md).
 - Dependency order is fixed (routes.py): require_available (switches, kill switch, daily spend cap)
   -> require_allowed (the allowlist, while it is on) -> require_anonymous_share (anonymous visitors only: their part of
-  the cap) -> get_model_client -> limit_concurrency -> enforce_assistant_rate_limit -> handler. A question refused at any step
-  must cost the visitor no quota and cost no model call. Keep that order
-  (tests/test_assistant_allowlist.py reads it from the route).
+  the cap) -> get_model_client -> limit_concurrency -> counted_question (the body's own rules, then
+  enforce_assistant_rate_limit) -> handler. A question refused at any step, an empty or too long one included, must cost
+  the visitor no quota and cost no model call. Keep that order (tests/test_assistant_allowlist.py reads it from the
+  route), and keep the quota behind a dependency that declares the body: FastAPI runs all the others before it reports a
+  bad body.
 - The allowlist (`assistant_allowlist_enabled`, off by default; the CDK flag sets ASSISTANT_ALLOWLIST_ENABLED only
   where it is true) is for the first weeks of the typed route in prod: only signed-in accounts in the Redis set
   `pyvar:assistant:allow` may ask; an anonymous visitor or an unlisted account gets 503 `assistant_closed`, before

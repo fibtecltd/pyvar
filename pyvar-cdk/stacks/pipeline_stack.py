@@ -1476,6 +1476,7 @@ class PyvarDeployStage(cdk.Stage):
         from stacks.data_stack import DataStack
         from stacks.edge_stack import EdgeStack
         from stacks.network_stack import NetworkStack
+        from stacks.observability_stack import ObservabilityStack
         from stacks.public_data_stack import PublicDataStack
         from stacks.queue_stack import QueueStack
         from stacks.ses_events_stack import SesEventsStack
@@ -1609,6 +1610,16 @@ class PyvarDeployStage(cdk.Stage):
             ses_events=ses_events,
             env=env_primary,
         )
+        # The dashboard pyvar-{env}-overview, also deployed by hand until then; the stacks are live in dev and prod
+        # (docs/p9-soak-test-status.md), so the pinned stack_name updates them too.
+        observability = ObservabilityStack(
+            self,
+            f"{prefix}-observability",
+            stack_name=f"{prefix}-observability",
+            cfg=cfg,
+            api=api,
+            env=env_primary,
+        )
 
         data.add_dependency(network)
         queue.add_dependency(network)
@@ -1630,3 +1641,4 @@ class PyvarDeployStage(cdk.Stage):
         alerts.add_dependency(api)  # references api.alb for the latency and 5xx alarms
         alerts.add_dependency(compute)  # references compute.worker_error_metric
         alerts.add_dependency(ses_events)  # references ses_events.suppression_metric
+        observability.add_dependency(api)  # references api.alb for the ALB widgets

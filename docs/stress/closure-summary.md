@@ -62,7 +62,7 @@ The edge rate rule blocked the test address after about 123 to 134 requests and 
 - The keep-alive setting on a live task was never probed (the security group admits only the load balancer); the evidence is 0 ALB 502s in more than 28,000 requests across the two soaks.
 - The Aurora writer-CPU alarm now reads the cluster's writer role; its data was not read after the deploy.
 - The assistant's offline harness was not re-run since the guard changes (last measured 3.4% flagged against a 4% limit); the kill switch, the spend cap and the busy path were never exercised in prod by this test (the 2026-11-28 run is the evidence).
-- One CI test (`test_mcp_trial_contract`, a 1 s inline deadline) failed once on a slow runner and passed on re-run: a timing-sensitive test.
+- One CI test (`test_mcp_trial_contract`, a 1 s inline deadline) failed once on a slow runner and passed on re-run: a timing-sensitive test. Fixed in #529: the test no longer depends on the 1 s deadline.
 
 ### 9. Left in prod by the test
 About 215 `stress-` rows in the VaR audit table (kept six years by the retention rule), `api_usage` rows (about 15,000 from the last soak alone; prunable), per-subject counters that expire by 2027-01-10; the simulator accounts were erased and confirmed. Nothing is running and no alarm needs clearing.
