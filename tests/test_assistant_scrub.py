@@ -129,6 +129,10 @@ def test_an_address_after_a_letter_with_an_accent_loses_all_it_can() -> None:
     )
 
 
+def test_addresses_with_nothing_but_a_sign_between_them_are_both_removed() -> None:
+    assert scrub.scrub_secrets("a@example.com%b@example.com") == (scrub.EMAIL_MARKER * 2, 2)
+
+
 def test_a_run_of_percent_signs_is_scrubbed_in_linear_time() -> None:
     started = (
         time.perf_counter()
