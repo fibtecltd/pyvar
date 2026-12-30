@@ -25,7 +25,7 @@ inbox: the Monday mails are the proof of that, so look at them now and then (and
 | --- | --- | --- |
 | `OK, last test ...` | the last test went through | nothing |
 | `waiting for its first test` | the test alarm was created or changed in the last 8 days and has not run | wait for Monday, or section 3 |
-| `TEST FAILED` | CloudWatch could not publish to the topic | read the reason (section 3, second command). "Not authorized" means the topic's policy lost the statement `AllowCloudWatchAlarmsPublish` of `alerts_stack.py`: run the pipeline again, then test again |
+| `TEST FAILED` | CloudWatch could not publish to the topic | read the reason (section 3, second command). "Not authorized" means the topic's policy lost the statement `AllowCloudWatchAlarmsPublish` of `alerts_stack.py`: run the pipeline again, then test again. If the alerts stack is what fails in the pipeline, repair the policy by hand (section 6) |
 | `NOBODY SUBSCRIBED` | no confirmed subscriber | subscribe an address (section 4) and confirm it from the mail AWS sends. Every alert mail has an unsubscribe link: one click on it causes this |
 | `NO TEST in the last 8 days` | the schedule did not run, or the alarm was already in ALARM | look at the schedule `<topic>-path-test` in EventBridge Scheduler and at the alarm's history |
 | `NOT CHECKED (...)` | the report could not read the result | the name in brackets is AWS's error code; `AccessDenied` is the report's role (`token_report_stack.py`) |
@@ -62,6 +62,25 @@ The subscription counts only once the link in AWS's mail has been clicked.
 - **Each alarm one by one.** What refused them was the topic's policy, which treats every alarm of the account alike, so one alarm
   per topic stands for all of them. An alarm whose actions someone switched off in the console is not noticed.
 - **The budget's own mails.** AWS Budgets publishes under its own statement of the topic's policy.
+
+## 6. Repairing a topic's policy by hand
+
+Only when the pipeline cannot do it, for example because an update of the alerts stack failed and CloudFormation went back to an
+older policy. It replaces the whole policy, so start from the live one.
+
+1. Save the live policy:
+   `aws sns get-topic-attributes --region eu-west-1 --topic-arn <topic ARN> --query Attributes.Policy --output text > policy.json`
+2. Keep every statement in it and add this one to `Statement` (`<region>`, `<account>` and `<topic ARN>` filled in):
+
+   ```
+   {"Sid": "AllowCloudWatchAlarmsPublish", "Effect": "Allow",
+    "Principal": {"Service": "cloudwatch.amazonaws.com"}, "Action": "sns:Publish", "Resource": "<topic ARN>",
+    "Condition": {"StringEquals": {"aws:SourceAccount": "<account>"},
+                  "ArnLike": {"aws:SourceArn": "arn:aws:cloudwatch:<region>:<account>:alarm:*"}}}
+   ```
+3. Write it back:
+   `aws sns set-topic-attributes --region eu-west-1 --topic-arn <topic ARN> --attribute-name Policy --attribute-value file://policy.json`
+4. Test the topic (section 3).
 
 Code: `pyvar-cdk/stacks/alarm_path_test.py` (alarm and schedule), `pyvar-cdk/lambda/token_report_publisher/handler.py` (the mail).
 A new topic for alarms needs both: `tests/test_cdk_alarm_path.py` fails without them.
