@@ -53,7 +53,7 @@ The failover took about 30 to 33 s with 0 failed requests, twice, but the submit
 After a hard kill, jobs are redelivered after the 60 s visibility timeout: last results at 129 s and 174.5 s (limit 240 s), none lost in four valid trials. The killed worker's own log lines are missing, so a duplicate execution on it is NOT SEEN. One worker is always on; replacements took 54 to 135 s. The graceful arm has one valid trial; the second was not obtainable with jobs that run 0.3 to 0.5 s.
 
 ### 6. MEDIUM, regulatory: two accuracy areas were not covered through the API
-The API-level accuracy pass (397 cases x 3 repeats, 0 mismatches, also under concurrency) did not cover the P&L-attribution zone edges and the six IRRBB shocks (`not_covered`). The validation suite (716 tests) covers the engine, not the API path.
+The API-level accuracy pass (397 cases x 3 repeats, 0 mismatches, also under concurrency) did not cover the P&L-attribution zone edges and the six IRRBB shocks (`not_covered`). The validation suite (716 tests) covers the engine, not the API path. Since #529 `tests/test_regulatory_accuracy_api.py` covers both through the API in CI (not against the live service): the zone limits from both sides, and the shocks against the standard's own worked examples.
 
 ### 7. LOW to MEDIUM: shared addresses
 The edge rate rule blocked the test address after about 123 to 134 requests and served it again after about 256 s. Visitors behind one address (a campus, an office) share that block.
