@@ -27,7 +27,7 @@ import pytest
 import structlog.testing
 
 from api.assistant import deps
-from api.assistant.deps import CLOSED_AUDIENCE
+from api.assistant.deps import CLOSED_ACCOUNT, CLOSED_AUDIENCE
 from api.assistant.routes import router
 from api.assistant.store import ALLOW_KEY, KILL_KEY, AssistantStore, StoreUnavailable, spend_key
 from api.middleware.auth import create_access_token
@@ -197,6 +197,7 @@ def test_the_route_runs_the_checks_in_the_order_claude_md_describes() -> None:
     order = [
         "require_available",
         "require_allowed",
+        "require_anonymous_share",
         "get_model_client",
         "limit_concurrency",
         "enforce_assistant_rate_limit",
@@ -282,7 +283,7 @@ async def test_a_daily_quota_of_0_closes_that_tier_and_no_other(
 async def test_stage_three_is_open_to_signed_in_free_and_pro_accounts_only(
     gw: Gateway, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # The prod configuration of stage 3 (pyvar-cdk/config.py): the allowlist off, and a quota of 0 for anonymous visitors
+    # The prod configuration of stage 3, the way back from stage 4: the allowlist off, and a quota of 0 for anonymous visitors
     # and for enterprise (which also covers the service tier "internal"). Free, education and Pro accounts ask within their
     # own daily quotas; the others get the closed refusal, with no model call and no quota taken.
     monkeypatch.setattr(cfg, "assistant_allowlist_enabled", False)
@@ -298,9 +299,10 @@ async def test_stage_three_is_open_to_signed_in_free_and_pro_accounts_only(
         await gw.post(token=create_access_token("user-ent", "enterprise")),
         await gw.post(token=create_access_token("user-int", "internal")),
     ]
-    for refused in closed_out:
+    messages = [CLOSED_AUDIENCE, CLOSED_ACCOUNT, CLOSED_ACCOUNT]
+    for refused, message in zip(closed_out, messages, strict=True):
         assert refused.status_code == 503 and code_of(refused) == "assistant_closed"
-        assert refused.json()["detail"]["message"] == CLOSED_AUDIENCE
+        assert refused.json()["detail"]["message"] == message
     assert len(client.calls) == 3
 
 

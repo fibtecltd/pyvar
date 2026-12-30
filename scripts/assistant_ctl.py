@@ -4,7 +4,9 @@
 Reasoning:
 - The typed route's two emergency controls live in Redis, not in a deploy (api/assistant/store.py): the kill switch
   `pyvar:assistant:kill` (any value turns the route off at once, on every API task) and today's spend in millionths
-  of a dollar `pyvar:assistant:spend:<UTC date>` (the circuit breaker that stops the route at the daily cap). Until
+  of a dollar `pyvar:assistant:spend:<UTC date>` (the circuit breaker that stops the route at the daily cap), with
+  its anonymous part beside it (`pyvar:assistant:spend-anon:<UTC date>`: `status` shows it, `spend clear` removes both
+  so anonymous visitors are let back in too, and `spend set` changes the total only). Until
   now the only way to touch them was a Redis client inside the VPC. This script is that client, with the same
   keys the application reads and nothing else: it never touches the allowlist (scripts/assistant_allow.py), the
   watchdog's keys or any other key.
@@ -56,6 +58,7 @@ from api.assistant.store import (  # noqa: E402
     KILL_KEY,
     MICRO,
     SPEND_TTL_SECONDS,
+    anon_spend_key,
     spend_key,
 )
 from config import get_settings  # noqa: E402
@@ -82,6 +85,7 @@ def read_status(client: Any, now: dt.datetime | None = None) -> dict[str, Any]:
     cfg = get_settings()
     raw = client.get(spend_key(moment))
     micro = int(raw) if raw else 0
+    anon_micro = int(client.get(anon_spend_key(moment)) or 0)
     budget = float(cfg.assistant_daily_budget_usd)
     return {
         "environment": cfg.app_env,
@@ -89,6 +93,8 @@ def read_status(client: Any, now: dt.datetime | None = None) -> dict[str, Any]:
         "kill_switch": client.get(KILL_KEY) is not None,
         "spend_micro_usd": micro,
         "spend_usd": micro / MICRO,
+        "anon_spend_micro_usd": anon_micro,
+        "anon_share_usd": round(budget * cfg.assistant_anon_budget_share, 6),
         "daily_budget_usd": budget,
         "spend_ratio": round(micro / MICRO / budget, 4) if budget > 0 else None,
         "allowlist_members": int(client.scard(ALLOW_KEY)),
@@ -117,6 +123,8 @@ def format_status(info: dict[str, Any]) -> str:
             f"kill switch     {kill}",
             f"spend today     ${info['spend_usd']:.6f} of ${info['daily_budget_usd']:.2f} ({ratio}), "
             f"UTC {info['date_utc']}; exactly {info['spend_micro_usd']} millionths",
+            f"of it anonymous ${info['anon_spend_micro_usd'] / MICRO:.6f} of ${info['anon_share_usd']:.2f}; "
+            f"exactly {info['anon_spend_micro_usd']} millionths",
             f"allowlist       {info['allowlist_members']} account(s) in the set",
             f"this task's settings: {flags}",
         ]
@@ -207,7 +215,8 @@ def run(argv: list[str], client: Any | None = None, now: dt.datetime | None = No
                 if refused is not None:
                     return refused
                 redis_client.delete(key)
-                print(f"{key}: {before or 0} -> removed")
+                redis_client.delete(anon_spend_key(moment))  # its own command: another hash slot
+                print(f"{key}: {before or 0} -> removed, with its anonymous part")
     except OSError as exc:  # redis.exceptions.ConnectionError is an OSError subclass
         print(f"cannot reach the cache: {type(exc).__name__}", file=sys.stderr)
         return 3

@@ -30,7 +30,13 @@ from redis.exceptions import ConnectionError as RedisConnectionError
 
 from api.assistant import deps
 from api.assistant import store as store_module
-from api.assistant.store import ALLOW_KEY, KILL_KEY, SPEND_TTL_SECONDS, spend_key
+from api.assistant.store import (
+    ALLOW_KEY,
+    KILL_KEY,
+    SPEND_TTL_SECONDS,
+    anon_spend_key,
+    spend_key,
+)
 from api.middleware.auth import create_access_token
 from config import get_settings
 from tests.test_assistant_gateway import FakeRedis, Gateway, ok_reply
@@ -124,7 +130,7 @@ def test_the_script_uses_the_applications_own_keys() -> None:
     assert ctl.SPEND_TTL_SECONDS == store_module.SPEND_TTL_SECONDS
 
 
-def test_only_the_three_keys_are_ever_touched(shared: Shared) -> None:
+def test_only_the_four_keys_are_ever_touched(shared: Shared) -> None:
     for argv in (
         ["status"],
         ["kill", "on"],
@@ -133,7 +139,8 @@ def test_only_the_three_keys_are_ever_touched(shared: Shared) -> None:
         ["spend", "clear", "--yes"],
     ):
         assert run(shared, *argv) == 0
-    assert {key for _, key in shared.calls} <= {KILL_KEY, ALLOW_KEY, spend_key(NOW)}
+    allowed = {KILL_KEY, ALLOW_KEY, spend_key(NOW), anon_spend_key(NOW)}
+    assert {key for _, key in shared.calls} <= allowed
 
 
 # ── status ──────────────────────────────────────────────────────────────────────
@@ -247,6 +254,17 @@ def test_spend_changes_in_prod_need_yes_prod(shared: Shared, prod: None) -> None
     assert shared.data[spend_key(NOW)] == "42"
     assert run(shared, "spend", "clear", "--yes", "--yes-prod") == 0
     assert spend_key(NOW) not in shared.data
+
+
+def test_status_shows_the_anonymous_part_and_clear_removes_it(
+    shared: Shared, capsys: pytest.CaptureFixture[str]
+) -> None:
+    shared.data[spend_key(NOW)], shared.data[anon_spend_key(NOW)] = "42", "40"
+    assert run(shared, "status", "--json") == 0
+    info = json.loads(capsys.readouterr().out)
+    assert info["anon_spend_micro_usd"] == 40 and info["anon_share_usd"] == 1.5
+    assert run(shared, "spend", "clear", "--yes") == 0
+    assert anon_spend_key(NOW) not in shared.data  # else anonymous visitors stay refused
 
 
 def test_spend_clear_removes_only_todays_key(shared: Shared) -> None:

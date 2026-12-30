@@ -361,8 +361,8 @@ AWS:        CELERY_BROKER_URL = sqs://
   environment until the privacy and terms pages name the model provider (plan 4.6) and the second
   measurement run has been approved and read (docs/assistant-phase0-results.md).
 - Dependency order is fixed (routes.py): require_available (switches, kill switch, daily spend cap)
-  -> require_allowed (the allowlist, while it is on) -> get_model_client -> limit_concurrency
-  -> enforce_assistant_rate_limit -> handler. A question refused at any step
+  -> require_allowed (the allowlist, while it is on) -> require_anonymous_share (anonymous visitors only: their part of
+  the cap) -> get_model_client -> limit_concurrency -> enforce_assistant_rate_limit -> handler. A question refused at any step
   must cost the visitor no quota and cost no model call. Keep that order
   (tests/test_assistant_allowlist.py reads it from the route).
 - The allowlist (`assistant_allowlist_enabled`, off by default; the CDK flag sets ASSISTANT_ALLOWLIST_ENABLED only
@@ -372,14 +372,15 @@ AWS:        CELERY_BROKER_URL = sqs://
   `assistant_store_unavailable`, which the CDK alarm counts). It holds account ids (users.external_id), never
   addresses, and is managed with scripts/assistant_allow.py (wrapper scripts/ops/assistant-allow.sh) through
   /internal/admin/assistant/allow, admin token only. It was on in prod from 2026-11-28 (stage 2 of the rollout) and is off there from
-  stage 3 (#475, the owner's go of 2026-12-02, effective when merged): signed-in free and Pro accounts may ask and anonymous visitors and
-  enterprise are closed out by `assistant_quota_anon_per_hour=0` and `assistant_quota_enterprise_daily=0` in pyvar-cdk/config.py
+  stage 3 (#475, the owner's go of 2026-12-02, effective when merged): signed-in free and Pro accounts may ask. Since the
+  first half of stage 4 (the owner's decision of 2026-12-30, #528, effective when merged and deployed) anonymous visitors may too, 3 questions an
+  hour per address (`assistant_quota_anon_per_hour=3`); enterprise is closed out by `assistant_quota_enterprise_daily=0` in pyvar-cdk/config.py
   (tests/test_cdk_assistant_infra.py pins the flags and the two quotas); dev and staging leave it off. To keep an audience out WITHOUT the allowlist, set its quota
   to 0 (`assistant_quota_anon_per_hour`, `assistant_quota_<tier>_daily`): a 0 quota is the 503 `assistant_closed` refusal from
   `require_allowed` (not a 429 that says to try again), takes no quota, calls no model and leaves every other caller alone. Runbook: docs/assistant-runbook.md.
 - The kill switch and today's spend counter are written by scripts/assistant_ctl.py, run in an ECS one-off of the
   API task (ECS Exec is off; the image carries scripts/), exactly as scripts/trial_ctl.py is. It touches only the
-  kill key, today's spend key and (read-only) the allowlist key. `kill on` stops the route and never asks;
+  kill key, today's two spend keys (the total and its anonymous part) and (read-only) the allowlist key. `kill on` stops the route and never asks;
   `kill off`, `spend set` and `spend clear` are dry runs without --yes and need --yes-prod in a prod task.
 - Every Redis command the typed route and its watchdog issue names ONE key (api/assistant/single_key.py: `get_each`,
   `delete_each`). The cache is ElastiCache Serverless in cluster mode, which refuses a command over keys in different
@@ -399,6 +400,11 @@ AWS:        CELERY_BROKER_URL = sqs://
   This is the opposite of the rate limiter, on purpose: it protects a paid external API. Recording
   the spend after an answer fails open and is counted. The quota applies to every tier, enterprise
   included.
+- Anonymous use has its own share of the day's cap, `assistant_anon_budget_share` (0.3, so $1.50 of $5; the owner's
+  decision of 2026-12-30), so that it can never spend the cap signed-in accounts depend on. Anonymous dollars are counted
+  in the total AND in `pyvar:assistant:spend-anon:<UTC day>`; at the share an anonymous visitor gets the cap's own 503
+  `assistant_budget`, signed-in callers go on up to the whole cap. The audit of an anonymous answer (about ten times its
+  cost) is charged there too: keep the one `add_spend` of routes.py for both. tests/test_assistant_anonymous_share.py.
 - The key is read at call time by api/assistant/key.py (settings first; inside an ECS task the secret
   `pyvar/<env>/anthropic-api-key`, cached 60 s; the client is rebuilt when the value changes, so a rotation
   needs no deploy). Never inject it through ECS `secrets={}`: a missing or unreadable secret would stop

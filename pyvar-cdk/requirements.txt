@@ -1,2 +1,5 @@
-aws-cdk-lib>=2.130.0
+# The same two pins as ../requirements.txt: change both files and the CLI together
+# (docs/plan-cdk-pinning.md; tests/test_cdk_version_pins.py).
+aws-cdk-lib==2.280.0
+aws-cdk.cloud-assembly-schema==56.3.0
 constructs>=10.0.0

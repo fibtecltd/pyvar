@@ -110,8 +110,8 @@ Typed-question assistant (api/assistant/routes.py, POST /api/v1/assistant/ask, o
 AssistantRateLimitPerIp (24): 30 requests per 300 s per source address, scoped to that path (the same URL-decoded,
 normalised starts-with match as the trial rules) and placed BEFORE AggregateRateLimit (25), so a flood on the
 assistant is stopped here and does not use up the 6,000 that every other caller shares. It is a backstop for abuse,
-far above what a person types: the route's own quotas (anonymous 10 an hour per address; 40, 200 and 500 a day by
-tier) are the real limits. The menu buttons are static files under /assistant/bank/, not under this path.
+far above what a person types: the route's own quotas (anonymous 10 an hour per address, 3 in prod; 40, 200 and 500 a
+day by tier) are the real limits. The menu buttons are static files under /assistant/bank/, not under this path.
 """
 
 from __future__ import annotations

@@ -90,7 +90,7 @@ def cdk_config() -> ModuleType:
         # The owner's launch decisions of 2026-11-26 and 2026-11-28 (docs/assistant-runbook.md section 2): the typed
         # route and its watchdog ran in dev first (passed 2026-11-28) and went to prod behind an allowlist (stage 2).
         # Nothing is on in staging. Stage 3 (#475, the owner's go of 2026-12-02) removed the allowlist line in prod: every
-        # signed-in free and Pro account may ask, anonymous visitors and enterprise are kept out by a quota of 0.
+        # signed-in free and Pro account may ask. Since 2026-12-30 anonymous visitors may too; enterprise is kept out by a 0.
         ("assistant_typed_enabled", {"dev": True, "staging": False, "prod": True}),
         ("assistant_watchdog_enabled", {"dev": True, "staging": False, "prod": True}),
         ("assistant_allowlist_enabled", {"dev": False, "staging": False, "prod": False}),
@@ -113,16 +113,15 @@ def test_wherever_typed_is_on_the_watchdog_is_on() -> None:
             assert cfg.assistant_watchdog_enabled, env
 
 
-def test_in_prod_without_the_allowlist_anonymous_visitors_and_enterprise_stay_out_by_a_zero_quota() -> (
+def test_in_prod_anonymous_visitors_get_3_an_hour_and_enterprise_stays_out_by_a_zero_quota() -> (
     None
 ):
-    # Stage 3 opens the route to signed-in free and Pro accounts only (docs/assistant-runbook.md section 2). With the
-    # allowlist off nothing else keeps anonymous visitors (10 an hour per IP by default) and enterprise or internal
-    # accounts (500 a day, answers not audited) out, so a typed route in prod without the allowlist needs both quotas at 0
-    # until stage 4 changes this test.
+    # Stage 4, first half (docs/assistant-runbook.md section 2; the owner's decision of 2026-12-30). With the allowlist
+    # off only a quota of 0 keeps enterprise and internal accounts (500 a day by default, answers not audited) out, and
+    # without the 3 the application's default of 10 an hour per address would apply to anonymous visitors.
     prod = cdk_config().PyvarConfig.for_env("prod")
     assert prod.assistant_typed_enabled and not prod.assistant_allowlist_enabled
-    assert prod.assistant_quota_anon_per_hour == 0
+    assert prod.assistant_quota_anon_per_hour == 3
     assert prod.assistant_quota_enterprise_daily == 0
 
 

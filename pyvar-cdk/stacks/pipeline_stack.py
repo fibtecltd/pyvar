@@ -233,6 +233,9 @@ _ECR_LIFECYCLE_POLICY = (
     + str(_ECR_KEEP_NEWEST)
     + '},"action":{"type":"expire"}}]}'
 )
+# The CDK CLI, one exact version for the Synth step and the self-mutation step. It must be new enough for the
+# pinned aws-cdk.cloud-assembly-schema (requirements.txt); bump them together (docs/plan-cdk-pinning.md).
+_CDK_CLI_VERSION = "2.1152.0"
 _IMAGE_HASH_SSM_PARAM = "/pyvar/pipeline/last-image-relevant-hash"
 _IMAGE_TAG_SSM_PARAM = "/pyvar/pipeline/last-image-tag"
 
@@ -828,10 +831,9 @@ class PipelineStack(Stack):
                 "pip install -r pyvar-cdk/requirements.txt",
                 # CDK CLI — not preinstalled on the CodeBuild image; aws-cdk-lib
                 # (the Python construct library, installed above) is a separate
-                # package from the `cdk` CLI binary itself. Pin to major version
-                # 2 to match aws-cdk-lib, same as the pipeline's own self-mutation
-                # buildspec (npm install -g aws-cdk@2).
-                "npm install -g aws-cdk@2",
+                # package from the `cdk` CLI binary itself. The exact version, the
+                # same as the pipeline's own self-mutation step (cli_version below).
+                f"npm install -g aws-cdk@{_CDK_CLI_VERSION}",
                 # Security scan — fail pipeline on HIGH/CRITICAL findings
                 "pip install bandit",
                 "bandit -r . -ll -x tests/ || (echo 'Security issues found' && exit 1)",
@@ -878,6 +880,9 @@ class PipelineStack(Stack):
             "Pipeline",
             pipeline_name=f"pyvar-{cfg.env_name}-pipeline",
             synth=synth,
+            # The CLI of the self-mutation step. A change here takes effect one run late: the step
+            # that applies it still uses the previous CLI.
+            cli_version=_CDK_CLI_VERSION,
             docker_enabled_for_synth=True,
             docker_enabled_for_self_mutation=True,
             pipeline_type=codepipeline.PipelineType.V2,  # W6: V2 removes daily execution limit

@@ -1,24 +1,40 @@
-# Plan: pin the AWS CDK (decided 2026-12-21, not applied)
+# Plan: pin the AWS CDK (decided 2026-12-21, applied in this repo 2026-12-30)
 
-The owner decided on **one shared pair of CDK versions for every Fibtec repo that uses CDK** (and the
-claude-docker image), bumped together, each repo changed in its own dedicated PR. **Nothing in
-this repo is pinned yet.** This note records the decision and what the pinning PR will change; it is under `docs/`
-on purpose (see "Why this is a note first").
+The owner decided on **one shared set of CDK versions for every Fibtec repo that uses CDK** (and the
+claude-docker image), bumped together, each repo changed in its own dedicated PR. Here the owner folded it into #528 with two other changes
+(2026-12-30). This is the record for this repo.
 
-## What is unpinned today
+## The pinned set
 
-| Where | Today |
-|---|---|
-| `requirements.txt` (line 59) | `aws-cdk-lib>=2.130.0` |
-| `pyvar-cdk/requirements.txt` (line 1) | `aws-cdk-lib>=2.130.0` (the same line, in a second file) |
-| `.github/workflows/ci.yml`, job `cdk-synth`, step "Install CDK" | `npm install -g aws-cdk` (whatever is latest) |
-| `pyvar-cdk/stacks/pipeline_stack.py`, the Synth step (`npm install -g aws-cdk@2`) | the major version only |
-| the pipeline's own steps (self-mutation, asset publishing) | no `cli_version` is set on the pipeline, so CDK Pipelines' default applies |
+| Part | Version | Where |
+|---|---|---|
+| `aws-cdk-lib` | 2.280.0 | `requirements.txt` and `pyvar-cdk/requirements.txt` |
+| `aws-cdk.cloud-assembly-schema` | 56.3.0 | the same two files |
+| CDK CLI (`aws-cdk` on npm) | 2.1152.0 | `_CDK_CLI_VERSION` in `pyvar-cdk/stacks/pipeline_stack.py` (Synth step and self-mutation step), `.github/workflows/ci.yml`, `README.md` |
 
-The deploy path is CodePipeline: a push to `master` that is not docs-only runs Test, Build and the **dev deploy**,
-and prod waits for a manual approval. So today a merge deploys dev with whichever CDK version is newest that day,
-and no one reads a `cdk diff` first. That is the difference from the other repos, whose deploys are run by hand
-behind a diff gate.
+`tests/test_cdk_version_pins.py` fails if one of these stops being exact or differs from the others.
+
+- **Why not the candidate pair of 2026-12-21 (2.279.0 and 2.1151.0).** 2.280.0 came out on 2026-12-28, and the pipeline
+  run of #527 (merged 2026-12-29, live in prod) installed the newest library. That it was 2.280.0 is inferred from the
+  dates, not read from the build log. Pinning 2.279.0 would then have been a downgrade: between the two, CDK's own helper
+  Lambdas move from Node.js 24 to 26.
+- **Why the schema is pinned too.** `aws-cdk-lib` accepts a range of it, and a newer schema raises the oldest CLI that may
+  read the output: 56.3.0 asks for 2.1152.0, and 56.4.0 (2026-12-29) for 2.1153.0. With the CLI fixed and the schema free,
+  the pin could break by itself.
+- **Not pinned:** `cdk-assets` in the pipeline's asset steps (CDK Pipelines installs the latest, which is meant to read
+  older output), and `constructs` (`>=10.0.0`; the library itself holds it below 11).
+
+**To bump:** change the three versions together, in one PR, with the CLI at least the `minimumCliVersion` that `cdk synth`
+writes in `cdk.out/manifest.json`. The self-mutation step takes a new CLI one run late.
+
+## What CI's synth check was hiding
+
+The job piped `cdk synth` into `tail`, so its exit code was lost. It passed on all three PRs whose log was read (#526,
+#527, #528) although the synth had failed: for want of AWS credentials for the lookups, and on 2026-12-29 (#527, #528) also because the CLI it
+installed was too old for the library. Now nothing is piped, and `.github/cdk-ci-context.json` answers the three lookups
+(availability zones, the two worker AMIs) for the dummy account 123456789012. With both in place the synth passes on
+master, and on those three PRs too: their `pyvar-cdk/` is the same, so nothing else was hidden. A new lookup needs a new line in that file;
+without it the check fails, which is intended.
 
 ## Why
 
@@ -31,27 +47,15 @@ behind a diff gate.
   library it synthesizes.
 - `>=2.130.0` has a floor but no ceiling, so a future major version would be installed on the next run.
 
-## What the pinning PR will change
+## The other places
 
-1. `requirements.txt` and `pyvar-cdk/requirements.txt`: the library line to `==<version>`, **both files together**.
-2. `.github/workflows/ci.yml` (`cdk-synth`): `npm install -g aws-cdk@<version>`.
-3. `pyvar-cdk/stacks/pipeline_stack.py`: the Synth step's `npm install -g aws-cdk@<version>` (not `@2`), and
-   `cli_version` set on the pipeline, so its own steps use the same CLI.
-4. A test that reads the requirements text (no test imports `aws-cdk-lib`: CLAUDE.md, testing rule 5) and fails if
-   either library line stops being `==`, or if the two differ.
-5. This note, updated to say the pair and the date it was applied.
+The claude-docker image and the other repos are not changed by this PR; their CLI must never be older than a repo's
+library asks for, so the image goes first when they are pinned.
 
-**Candidate pair, not verified for this repo:** library 2.279.0, CLI 2.1151.0 (the shared container's on
-2026-12-20). The PR's `cdk-synth` job is what shows whether `pyvar-cdk` synthesizes at it.
+## What merging a pin costs
 
-**Order:** the claude-docker image first, so its CLI is never older than a repo's library; then each repo. A later
-bump changes the pair in all of them.
-
-## Why this is a note first, and what the pinning PR costs
-
-- This file is under `docs/`, one of the eight directories `_TRIGGER_EXCLUDED_PATHS` leaves out of the push trigger
-  (CLAUDE.md, section 8.1), so merging it starts **no** CodePipeline run.
 - **The pinning PR is not pipeline-safe.** It changes `requirements.txt`, `pyvar-cdk/` and a test outside the
-  excluded directories, so merging it starts a real run (Test, Build, dev deploy) that installs the pinned pair.
+  excluded directories, so merging it starts a real run (Test, Build, dev deploy) that installs the pinned set.
+  `requirements.txt` is also part of the API image, so the image is rebuilt and the API and the workers roll.
   Before merging: read the PR's `cdk-synth` output, say plainly that the merge runs the pipeline, and treat the dev
   deploy as the first proof; approve prod only after the dev run shows no change beyond CDK's helper resources.

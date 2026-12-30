@@ -162,7 +162,7 @@ jobs:
 
       - name: Install CDK
         run: |
-          npm install -g aws-cdk
+          npm install -g aws-cdk@2.1152.0
           pip install -r pyvar-cdk/requirements.txt
 
       - name: CDK synth (dev, no deploy)
@@ -172,11 +172,15 @@ jobs:
           CDK_DEFAULT_ACCOUNT: "123456789012"
           CDK_DEFAULT_REGION: eu-west-1
         run: |
+          # The lookups (availability zones, worker AMIs) need AWS, which CI has not got: give the dummy account
+          # fixed answers. cdk.context.json is gitignored, so this copy is never committed.
+          cp .github/cdk-ci-context.json pyvar-cdk/cdk.context.json
           cd pyvar-cdk
-          cdk synth \
+          # No pipe here: `| tail` hid cdk's exit code, so a synth that failed still passed this check.
+          cdk synth --quiet \
             --context env=dev \
             --context account=123456789012 \
-            --no-asset-metadata 2>&1 | tail -20
+            --no-asset-metadata
 
   # ── 5. Docker build check ─────────────────────────────────────────────────
   docker:

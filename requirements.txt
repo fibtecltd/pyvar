@@ -56,7 +56,11 @@ structlog>=24.1.0
 bandit[toml]>=1.7.8
 
 # ── AWS CDK ───────────────────────────────────────────────────
-aws-cdk-lib>=2.130.0
+# Pinned on purpose: bump these two, pyvar-cdk/requirements.txt and the CLI together
+# (docs/plan-cdk-pinning.md; tests/test_cdk_version_pins.py). cloud-assembly-schema is pinned
+# because a newer one, which aws-cdk-lib accepts, raises the oldest CLI that may be used.
+aws-cdk-lib==2.280.0
+aws-cdk.cloud-assembly-schema==56.3.0
 constructs>=10.0.0
 
 # ── Testing & dev tooling ────────────────────────────────────

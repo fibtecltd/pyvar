@@ -5,13 +5,13 @@ Reasoning:
 - Everything here is a FastAPI dependency, so a test replaces the model client, the store or the catalogue with
   `app.dependency_overrides` and the production path is otherwise the one that runs.
 - Order matters and is fixed in routes.py: `require_available` (the switches, then the spend cap),
-  `require_allowed` (the allowlist, while it is on), `get_model_client` (a missing key) and `limit_concurrency`
-  run BEFORE the per-caller quota, so a question refused because the service is off, over budget, closed to this
+  `require_allowed` (the allowlist, while it is on), `require_anonymous_share` (anonymous visitors' part of the
+  cap), `get_model_client` (a missing key) and `limit_concurrency` run BEFORE the per-caller quota, so a question refused because the service is off, over budget, closed to this
   caller, not set up or busy does not use up the visitor's quota and calls no model.
 - Refusals are 503 with a JSON `detail` of {code, message, hint}. The hint is static text that is true whether or
   not the model is reachable: the menu buttons need no model, and the catalogue is on the home page. Codes:
-  `assistant_disabled` (flags or kill switch), `assistant_budget` (the day's spend cap; Retry-After is the time
-  to 00:00 UTC), `assistant_unavailable` (the spend store or the model key cannot be reached), `assistant_busy`
+  `assistant_disabled` (flags or kill switch), `assistant_budget` (the day's spend cap, or for an anonymous
+  visitor their share of it; Retry-After is the time to 00:00 UTC), `assistant_unavailable` (the spend store or the model key cannot be reached), `assistant_busy`
   (this API task is already answering `assistant_max_concurrent` questions), `assistant_closed` (the allowlist is
   on and this caller is anonymous or not in it).
 - The allowlist (`assistant_allowlist_enabled`, off by default) is for the first weeks in prod: only signed-in
@@ -42,6 +42,7 @@ from api.assistant import metrics
 from api.assistant.key import resolve_key
 from api.assistant.store import (
     AssistantStore,
+    Gate,
     StoreUnavailable,
     get_store,
     seconds_until_utc_midnight,
@@ -62,7 +63,10 @@ logger = structlog.get_logger()
 HINT = "The buttons on each function page still work, and every function is listed on the home page (/)."
 CLOSED = "Typed questions are open to a small group of accounts at the moment."
 # The same refusal for an audience the owner keeps out with a quota of 0 while the allowlist is off (docs/assistant-runbook.md
-# section 2, stage 3): a visitor must not be told to "try again in an hour" for a door that is not open yet.
+# section 2): a visitor must not be told to "try again in an hour" for a door that is not open yet. The first is for
+# anonymous visitors, the second for an account whose tier is closed (enterprise), and is true whoever else may ask.
+CLOSED_ACCOUNT = "Typed questions are not open to this type of account yet."
+SPENT = "The assistant has reached its limit for today and will be back after midnight UTC."
 CLOSED_AUDIENCE = "Typed questions are open to signed-in free and Pro accounts at the moment."
 MODEL_TIERS = ("haiku", "sonnet", "opus", "fable")
 
@@ -137,8 +141,12 @@ def get_model_client() -> ModelClient:
     return _client
 
 
-async def require_available(store: AssistantStore = Depends(get_store)) -> None:
-    """503 unless both switches are on, the kill switch is clear and today's spend is under the cap."""
+async def require_available(store: AssistantStore = Depends(get_store)) -> Gate:
+    """503 unless both switches are on, the kill switch is clear and today's spend is under the cap.
+
+    Returns:
+        What the store said, for `require_anonymous_share` (read once per question).
+    """
     if not (cfg.assistant_enabled and cfg.assistant_typed_enabled):
         refuse("assistant_disabled", "Typed questions are not switched on.")
     now = dt.datetime.now(dt.timezone.utc)
@@ -155,11 +163,8 @@ async def require_available(store: AssistantStore = Depends(get_store)) -> None:
     if ratio >= BUDGET_HIGH_RATIO:
         logger.warning("assistant_budget_high", ratio=round(ratio, 2))
     if gate.spent_usd >= budget:
-        refuse(
-            "assistant_budget",
-            "The assistant has reached its limit for today and will be back after midnight UTC.",
-            retry_after=seconds_until_utc_midnight(now),
-        )
+        refuse("assistant_budget", SPENT, retry_after=seconds_until_utc_midnight(now))
+    return gate
 
 
 def quota_of(user: TokenPayload | None) -> int:
@@ -176,7 +181,7 @@ async def require_allowed(
     """Who may ask. While `assistant_allowlist_enabled` is on: 503 `assistant_closed` unless the caller is a signed-in
     account in the operator's set, and 503 `assistant_unavailable` if the set cannot be read. Then, always: 503
     `assistant_closed` for a caller whose quota is 0, the way the owner keeps an audience out while the allowlist is off
-    (anonymous visitors and enterprise at stage 3); it asks nothing of Redis and costs no quota or model call. A quota
+    (enterprise at stage 4); it asks nothing of Redis and costs no quota or model call. A quota
     of 1 or more is `enforce_assistant_rate_limit`'s business, later in the chain.
     """
     tier = assistant_tier(user)
@@ -195,7 +200,28 @@ async def require_allowed(
         if not allowed:
             refuse("assistant_closed", CLOSED, tier=tier)
     if quota_of(user) <= 0:
-        refuse("assistant_closed", CLOSED_AUDIENCE, tier=tier)
+        refuse("assistant_closed", CLOSED_AUDIENCE if user is None else CLOSED_ACCOUNT, tier=tier)
+
+
+async def require_anonymous_share(
+    user: TokenPayload | None = Depends(get_optional_user),
+    gate: Gate = Depends(require_available),
+) -> None:
+    """503 `assistant_budget`, in the cap's own words, for an anonymous visitor once anonymous use has spent its share.
+
+    The share is `assistant_anon_budget_share` of the day's cap and counts the audits of anonymous answers too. A
+    signed-in caller always passes: the rest of the cap is theirs, and only the cap itself (`require_available`) stops
+    them. Like the cap it is checked before a question, so those in flight may overshoot it a little.
+    """
+    share = cfg.assistant_anon_budget_share * cfg.assistant_daily_budget_usd
+    if user is None and gate.anon_spent_usd >= share:
+        now = dt.datetime.now(dt.timezone.utc)
+        refuse(
+            "assistant_budget",
+            SPENT,
+            retry_after=seconds_until_utc_midnight(now),
+            tier=assistant_tier(user),
+        )
 
 
 async def limit_concurrency() -> AsyncIterator[None]:

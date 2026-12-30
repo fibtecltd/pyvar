@@ -77,7 +77,7 @@ class PyvarConfig:
     # assistant_quota_enterprise_daily: 10 an hour per IP and 500 a day). None leaves the app's default; a number, 0
     # included, is passed as ASSISTANT_QUOTA_ANON_PER_HOUR / ASSISTANT_QUOTA_ENTERPRISE_DAILY. A quota of 0 answers 429
     # and calls no model (tests/test_assistant_allowlist.py): it keeps an audience out while the allowlist is off
-    # (docs/assistant-runbook.md section 2, stage 3: signed-in free and Pro accounts only, anonymous visitors and
+    # (docs/assistant-runbook.md section 2; at stage 3 signed-in free and Pro accounts only, anonymous visitors and
     # enterprise at stage 4). The enterprise quota also covers the service tier "internal" (api/tiers.py).
     assistant_quota_anon_per_hour: int | None = None
     assistant_quota_enterprise_daily: int | None = None
@@ -364,12 +364,13 @@ class PyvarConfig:
                 # `clear`. To turn it off by deploy, remove these three lines.
                 assistant_typed_enabled=True,
                 assistant_watchdog_enabled=True,
-                # Stage 3 (docs/assistant-runbook.md section 2; the owner's go of 2026-12-02 to put it in #475): the
-                # allowlist line of stage 2 is gone, so every signed-in free and Pro account may ask (each within its
-                # daily quota); anonymous visitors and enterprise stay out with a quota of 0 until stage 4 (enterprise
-                # answers are not audited yet). To close the route at once without a deploy: scripts/assistant_ctl.py
-                # kill on. To go back to an allowlist, restore `assistant_allowlist_enabled=True` and drop the two quotas.
-                assistant_quota_anon_per_hour=0,
+                # Stage 4, first half (docs/assistant-runbook.md section 2; the owner's decision of 2026-12-30): every
+                # signed-in free and Pro account may ask within its daily quota, and so may an anonymous visitor, 3
+                # questions an hour per address and only while anonymous use is under its own share of the day's cap
+                # (the app's assistant_anon_budget_share). Enterprise stays out with a quota of 0 (its answers are not
+                # audited yet). To close the route at once without a deploy: scripts/assistant_ctl.py kill on. To go
+                # back to stage 3, set the anonymous quota to 0.
+                assistant_quota_anon_per_hour=3,
                 assistant_quota_enterprise_daily=0,
                 # Education tier on in prod (the owner's go, 2026-11-25): grants are made by hand with
                 # scripts/education_grant.py (docs/plan-education-tier.md). To close it again, remove this

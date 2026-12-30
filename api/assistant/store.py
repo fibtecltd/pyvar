@@ -9,13 +9,17 @@ Reasoning:
   * a kill switch, the key `pyvar:assistant:kill`. Any value turns the route off at once on every task, with
     no deploy: `redis-cli SET pyvar:assistant:kill 1`; `DEL` turns it back on. (The deploy-time flag
     `assistant_typed_enabled` is the other half of the switch; this one is for an incident.)
-- Both are read before every question, by one GET each issued together, NOT by one MGET: the cache is ElastiCache
+- A second counter holds the part of the day's spend that anonymous visitors caused, their answers' audits included:
+  they may use only their share of the cap (`assistant_anon_budget_share`, api/assistant/deps.py::
+  require_anonymous_share), so they cannot close the route for signed-in accounts. It is a sum, with nothing about a
+  visitor. The first counter stays the total: every dollar is in it, whoever asked.
+- They are read before every question, by one GET each issued together, NOT by one MGET: the cache is ElastiCache
   Serverless (cluster mode), where a command over keys in different hash slots is refused with CROSSSLOT, and these
-  two keys are in slots 11155 and 729 (the first live dev run answered 503 on every request because of it; see
-  api/assistant/single_key.py). Every command in this module names ONE key.
-- A third key, the set `pyvar:assistant:allow` of account ids, is read only while `assistant_allowlist_enabled` is on
-  (api/assistant/deps.py::require_allowed, managed with scripts/assistant_allow.py). It fails closed like the other
-  two: if it cannot be read, nobody is let in.
+  keys share no slot (the first live dev run answered 503 on every request because of it; see
+  api/assistant/single_key.py). Every command, and every transaction, in this module names ONE key.
+- Another key, the set `pyvar:assistant:allow` of account ids, is read only while `assistant_allowlist_enabled` is on
+  (api/assistant/deps.py::require_allowed, managed with scripts/assistant_allow.py). It fails closed like the
+  others: if it cannot be read, nobody is let in.
 - Unlike the rate limiter, reading this FAILS CLOSED. The limiter fails open because it is an anti-abuse
   measure and a cache blip must not lock everyone out of the compute API. This is the cost control for a
   paid external API: if the spend cannot be read, the route cannot know whether the cap has been reached, so
@@ -46,6 +50,7 @@ logger = structlog.get_logger()
 KILL_KEY = "pyvar:assistant:kill"
 ALLOW_KEY = "pyvar:assistant:allow"
 SPEND_PREFIX = "pyvar:assistant:spend:"
+ANON_SPEND_PREFIX = "pyvar:assistant:spend-anon:"
 MICRO = 1_000_000
 SPEND_TTL_SECONDS = 3 * 86_400
 
@@ -60,16 +65,23 @@ class Gate:
 
     Attributes:
         killed: the kill switch is set.
-        spent_usd: model dollars recorded so far today (UTC).
+        spent_usd: model dollars recorded so far today (UTC), whoever asked.
+        anon_spent_usd: the part of `spent_usd` that anonymous visitors caused.
     """
 
     killed: bool
     spent_usd: float
+    anon_spent_usd: float = 0.0
 
 
 def spend_key(now: dt.datetime) -> str:
     """The Redis key of the UTC day containing `now`."""
     return f"{SPEND_PREFIX}{now.astimezone(dt.timezone.utc).date().isoformat()}"
+
+
+def anon_spend_key(now: dt.datetime) -> str:
+    """The Redis key of the anonymous part of the spend, for the UTC day containing `now`."""
+    return f"{ANON_SPEND_PREFIX}{now.astimezone(dt.timezone.utc).date().isoformat()}"
 
 
 def seconds_until_utc_midnight(now: dt.datetime) -> int:
@@ -113,15 +125,17 @@ class AssistantStore:
         return self._redis()
 
     async def gate(self, now: dt.datetime | None = None) -> Gate:
-        """The kill switch and today's spend: one GET per key, issued together (see api/assistant/single_key.py).
+        """The kill switch and today's spend, total and anonymous: one GET per key, issued together (see api/assistant/single_key.py).
 
         Raises:
             StoreUnavailable: the keys could not be read (fail closed, see the module docstring).
         """
         now = now or dt.datetime.now(dt.timezone.utc)
         try:
-            killed, spent = await get_each(self._redis(), [KILL_KEY, spend_key(now)])
-            return Gate(killed is not None, int(spent or 0) / MICRO)
+            killed, spent, anon = await get_each(
+                self._redis(), [KILL_KEY, spend_key(now), anon_spend_key(now)]
+            )
+            return Gate(killed is not None, int(spent or 0) / MICRO, int(anon or 0) / MICRO)
         except (
             Exception
         ) as exc:  # noqa: BLE001 — any storage or parsing failure means "cannot tell"
@@ -138,17 +152,23 @@ class AssistantStore:
         except Exception as exc:  # noqa: BLE001 - any storage failure means "cannot tell"
             raise StoreUnavailable(type(exc).__name__) from exc
 
-    async def add_spend(self, usd: float, now: dt.datetime | None = None) -> None:
-        """Add `usd` to today's spend. Fails open: an error is logged and counted, never raised."""
+    async def add_spend(
+        self, usd: float, now: dt.datetime | None = None, *, anonymous: bool = False
+    ) -> None:
+        """Add `usd` to today's spend, and to its anonymous part when `anonymous`. Fails open: an error is logged and
+        counted, never raised. The total goes first, so a failure between the two never hides a dollar from the cap.
+        """
         micro = round(usd * MICRO)
         if micro <= 0:
             return
-        key = spend_key(now or dt.datetime.now(dt.timezone.utc))
+        now = now or dt.datetime.now(dt.timezone.utc)
+        keys = [spend_key(now), anon_spend_key(now)] if anonymous else [spend_key(now)]
         try:
-            async with self._redis().pipeline(transaction=True) as pipe:
-                pipe.incrby(key, micro)
-                pipe.expire(key, SPEND_TTL_SECONDS)
-                await pipe.execute()
+            for key in keys:  # a transaction each: the two keys are in different hash slots
+                async with self._redis().pipeline(transaction=True) as pipe:
+                    pipe.incrby(key, micro)
+                    pipe.expire(key, SPEND_TTL_SECONDS)
+                    await pipe.execute()
         except Exception as exc:  # noqa: BLE001 — the visitor already has the answer
             SPEND_NOT_RECORDED.inc()
             logger.warning(
