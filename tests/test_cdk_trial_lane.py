@@ -297,9 +297,10 @@ def _pipeline_stage_source() -> str:
 
 
 def test_every_stack_that_creates_a_trial_alarm_is_deployed_by_the_pipeline() -> None:
-    """The first version of trial lane PR 3 put five alarms in alerts_stack.py, which is deployed by hand and is
+    """The first version of trial lane PR 3 put five alarms in alerts_stack.py, which was then deployed by hand and
     not in the pipeline's stage: they merged, passed CI and never reached dev. A stack that creates a trial alarm
-    must be one PyvarDeployStage deploys, and alerts_stack must create none."""
+    must be one PyvarDeployStage deploys (tests/test_cdk_alarm_path.py asks it of every application stack).
+    """
     stage = _pipeline_stage_source()
     with_alarms = [
         path.stem
@@ -313,9 +314,6 @@ def test_every_stack_that_creates_a_trial_alarm_is_deployed_by_the_pipeline() ->
         assert (
             f"from stacks.{module} import" in stage
         ), f"{module} is not deployed by PyvarDeployStage"
-    assert (
-        "from stacks.alerts_stack import" not in stage
-    )  # still deployed by hand: nothing may live there
 
 
 def test_the_edge_alarm_lives_in_the_edge_stack_and_names_the_three_blocking_rules(

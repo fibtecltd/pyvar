@@ -34,10 +34,14 @@ Cost: the last four runs cost US$0.04, 0.77, 0.46 and about 0.00 (task time; US$
 - Session 8 read "CloudWatch Alarms is not authorized to perform: SNS:Publish" on `pyvar-prod-alerts`. 20 of the 23 eu-west-1 alarms publish there (API 5xx and latency, queue age, worker errors, Aurora CPU, assistant, trial, certificate expiry). `trial-asn-cap` failed the same way on 2026-12-10, so the README's earlier "paged people" was wrong and is corrected.
 - Cause: an explicit topic policy (added for AWS Budgets) replaced SNS's default; it named the account but not `cloudwatch.amazonaws.com`. Fixed by hand in prod and dev, and in `alerts_stack.py` (#508).
 - **Residual:** only `api-5xx` was exercised through the repaired prod topic (19 other alarms were not); the dev fix is verified by policy read-back only; **when it started is unknown** (the statement dates from a 2026-10-16 commit; CloudWatch keeps about two weeks of alarm history, and only two actions on the topic were attempted in that window, both failures: ours); **nothing checks the alert path on a schedule**, and the SNS "failed" counter does not show this failure (the publish is refused before SNS counts it).
+- **Since the pull request of 2026-12-30 (once merged and deployed):** every alert topic is tested weekly and the daily mail reports it
+  (`docs/runbook-alarm-path.md`).
 - Suggested: repeat session 8 on a calendar (it takes about 25 minutes and US$1) and treat a failed alarm action as an incident.
 
 ### 2. MEDIUM: the alerts stack is deployed by hand and now differs from CloudFormation
 The live prod and dev policies were edited by hand; the code carries the same statement, but the stack is outside `PyvarDeployStage` and a hand deploy from a standalone synth is documented as hazardous (`docs/plan-trial-lane-throttle.md`). Drift detection will show the difference until the stack is deployed or the topic policy moves into a pipeline stack.
+
+**Since the pull request of 2026-12-30 (once merged and deployed):** the pipeline deploys this stack, which removes the difference.
 
 ### 3. MEDIUM: capacity above what the edge budget lets a test send is not measured
 The real service was loaded to about 1.3 requests a second through the edge; one process on a shadow met every target at 9 requests a second (a floor: it shares 0.5 vCPU with the generator). Scale-out was never seen (CPU stayed under 12%) and the API's autoscaling limits were not authorised to be read. The failure behaviour of losing one of two tasks is known (155.6 s to recover, 0 failed requests at test load), not at surge load.

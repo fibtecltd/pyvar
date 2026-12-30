@@ -222,6 +222,7 @@ def handler(monkeypatch: pytest.MonkeyPatch) -> Any:
         "API_BASE_URL": "https://test.pyvar.example",
         "SES_DOMAIN": "pyvar.example",
         "NOTIFICATION_RECIPIENT": "info@pyvar.com",
+        "ALERT_TOPIC_ARNS": "",  # the alarm part of the mail: tests/test_alarm_path_report.py
         "AWS_DEFAULT_REGION": "eu-west-1",
     }.items():
         monkeypatch.setenv(name, value)
@@ -318,7 +319,13 @@ def test_the_daily_mail_carries_the_counts_and_the_csv(
     assert attachment.get_filename() == "api-keys-test-2026-12-24.csv"  # the day it was sent
     assert attachment.get_content_type() == "text/csv"
     assert attachment.get_content().replace("\r\n", "\n") == KEYS["keys_csv"]
-    assert result == {"env": "test", "date": "2026-12-23", "issued_on_date": 2, "total_keys": 11}
+    assert result == {
+        "env": "test",
+        "date": "2026-12-23",
+        "issued_on_date": 2,
+        "total_keys": 11,
+        "alarm_path_ok": True,
+    }
     assert "@" not in caplog.text + json.dumps(result)
 
 

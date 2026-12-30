@@ -7,7 +7,17 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **The alarm path is tested every week, and the daily mail says whether it works (`feat(infra)`)** — one test alarm per alert
+  topic goes off on Mondays at 06:30 UTC (`pyvar-cdk/stacks/alarm_path_test.py`); the daily report mail has a line per topic and
+  puts CHECK THE ALARMS in its subject when a test failed, did not run or had nobody subscribed. Runbook:
+  `docs/runbook-alarm-path.md`.
+
 ### Changed
+
+- **The pipeline deploys the alerts stack (`infra(cdk)`)** — it was deployed by hand, so the topic-policy fix of 2026-12-12 was
+  only typed into the live topics. A test fails if another application stack is left out of the pipeline's stage.
 
 - **Anonymous visitors may ask the typed assistant in prod, inside their own share of the spend cap (`feat(assistant)`)** —
   3 questions an hour per address, and at most `assistant_anon_budget_share` (30%) of the day's $5, their answers' audits

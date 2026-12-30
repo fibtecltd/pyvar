@@ -224,6 +224,12 @@ AWS:        CELERY_BROKER_URL = sqs://
   sits in the launch template's user data, so a release that rebuilds the image changes the template and
   the ASG's rolling update replaces the workers in that stage; a checkout that fails stops the boot
   (`set -euo pipefail`), so the instance never starts Celery on other code. Do not add a `|| true`.
+- A stack that app.py builds reaches dev and prod only if PyvarDeployStage (pipeline_stack.py) builds it too, with the
+  same pinned stack_name. alerts_stack was missing there until 2026-12-30 and was deployed by hand.
+  tests/test_cdk_alarm_path.py lists the few stacks that are left out on purpose.
+- Every SNS topic that alarms publish to has a weekly test alarm (stacks/alarm_path_test.py) and a line in the daily report
+  mail, which says CHECK THE ALARMS in its subject when a test failed, did not run or had no subscriber. A new alert topic
+  needs both, and an explicit topic policy must name cloudwatch.amazonaws.com. Runbook: docs/runbook-alarm-path.md.
 - CloudFront WAF WebACL MUST remain in us-east-1. The EdgeStack is
   deliberately deployed to us-east-1 — do not change this.
 ```

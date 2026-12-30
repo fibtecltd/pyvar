@@ -394,6 +394,7 @@ environment override, copied from the API task definition (it is the cache endpo
    `tests/test_cdk_trial_lane.py` now fails if a stack that creates a trial alarm is not one `PyvarDeployStage` imports. Deploying the alerts stack by
    hand would not have been a fix: it would redeploy its dependencies from the standalone synth over the pipeline's stacks, and `--exclusively` would
    fail because the pipeline's api stack has no export of the log group.
+   (Since the pull request of 2026-12-30 the pipeline deploys the alerts stack too; the alarms stay in `api_stack.py`.)
 2. **The enable prompt sent the agent to a task that cannot reach the cache** (exit 3, "Error 111 connecting to localhost:6379"): see above. The prompt now adds
    the one environment variable.
 

@@ -46,7 +46,8 @@ has been failing for about two weeks (about a month if it starts at 60): time to
 
 **Check once after the first deploy that `pyvar-<env>-edge-alerts` has a subscriber** (`aws sns list-subscriptions-by-topic
 --region us-east-1 --topic-arn arn:aws:sns:us-east-1:<account>:pyvar-<env>-edge-alerts`). The trial lane's WAF alarm uses the
-same topic and the stack's own comment says to add one after deploy; an alarm with no subscriber alerts nobody.
+same topic and the stack's own comment says to add one after deploy; an alarm with no subscriber alerts nobody. The daily report
+mail now says so when a topic has none (`docs/runbook-alarm-path.md`).
 
 ## When an alarm fires
 

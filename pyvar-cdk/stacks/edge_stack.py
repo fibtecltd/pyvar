@@ -104,7 +104,7 @@ POST /api/v1/trial/{challenge,ticket,run/<function>}. What this stack adds for i
 - A us-east-1 SNS topic and one alarm (blocked requests of the three rate rules above 1,000 in 5 minutes).
   An alarm must live in the region of its metric and publish to a topic of its own region, so this cannot
   use the alerts stack's topic. Like that topic, it is created without subscribers: add one after deploy.
-The lane's other alarms count its log lines in the API's own region (stacks/alerts_stack.py).
+The lane's other alarms count its log lines in the API's own region (stacks/api_stack.py).
 
 Typed-question assistant (api/assistant/routes.py, POST /api/v1/assistant/ask, off in every environment): one rule,
 AssistantRateLimitPerIp (24): 30 requests per 300 s per source address, scoped to that path (the same URL-decoded,
@@ -130,6 +130,7 @@ from aws_cdk import aws_secretsmanager as secretsmanager
 from aws_cdk import aws_sns as sns
 from aws_cdk import aws_wafv2 as waf
 from constructs import Construct
+from stacks.alarm_path_test import add_alarm_path_test
 from stacks.certificate_alarm import add_certificate_expiry_alarm
 
 from config import PyvarConfig
@@ -728,6 +729,7 @@ class EdgeStack(Stack):
             topic_name=f"pyvar-{cfg.env_name}-edge-alerts",
             display_name=f"pyvar {cfg.env_name} edge alerts",
         )
+        add_alarm_path_test(self, self.edge_alerts_topic, f"pyvar-{cfg.env_name}-edge-alerts")
         trial_blocks = cloudwatch.MathExpression(
             expression=" + ".join(f"m{i}" for i in range(len(TRIAL_RATE_RULE_METRICS))),
             label="Trial lane requests blocked by WAF",

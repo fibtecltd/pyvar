@@ -29,6 +29,7 @@ from aws_cdk import aws_cloudwatch_actions as cw_actions
 from aws_cdk import aws_sns as sns
 from aws_cdk import aws_sqs as sqs
 from constructs import Construct
+from stacks.alarm_path_test import add_alarm_path_test
 
 from config import PyvarConfig
 
@@ -76,6 +77,7 @@ class QueueStack(Stack):
             topic_name=f"pyvar-{cfg.env_name}-ops-alerts",
             display_name=f"pyvar {cfg.env_name} ops alerts",
         )
+        add_alarm_path_test(self, ops_topic, f"pyvar-{cfg.env_name}-ops-alerts")
 
         # Central alerts topic — OWNED by alerts_stack (P6). Referenced here by its
         # deterministic ARN, NOT via a cross-stack object/Fn::ImportValue: api_stack
