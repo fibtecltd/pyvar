@@ -12,6 +12,7 @@ script's own exit code. The Python scripts still enforce every rule; a wrapper o
 | `api-key-report.sh` | `api_key_report.py` | dry run reads; `--apply` starts one read-only one-off task and writes one CSV |
 | `audit-cleanup.sh` | `audit_cleanup.py` | dry run; `--apply` deletes rows older than six years |
 | `billing-checkout-allow.sh` | `billing_checkout_allow.py` | `list` reads; `allow`, `remove`, `clear` have a dry run; `--apply` does it |
+| `billing-clear-test-customers.sh` | `billing_clear_test_customers.py` | dry run; `--apply` clears the sandbox's Stripe customer ids, once, before go-live |
 | `assistant-allow.sh` | `assistant_allow.py` | `list` reads; `allow`, `remove`, `clear` have a dry run; `--apply` does it |
 | `mint-api-key.sh` | `mint_api_key.py` | creates a key |
 | `revoke-api-key.sh` | `revoke_api_key.py` | `list` reads; `revoke` changes data |

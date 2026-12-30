@@ -95,6 +95,7 @@ pyvar/
 │   ├── account_erasure.py     ← erase an account at its holder's request: e-mail NULL, keys revoked and blanked, rows kept (admin route only)
 │   ├── account_export.py      ← a copy of one account's data for a data-access request: four paged sections, no credentials (admin route only)
 │   ├── audit_retention.py     ← the six-year clean-up of var_jobs and billing_events: the only code that may delete them (admin route only)
+│   ├── billing_unlink.py      ← before Stripe goes live: forget the sandbox's customer ids; refuses once the key is live (admin route only)
 │   ├── key_report.py          ← API keys issued per account for the daily report mail: the same CSV as scripts/api_key_report.py (report token only)
 │   ├── routes/internal.py     ← service routes (internal tier); /internal/admin/* (education, account erasure and export, audit clean-up) take an admin token (aud "pyvar-admin")
 │   ├── responses.py           ← orjson response class
@@ -299,9 +300,14 @@ AWS:        CELERY_BROKER_URL = sqs://
   "not configured" 503. It fails closed (api/billing_gate.py). The webhook has no live/test check and the test card is public,
   so never load test-mode Stripe secrets on a public deployment where this flag is off. Remove the prod line only when Stripe
   goes live there. Runbook: docs/plan-pro-tier-stripe.md section 11.
+- users.stripe_customer_id is the only join between a subscription's events and its account. The one command that clears it
+  is scripts/billing_clear_test_customers.py (api/billing_unlink.py), once, before go-live. Do not loosen its guards (the
+  stored key, read again and not from settings, is a test key; on prod the gate is on and its list empty; no Pro account
+  is linked): after go-live it would leave a cancelled subscriber on Pro for ever.
 - The admin routes under /internal/admin/ accept only an admin token: `aud` "pyvar-admin",
   10 minutes, signed by the operator scripts (scripts/education_grant.py, scripts/account_erase.py,
   scripts/account_export.py, scripts/audit_cleanup.py, scripts/billing_checkout_allow.py,
+  scripts/billing_clear_test_customers.py,
   scripts/assistant_allow.py). They must
   REQUIRE `aud` to be present and
   equal (python-jose lets a token with no `aud` through a decoder that names one), so a

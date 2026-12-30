@@ -55,6 +55,7 @@ ERASE = "/api/v1/internal/admin/accounts/erase"
 EXPORT = "/api/v1/internal/admin/accounts/export"
 CLEANUP = "/api/v1/internal/admin/audit/cleanup"
 CHECKOUT_ALLOW = "/api/v1/internal/admin/billing/checkout-allow"
+CLEAR_TEST_CUSTOMERS = "/api/v1/internal/admin/billing/clear-test-customers"
 ASSISTANT_ALLOW = "/api/v1/internal/admin/assistant/allow"
 
 
@@ -248,6 +249,7 @@ async def test_every_other_credential_is_refused_on_every_admin_route(
         ("POST", EXPORT, {"email": "a@uni.ac.uk", "section": "account"}),
         ("POST", CLEANUP, {}),
         ("POST", CHECKOUT_ALLOW, {"action": "list"}),
+        ("POST", CLEAR_TEST_CUSTOMERS, {}),
         ("POST", ASSISTANT_ALLOW, {"action": "list"}),
     ):
         response = await client.request(method, path, json=payload, headers=bearer(token))
