@@ -1470,11 +1470,13 @@ class PyvarDeployStage(cdk.Stage):
 
         # Import application stacks — same stacks as in app.py
         # Imported here to avoid circular imports
+        from stacks.alerts_stack import AlertsStack
         from stacks.api_stack import ApiStack
         from stacks.compute_stack import ComputeStack
         from stacks.data_stack import DataStack
         from stacks.edge_stack import EdgeStack
         from stacks.network_stack import NetworkStack
+        from stacks.observability_stack import ObservabilityStack
         from stacks.public_data_stack import PublicDataStack
         from stacks.queue_stack import QueueStack
         from stacks.ses_events_stack import SesEventsStack
@@ -1595,6 +1597,29 @@ class PyvarDeployStage(cdk.Stage):
             configuration_set=ses_events.configuration_set,
             env=env_primary,
         )
+        # The alert topic, its policy, the alarms on the ALB and the workers, and the budget. Deployed by hand until
+        # 2026-12-30, and so left behind by every merge that touched it. The pinned stack_name makes this an update of
+        # the live stack, topic and subscriptions included, as for every stack above.
+        alerts = AlertsStack(
+            self,
+            f"{prefix}-alerts",
+            stack_name=f"{prefix}-alerts",
+            cfg=cfg,
+            api=api,
+            compute=compute,
+            ses_events=ses_events,
+            env=env_primary,
+        )
+        # The dashboard pyvar-{env}-overview, also deployed by hand until then; the stacks are live in dev and prod
+        # (docs/p9-soak-test-status.md), so the pinned stack_name updates them too.
+        observability = ObservabilityStack(
+            self,
+            f"{prefix}-observability",
+            stack_name=f"{prefix}-observability",
+            cfg=cfg,
+            api=api,
+            env=env_primary,
+        )
 
         data.add_dependency(network)
         queue.add_dependency(network)
@@ -1613,3 +1638,7 @@ class PyvarDeployStage(cdk.Stage):
         token_report.add_dependency(
             ses_events
         )  # references ses_events.configuration_set for SendEmail grant
+        alerts.add_dependency(api)  # references api.alb for the latency and 5xx alarms
+        alerts.add_dependency(compute)  # references compute.worker_error_metric
+        alerts.add_dependency(ses_events)  # references ses_events.suppression_metric
+        observability.add_dependency(api)  # references api.alb for the ALB widgets

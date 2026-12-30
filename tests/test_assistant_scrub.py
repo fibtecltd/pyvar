@@ -122,6 +122,25 @@ def test_nothing_in_the_catalogue_is_ever_scrubbed() -> None:
             assert scrub.scrub_secrets(value)[1] == 0, (entry["name"], field)
 
 
+def test_an_address_after_a_letter_with_an_accent_loses_all_it_can() -> None:
+    assert scrub.scrub_secrets("write to müller@example.com") == (
+        f"write to mü{scrub.EMAIL_MARKER}",
+        1,
+    )
+
+
+def test_addresses_with_nothing_but_a_sign_between_them_are_both_removed() -> None:
+    assert scrub.scrub_secrets("a@example.com%b@example.com") == (scrub.EMAIL_MARKER * 2, 2)
+
+
+def test_a_run_of_percent_signs_is_scrubbed_in_linear_time() -> None:
+    started = (
+        time.perf_counter()
+    )  # 50,000 of them took about 4 s when each "%" was tried as a start
+    assert scrub.scrub_secrets("%" * 50_000) == ("%" * 50_000, 0)
+    assert time.perf_counter() - started < 1.0
+
+
 def test_a_long_input_is_scrubbed_in_linear_time() -> None:
     hostile = ("A1" * 50_000 + " " + "a" * 50_000 + " " + "Zz9" * 20_000) * 2
     started = time.perf_counter()

@@ -128,6 +128,7 @@ def test_there_is_a_wrapper_for_each_operator_script() -> None:
         "assistant-allow.sh",
         "audit-cleanup.sh",
         "billing-checkout-allow.sh",
+        "billing-clear-test-customers.sh",
         "education-grant.sh",
         "mint-api-key.sh",
         "mint-internal-token.sh",
@@ -201,6 +202,12 @@ PARSER_CASES: list[tuple[str, str, list[str], dict[str, Any]]] = [
     (
         "audit-cleanup.sh",
         "audit_cleanup",
+        ["--env", "prod", "--apply"],
+        {"yes": True, "yes_prod": True},
+    ),
+    (
+        "billing-clear-test-customers.sh",
+        "billing_clear_test_customers",
         ["--env", "prod", "--apply"],
         {"yes": True, "yes_prod": True},
     ),

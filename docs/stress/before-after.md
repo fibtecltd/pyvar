@@ -49,7 +49,7 @@ Written 2026-12-12 from the results files in `docs/stress/results/` (the file an
 - D3: a VaR submit in flight during the failover (the submitter finished 250 s before it, both runs).
 - Log-group growth and the `api_usage` row count in the soak; the worker recycle after 100 tasks per child.
 - Session 6's offline harness and judge (the owner did not name the dev-key read); session 8's last hop, whether a person read each mail (the owner confirmed the mail-read times, which are not copied here; the three topics delivered: ops 11:31Z, edge 11:37Z, alerts 17:28Z after the repair); session 10 (replaced by this file); 7b's backlog drill.
-- P&L-attribution zone edges and the six IRRBB shocks in the accuracy pass (`not_covered`); the real service above about 1.3 rps through the edge, scale-out and stickiness (by design: the edge budget).
+- P&L-attribution zone edges and the six IRRBB shocks in the accuracy pass (`not_covered`; covered in CI since #529); the real service above about 1.3 rps through the edge, scale-out and stickiness (by design: the edge budget).
 
 ## Regressions
 

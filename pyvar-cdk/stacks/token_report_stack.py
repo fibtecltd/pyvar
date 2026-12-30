@@ -19,7 +19,11 @@ Reasoning:
   why (api_stack.py already hit and documented this exact gap once).
 - The mail also carries the API keys issued per account, as a CSV attachment that
   holds e-mail addresses (GET /internal/key-report; docs/api-key-report-runbook.md
-  section 5). The timeout covers two API calls of up to 15 s each and the send.
+  section 5).
+- It also says whether each alert topic's weekly test got through (stacks/alarm_path_test.py), because this mail does
+  not depend on those topics. The Lambda may read the test alarms' history and the topics' attributes, nothing more.
+- The timeout covers two API calls of up to 15 s each, the alarm checks (three topics, at most about 16 s each) and
+  the send.
 - No reserved_concurrent_executions — same account-wide Lambda concurrency
   ceiling (10, all must stay UNRESERVED) documented in
   public_data_stack.py's own docstring applies here too; a single
@@ -38,6 +42,7 @@ from aws_cdk import aws_logs as logs
 from aws_cdk import aws_secretsmanager as secretsmanager
 from aws_cdk import aws_ses as ses
 from constructs import Construct
+from stacks.alarm_path_test import ALARM_PATH_TEST_SUFFIX, alert_topic_arns
 
 from config import PyvarConfig
 
@@ -90,6 +95,22 @@ class TokenReportStack(Stack):
             )
         )
 
+        # ── The weekly alarm-path test: read its result, in both regions ──────
+        topic_arns = alert_topic_arns(cfg)
+        fn_role.add_to_policy(
+            iam.PolicyStatement(actions=["sns:GetTopicAttributes"], resources=topic_arns)
+        )
+        fn_role.add_to_policy(
+            iam.PolicyStatement(
+                actions=["cloudwatch:DescribeAlarmHistory"],
+                resources=[
+                    arn.replace(":sns:", ":cloudwatch:").replace(":pyvar-", ":alarm:pyvar-")
+                    + ALARM_PATH_TEST_SUFFIX
+                    for arn in topic_arns
+                ],
+            )
+        )
+
         # ── Lambda: fetches the report from the API and emails it ─────────────
         log_group = logs.LogGroup(
             self,
@@ -106,7 +127,7 @@ class TokenReportStack(Stack):
             handler="handler.handler",
             code=lambda_.Code.from_asset("lambda/token_report_publisher"),
             role=fn_role,
-            timeout=Duration.seconds(60),
+            timeout=Duration.seconds(120),
             memory_size=128,
             log_group=log_group,
             environment={
@@ -115,6 +136,7 @@ class TokenReportStack(Stack):
                 "API_BASE_URL": cfg.api_base_url,
                 "SES_DOMAIN": cfg.ses_domain_name,
                 "NOTIFICATION_RECIPIENT": NOTIFICATION_RECIPIENT,
+                "ALERT_TOPIC_ARNS": ",".join(topic_arns),
             },
         )
 

@@ -95,6 +95,7 @@ pyvar/
 │   ├── account_erasure.py     ← erase an account at its holder's request: e-mail NULL, keys revoked and blanked, rows kept (admin route only)
 │   ├── account_export.py      ← a copy of one account's data for a data-access request: four paged sections, no credentials (admin route only)
 │   ├── audit_retention.py     ← the six-year clean-up of var_jobs and billing_events: the only code that may delete them (admin route only)
+│   ├── billing_unlink.py      ← before Stripe goes live: forget the sandbox's customer ids; refuses once the key is live (admin route only)
 │   ├── key_report.py          ← API keys issued per account for the daily report mail: the same CSV as scripts/api_key_report.py (report token only)
 │   ├── routes/internal.py     ← service routes (internal tier); /internal/admin/* (education, account erasure and export, audit clean-up) take an admin token (aud "pyvar-admin")
 │   ├── responses.py           ← orjson response class
@@ -224,6 +225,12 @@ AWS:        CELERY_BROKER_URL = sqs://
   sits in the launch template's user data, so a release that rebuilds the image changes the template and
   the ASG's rolling update replaces the workers in that stage; a checkout that fails stops the boot
   (`set -euo pipefail`), so the instance never starts Celery on other code. Do not add a `|| true`.
+- A stack that app.py builds reaches dev and prod only if PyvarDeployStage (pipeline_stack.py) builds it too, with the
+  same pinned stack_name. alerts_stack and observability_stack were missing there until #529 and were deployed by hand.
+  tests/test_cdk_alarm_path.py lists the few stacks that are left out on purpose.
+- Every SNS topic that alarms publish to has a weekly test alarm (stacks/alarm_path_test.py) and a line in the daily report
+  mail, which says CHECK THE ALARMS in its subject when a test failed, did not run or had no subscriber. A new alert topic
+  needs both, and an explicit topic policy must name cloudwatch.amazonaws.com. Runbook: docs/runbook-alarm-path.md.
 - CloudFront WAF WebACL MUST remain in us-east-1. The EdgeStack is
   deliberately deployed to us-east-1 — do not change this.
 ```
@@ -293,9 +300,14 @@ AWS:        CELERY_BROKER_URL = sqs://
   "not configured" 503. It fails closed (api/billing_gate.py). The webhook has no live/test check and the test card is public,
   so never load test-mode Stripe secrets on a public deployment where this flag is off. Remove the prod line only when Stripe
   goes live there. Runbook: docs/plan-pro-tier-stripe.md section 11.
+- users.stripe_customer_id is the only join between a subscription's events and its account. The one command that clears it
+  is scripts/billing_clear_test_customers.py (api/billing_unlink.py), once, before go-live. Do not loosen its guards (the
+  stored key, read again and not from settings, is a test key; on prod the gate is on and its list empty; no Pro account
+  is linked): after go-live it would leave a cancelled subscriber on Pro for ever.
 - The admin routes under /internal/admin/ accept only an admin token: `aud` "pyvar-admin",
   10 minutes, signed by the operator scripts (scripts/education_grant.py, scripts/account_erase.py,
   scripts/account_export.py, scripts/audit_cleanup.py, scripts/billing_checkout_allow.py,
+  scripts/billing_clear_test_customers.py,
   scripts/assistant_allow.py). They must
   REQUIRE `aud` to be present and
   equal (python-jose lets a token with no `aud` through a decoder that names one), so a
@@ -362,9 +374,11 @@ AWS:        CELERY_BROKER_URL = sqs://
   measurement run has been approved and read (docs/assistant-phase0-results.md).
 - Dependency order is fixed (routes.py): require_available (switches, kill switch, daily spend cap)
   -> require_allowed (the allowlist, while it is on) -> require_anonymous_share (anonymous visitors only: their part of
-  the cap) -> get_model_client -> limit_concurrency -> enforce_assistant_rate_limit -> handler. A question refused at any step
-  must cost the visitor no quota and cost no model call. Keep that order
-  (tests/test_assistant_allowlist.py reads it from the route).
+  the cap) -> get_model_client -> limit_concurrency -> counted_question (the body's own rules, then
+  enforce_assistant_rate_limit) -> handler. A question refused at any step, an empty or too long one included, must cost
+  the visitor no quota and cost no model call. Keep that order (tests/test_assistant_allowlist.py reads it from the
+  route), and keep the quota behind a dependency that declares the body: FastAPI runs all the others before it reports a
+  bad body.
 - The allowlist (`assistant_allowlist_enabled`, off by default; the CDK flag sets ASSISTANT_ALLOWLIST_ENABLED only
   where it is true) is for the first weeks of the typed route in prod: only signed-in accounts in the Redis set
   `pyvar:assistant:allow` may ask; an anonymous visitor or an unlisted account gets 503 `assistant_closed`, before

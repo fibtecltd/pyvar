@@ -20,6 +20,7 @@ Reasoning:
 
 from __future__ import annotations
 
+import inspect
 from collections.abc import Iterator
 from typing import Any
 
@@ -28,7 +29,7 @@ import structlog.testing
 
 from api.assistant import deps
 from api.assistant.deps import CLOSED_ACCOUNT, CLOSED_AUDIENCE
-from api.assistant.routes import router
+from api.assistant.routes import counted_question, router
 from api.assistant.store import ALLOW_KEY, KILL_KEY, AssistantStore, StoreUnavailable, spend_key
 from api.middleware.auth import create_access_token
 from config import get_settings
@@ -200,9 +201,17 @@ def test_the_route_runs_the_checks_in_the_order_claude_md_describes() -> None:
         "require_anonymous_share",
         "get_model_client",
         "limit_concurrency",
-        "enforce_assistant_rate_limit",
     ]
     assert [n for n in names if n in order] == order
+    # The quota is the last step: the handler's own first dependency, so it runs after all of the above, and it
+    # declares the body, so an invalid question is refused before it is counted.
+    question = inspect.signature(route.endpoint).parameters["body"].default  # type: ignore[attr-defined]
+    assert question.dependency is counted_question
+    assert "enforce_assistant_rate_limit(" in inspect.getsource(counted_question)
+    assert [d.call.__name__ for d in route.dependant.dependencies][: len(names) + 1] == [  # type: ignore[attr-defined]
+        *names,
+        "counted_question",
+    ]
 
 
 # ── failing closed, and bad credentials ─────────────────────────────────────────

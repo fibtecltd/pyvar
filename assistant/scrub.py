@@ -32,7 +32,23 @@ _PATTERNS = (
         rf"(?<!{_B64})(?={_B64}*[A-Z])(?={_B64}*[a-z])(?={_B64}*\d){_B64}{{40,}}={{0,2}}(?!{_B64})"
     ),
 )
-_EMAIL = re.compile(r"(?<![\w.+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+(?![\w-])")
+# Every run of local-part characters is matched, with the "@domain" after it when there is one, so the scan moves past a
+# run instead of trying each character of it as a start (quadratic in the length of the run until #529).
+_EMAIL = re.compile(r"[A-Za-z0-9._%+-]+(@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+(?![\w-]))?")
+
+
+def _scrub_emails(text: str) -> tuple[str, int]:
+    """`text` with every email address replaced by its marker, and how many there were."""
+    count = 0
+
+    def replace(match: re.Match[str]) -> str:
+        nonlocal count
+        if match.group(1) is None:
+            return match.group(0)  # a plain word
+        count += 1
+        return EMAIL_MARKER
+
+    return _EMAIL.sub(replace, text), count
 
 
 def scrub_secrets(text: str) -> tuple[str, int]:
@@ -41,7 +57,7 @@ def scrub_secrets(text: str) -> tuple[str, int]:
     for pattern in _PATTERNS:
         text, count = pattern.subn(MARKER, text)
         total += count
-    text, count = _EMAIL.subn(EMAIL_MARKER, text)
+    text, count = _scrub_emails(text)
     return text, total + count
 
 

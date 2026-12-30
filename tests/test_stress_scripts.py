@@ -508,7 +508,7 @@ def test_the_open_loop_replaces_queued_with_cheap_once_the_job_budget_is_spent()
             "--rate",
             "60",
             "--duration",
-            "0.6",
+            "0.59",
             "--mix",
             "queued",
             "--max-jobs",
@@ -516,9 +516,17 @@ def test_the_open_loop_replaces_queued_with_cheap_once_the_job_budget_is_spent()
         ],
         site,
     )
-    asyncio.run(runner.run())
+
+    async def go() -> None:
+        # ten seconds behind schedule, as on a stalled machine: every arrival is planned before the first job starts
+        runner.t0 = stress_load.time.monotonic() - 10.0
+        await runner.open_loop()
+        await runner.client.aclose()
+
+    asyncio.run(go())
     assert len(site.jobs) == 1
-    assert any(path in stress_load.CHEAP_ROUTES for _, path, _ in site.seen)
+    cheap = [path for _, path, _ in site.seen if path in stress_load.CHEAP_ROUTES]
+    assert len(cheap) == 34  # 35 arrivals (1/60 s to 35/60 s) and one job: none is dropped
 
 
 def test_five_hundreds_trip_the_error_rate_abort_and_exit_three() -> None:

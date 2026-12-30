@@ -117,8 +117,7 @@ def test_the_alarm_names_are_distinct_and_carry_the_environment() -> None:
 
 
 def test_no_other_stack_builds_a_certificate_alarm() -> None:
-    # alerts_stack.py is deployed by hand and is not in the pipeline's stage, so an alarm there never reaches an
-    # environment by a merge (the reason api_stack.py's trial alarms give); the metric is also regional.
+    # The metric is regional, so each alarm belongs in the stack that holds its certificate.
     users = [
         p.name
         for p in STACKS.glob("*.py")

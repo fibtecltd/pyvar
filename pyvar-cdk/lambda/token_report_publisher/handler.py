@@ -37,6 +37,10 @@ Reasoning:
 - The key list holds e-mail addresses. It is read from GET /internal/key-report
   with its own token (`aud` "pyvar-report"), goes into the mail as a CSV
   attachment, and is never logged or returned.
+- The mail also says whether the alarms can reach anybody: the result of each alert
+  topic's weekly test (stacks/alarm_path_test.py) and its number of confirmed
+  subscribers. It is said here because this mail does not go through those topics.
+  A problem is put in the subject. Like the key part, it never stops the mail.
 """
 
 from __future__ import annotations
@@ -55,16 +59,23 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 import boto3
+from botocore.config import Config
+from botocore.exceptions import BotoCoreError, ClientError
 
 ENV_NAME = os.environ["ENV_NAME"]
 JWT_SECRET_ARN = os.environ["JWT_SECRET_ARN"]
 API_BASE_URL = os.environ["API_BASE_URL"]
 SES_DOMAIN = os.environ["SES_DOMAIN"]
 NOTIFICATION_RECIPIENT = os.environ["NOTIFICATION_RECIPIENT"]
+ALERT_TOPIC_ARNS = [arn for arn in os.environ["ALERT_TOPIC_ARNS"].split(",") if arn]
 
 SENDER_EMAIL = f"reports@{SES_DOMAIN}"
 PUBLISHER = "internal-token-report-publisher"
 REPORT_AUDIENCE = "pyvar-report"  # api/middleware/auth.py::REPORT_TOKEN_AUDIENCE
+
+ALARM_PATH_TEST_SUFFIX = "-path-test"  # stacks/alarm_path_test.py names the test alarms
+ALARM_PATH_TEST_DAYS = 8  # the test is weekly; one day of slack
+ALARM_PATH_CONFIG = Config(connect_timeout=3, read_timeout=5, retries={"total_max_attempts": 2})
 
 logger = logging.getLogger(__name__)
 
@@ -129,9 +140,58 @@ def _key_section(token: str) -> tuple[str, str | None, int | None]:
         return f"API keys issued: NOT AVAILABLE today ({reason}).\n", None, None
 
 
-def _send_report_email(report: dict[str, Any], key_text: str, keys_csv: str | None) -> None:
+def _alarm_path_status(topic_arn: str) -> tuple[str, bool]:
+    """One topic's line for the mail, and whether its alarms can be trusted to arrive."""
+    region, topic_name = topic_arn.split(":")[3], topic_arn.split(":")[5]
+    try:
+        topic = boto3.client("sns", region_name=region, config=ALARM_PATH_CONFIG)
+        attributes = topic.get_topic_attributes(TopicArn=topic_arn)["Attributes"]
+        subscribers = int(attributes["SubscriptionsConfirmed"])
+        cloudwatch = boto3.client("cloudwatch", region_name=region, config=ALARM_PATH_CONFIG)
+        history = cloudwatch.describe_alarm_history(
+            AlarmName=f"{topic_name}{ALARM_PATH_TEST_SUFFIX}",
+            StartDate=datetime.now(timezone.utc) - timedelta(days=ALARM_PATH_TEST_DAYS),
+            ScanBy="TimestampDescending",
+        )["AlarmHistoryItems"]
+    except (BotoCoreError, ClientError, KeyError, ValueError) as exc:
+        # The code only: AWS's messages quote ARNs with the account number.
+        code = exc.response["Error"]["Code"] if isinstance(exc, ClientError) else type(exc).__name__
+        logger.error("alarm path not checked: %s: %s", topic_name, code)
+        return f"{topic_name}: NOT CHECKED ({code})", False
+
+    if subscribers == 0:
+        return f"{topic_name}: NOBODY SUBSCRIBED, its alarms reach nobody", False
+    to = f"{subscribers} confirmed subscriber{'s' if subscribers > 1 else ''}"
+    tests = [item for item in history if item["HistoryItemType"] == "Action"]
+    if tests:
+        when = f"{tests[0]['Timestamp'].astimezone(timezone.utc):%Y-%m-%d %H:%M} UTC"
+        if tests[0]["HistorySummary"].startswith("Successfully executed action"):
+            return f"{topic_name}: OK, last test {when}, {to}", True
+        return f"{topic_name}: TEST FAILED on {when}, its alarms reach nobody", False
+    if any(item["HistoryItemType"] == "ConfigurationUpdate" for item in history):
+        return f"{topic_name}: waiting for its first test (Mondays, 06:30 UTC), {to}", True
+    return f"{topic_name}: NO TEST in the last {ALARM_PATH_TEST_DAYS} days", False
+
+
+def _alarm_path_section() -> tuple[str, bool]:
+    """The mail's text about the alarm path, and whether all of it is well."""
+    results = [_alarm_path_status(arn) for arn in ALERT_TOPIC_ARNS]
+    lines = "".join(f"  {line}\n" for line, _ in results)
+    well = all(ok for _, ok in results)
+    advice = "" if well else "What to do: docs/runbook-alarm-path.md in the repository.\n"
+    return f"Can the alarms reach you?\n{lines}{advice}", well
+
+
+def _send_report_email(
+    report: dict[str, Any],
+    key_text: str,
+    keys_csv: str | None,
+    alarm_text: str,
+    alarms_well: bool,
+) -> None:
     message = EmailMessage()
-    message["Subject"] = f"[{ENV_NAME}] pyvar daily token report — {report['date']}"
+    warning = "" if alarms_well else "CHECK THE ALARMS — "
+    message["Subject"] = f"[{ENV_NAME}] {warning}pyvar daily token report — {report['date']}"
     message["From"] = SENDER_EMAIL
     message["To"] = NOTIFICATION_RECIPIENT
     message.set_content(
@@ -140,7 +200,8 @@ def _send_report_email(report: dict[str, Any], key_text: str, keys_csv: str | No
         f"Tokens issued that day: {report['issued_on_date']}\n"
         f"Tokens issued cumulative (since inception, at the time of sending): "
         f"{report['issued_cumulative']}\n\n"
-        f"{key_text}",
+        f"{key_text}\n"
+        f"{alarm_text}",
         cte="quoted-printable",  # both parts stay 7-bit, whatever an address holds
     )
     if keys_csv is not None:
@@ -163,10 +224,12 @@ def handler(event, context):  # noqa: ANN001, ANN201 — Lambda entrypoint signa
     jwt_secret = _get_secret(JWT_SECRET_ARN)
     report = _get_json("token-report", _sign_service_jwt(jwt_secret))
     key_text, keys_csv, total_keys = _key_section(_sign_report_jwt(jwt_secret))
-    _send_report_email(report, key_text, keys_csv)
+    alarm_text, alarms_well = _alarm_path_section()
+    _send_report_email(report, key_text, keys_csv, alarm_text, alarms_well)
     return {
         "env": ENV_NAME,
         "date": report["date"],
         "issued_on_date": report["issued_on_date"],
         "total_keys": total_keys,
+        "alarm_path_ok": alarms_well,
     }

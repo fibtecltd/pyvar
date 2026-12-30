@@ -241,6 +241,30 @@ class CheckoutAllowRequest(BaseModel):
         return self
 
 
+class ClearTestCustomersRequest(BaseModel):
+    """Forget the sandbox's Stripe customers before go-live (api/billing_unlink.py). A dry run unless `apply`, which
+    must say how many accounts the dry run showed."""
+
+    apply: bool = False
+    expected: int | None = Field(default=None, ge=1)
+
+    @model_validator(mode="after")
+    def _apply_names_the_number(self) -> ClearTestCustomersRequest:
+        if self.apply and self.expected is None:
+            raise ValueError("apply needs the expected number of accounts")
+        return self
+
+
+class ClearTestCustomersResponse(BaseModel):
+    """Counts only: no customer id, account identifier or address."""
+
+    linked: dict[str, int]  # accounts with a Stripe customer id by tier, before the call
+    blocked_by: list[str]  # codes of api/billing_unlink.py::REASONS that would stop an apply
+    reasons: list[str]  # the same in words
+    cleared: int
+    applied: bool
+
+
 class AssistantAllowRequest(BaseModel):
     """Manage the set of accounts allowed to ask the typed assistant a question while the allowlist is on
     (api/assistant/allowlist.py).

@@ -11,8 +11,12 @@ Reasoning:
   validated like on every other route and picks the tier: the quota and the model. Dependency order, fixed
   below: available (switches, kill switch, spend cap) -> allowed (the allowlist, while it is on: signed-in
   accounts in the operator's set only) -> anonymous share (an anonymous visitor, while anonymous use is under its
-  part of the cap) -> model client (a missing key) -> concurrency slot -> per-caller quota ->
-  the handler. A refusal at any step costs the visitor no quota and costs no model call.
+  part of the cap) -> model client (a missing key) -> concurrency slot -> the body's own rules -> per-caller quota
+  -> the handler. A refusal at any step costs the visitor no quota and costs no model call.
+- The quota is counted by `counted_question`, which declares the body itself. FastAPI runs every dependency before
+  it reports a bad body, so a quota that does not name the body also counts an empty or too long question (it did
+  until #529: three empty questions used up an anonymous visitor's hour). The handler takes the question from
+  that dependency and not as a second `body` parameter, which would list each validation error twice.
 - `answer_question` is synchronous (the SDK client blocks), so it runs in a worker thread; the slot count bounds
   how many threads one API task spends on it.
 - A question is never logged, stored or put in a metric. The structured line `assistant_ask` carries the
@@ -35,7 +39,7 @@ import uuid
 from functools import partial
 
 import structlog
-from fastapi import APIRouter, BackgroundTasks, Depends
+from fastapi import APIRouter, BackgroundTasks, Depends, Request
 
 from api.assistant import metrics
 from api.assistant.deps import (
@@ -74,6 +78,28 @@ logger = structlog.get_logger()
 router = APIRouter(prefix="/assistant", tags=["assistant"])
 
 
+async def counted_question(
+    request: Request,
+    body: AskRequest,
+    user: TokenPayload | None = Depends(get_optional_user),
+) -> AskRequest:
+    """The question, counted against the caller's quota. An invalid body never gets here, so it is not counted.
+
+    Args:
+        request: The request (an anonymous caller is counted by address).
+        body: The validated question.
+        user: The signed-in caller, or None.
+
+    Returns:
+        The question, unchanged.
+
+    Raises:
+        HTTPException: 429 when the caller has no question left.
+    """
+    await enforce_assistant_rate_limit(request, user)
+    return body
+
+
 @router.post(
     "/ask",
     response_model=AskResponse,
@@ -86,12 +112,11 @@ router = APIRouter(prefix="/assistant", tags=["assistant"])
             get_model_client
         ),  # resolved here so a missing key is refused before the quota is used
         Depends(limit_concurrency),
-        Depends(enforce_assistant_rate_limit),
     ],
 )
 async def ask(
-    body: AskRequest,
     background: BackgroundTasks,
+    body: AskRequest = Depends(counted_question),  # counted after the checks above
     user: TokenPayload | None = Depends(get_optional_user),
     client: ModelClient = Depends(get_model_client),
     store: AssistantStore = Depends(get_store),

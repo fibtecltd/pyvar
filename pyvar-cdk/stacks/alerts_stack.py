@@ -30,10 +30,13 @@ Worker-error alarm:
   (Earlier revisions could not create this alarm because the workers logged to
   journald only, with no CloudWatch log group to attach a metric filter to.)
 
-The no-sign-up trial lane's log-based alarms are NOT in this stack. This stack is deployed by hand and is
-not part of the pipeline's PyvarDeployStage, so alarms placed here never reach dev or prod by a merge (the first
-version of trial lane PR 3 made exactly that mistake). They live in api_stack.py, which the pipeline deploys, and
-publish to this stack's topic by its deterministic ARN, as queue_stack.py's alarms do.
+The pipeline deploys this stack (PyvarDeployStage). Until 2026-12-30 it was deployed by hand, so nothing merged here
+reached dev or prod: five trial alarms once shipped that way and never arrived, and the topic-policy fix of 2026-12-12
+had to be typed into the live topics. tests/test_cdk_alarm_path.py fails if an application stack is missing from the
+stage again.
+
+The no-sign-up trial lane's log-based alarms are NOT in this stack: they live in api_stack.py, which owns the log group
+they count, and publish to this stack's topic by its deterministic ARN, as queue_stack.py's alarms do.
 """
 
 from __future__ import annotations
@@ -46,6 +49,7 @@ from aws_cdk import aws_cloudwatch_actions as cw_actions
 from aws_cdk import aws_iam as iam
 from aws_cdk import aws_sns as sns
 from constructs import Construct
+from stacks.alarm_path_test import add_alarm_path_test
 from stacks.api_stack import ApiStack
 from stacks.compute_stack import ComputeStack
 from stacks.ses_events_stack import SesEventsStack
@@ -112,6 +116,7 @@ class AlertsStack(Stack):
             topic_name=f"pyvar-{cfg.env_name}-alerts",
             display_name=f"pyvar {cfg.env_name} alerts",
         )
+        add_alarm_path_test(self, self.topic, f"pyvar-{cfg.env_name}-alerts")
 
         alb_dimensions = {"LoadBalancer": api.alb.load_balancer_full_name}
 

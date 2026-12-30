@@ -190,7 +190,8 @@ def static_text(
     if function is None or function not in by_name:
         return GENERIC_TEXT
     entry = by_name[function]
-    body = bank_text(bank_dir, function) or f"{entry['display_name']}: {entry['summary']}"
+    # the file name comes from the catalogue entry, never from the visitor's own string
+    body = bank_text(bank_dir, entry["name"]) or f"{entry['display_name']}: {entry['summary']}"
     return (
         f"I couldn't give you a reliable answer to that, so here is what pyvar says about "
         f"`{function}`.\n\n{body}\n\nSee it in the catalogue: /{entry['domain_page']}#{function}"

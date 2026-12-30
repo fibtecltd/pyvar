@@ -838,9 +838,7 @@ class ApiStack(Stack):
         # WAF blocks, is in edge_stack.py because it must live in us-east-1. The metric names carry the
         # environment, as the worker-error metric's do, because dev and prod share one account and namespace.
         #
-        # Why here and not in alerts_stack.py: that stack is deployed by hand and is not in the pipeline's
-        # PyvarDeployStage, so alarms there never reach an environment by a merge. This stack is, and owns the
-        # log group. The alerts topic is OWNED by alerts_stack and referenced by its deterministic ARN, with no
+        # Why here and not in alerts_stack.py: this stack owns the log group. The alerts topic is OWNED by alerts_stack and referenced by its deterministic ARN, with no
         # dependency edge (the same reasoning as queue_stack.py's reference: alerts -> api -> queue would close a
         # cycle otherwise). alerts_stack pins the topic name to exactly this value; keep them in sync.
         alerts_topic = sns.Topic.from_topic_arn(

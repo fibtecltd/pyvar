@@ -25,8 +25,8 @@ Reasoning:
   are the exception to the auth rule above:
   they take an ADMIN token (`aud` "pyvar-admin", 10 minutes, signed by the operator scripts
   scripts/education_grant.py, scripts/account_erase.py, scripts/account_export.py, scripts/audit_cleanup.py and
-  scripts/billing_checkout_allow.py and scripts/assistant_allow.py), not a session
-  JWT. A session JWT, an "internal" JWT, an API key and a stream token are all refused (require_admin_token), so
+  scripts/billing_checkout_allow.py, scripts/billing_clear_test_customers.py and scripts/assistant_allow.py), not a
+  session JWT. A session JWT, an "internal" JWT, an API key and a stream token are all refused (require_admin_token), so
   holding any credential the API hands out is never enough to grant access. They are kept out of the public
   OpenAPI document. grant and extend answer 503 while `education_tier_enabled` is off; revoke, list,
   suspend-all, tidy, the erasure route, the export and the clean-up always work (a way to end access, or to honour a
@@ -48,6 +48,7 @@ from api import (
     account_export,
     audit_retention,
     billing_gate,
+    billing_unlink,
     education_grants,
     key_report,
 )
@@ -73,6 +74,8 @@ from schemas.internal import (
     AuditTableOut,
     CheckoutAllowRequest,
     CheckoutAllowResponse,
+    ClearTestCustomersRequest,
+    ClearTestCustomersResponse,
     EducationAccountOut,
     EducationChangeResponse,
     EducationExtendRequest,
@@ -496,6 +499,34 @@ async def billing_checkout_allow(
         raise HTTPException(
             status.HTTP_503_SERVICE_UNAVAILABLE, "The allow list could not be reached."
         ) from exc
+
+
+# ── /internal/admin/billing/clear-test-customers (admin token only) ─────────────────────────────────────────
+
+
+@router.post(
+    "/admin/billing/clear-test-customers",
+    response_model=ClearTestCustomersResponse,
+    include_in_schema=False,
+)
+async def billing_clear_test_customers(
+    body: ClearTestCustomersRequest, admin: AdminPayload = Depends(require_admin_token)
+) -> ClearTestCustomersResponse:
+    """Count, or with `apply` forget, the Stripe customer ids that sandbox checkouts left on accounts, before the live
+    key is loaded (api/billing_unlink.py). 409 and nothing changed when a guard refuses. No Stripe call.
+    """
+    async with get_sessionmaker()() as session:
+        try:
+            result = await billing_unlink.unlink_test_customers(
+                session, apply=body.apply, expected=body.expected
+            )
+        except billing_unlink.UnlinkRefused as exc:
+            raise HTTPException(status.HTTP_409_CONFLICT, f"Nothing was changed: {exc}.") from exc
+    if result.applied:
+        logger.warning("billing_admin_clear_test_customers", operator=admin.operator)
+    return ClearTestCustomersResponse(
+        **asdict(result), reasons=[billing_unlink.REASONS[code] for code in result.blocked_by]
+    )
 
 
 # ── /internal/admin/assistant/allow (admin token only) ───────────────────────────────────────────────────────
