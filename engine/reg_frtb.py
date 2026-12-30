@@ -40,6 +40,7 @@ PAT_GREEN_RATIO_HI: float = 1.2
 PAT_AMBER_CORR: float = 0.70
 PAT_AMBER_RATIO_LO: float = 0.6
 PAT_AMBER_RATIO_HI: float = 1.5
+PAT_DECIMALS: int = 12  # not a limit: how finely a measure is compared with one
 
 
 def frtb_sa_market_risk_capital(
@@ -156,10 +157,13 @@ def frtb_pl_attribution_test(
     corr = float(stats.spearmanr(rtpl, hpl).correlation)
     hpl_std = float(np.std(hpl))
     ratio = float(np.std(rtpl) / hpl_std) if hpl_std > 0.0 else float("inf")
-    abs_corr = abs(corr)
 
-    green = abs_corr >= PAT_GREEN_CORR and PAT_GREEN_RATIO_LO <= ratio <= PAT_GREEN_RATIO_HI
-    amber = abs_corr >= PAT_AMBER_CORR and PAT_AMBER_RATIO_LO <= ratio <= PAT_AMBER_RATIO_HI
+    # [REGULATORY] The limits belong to the better zone (CLAUDE.md §4.4), so a value that IS the limit must not lose to
+    # the last binary digit of its own calculation: 1 - 144/720 comes out as 0.7999999999999999. Twelve decimals is far
+    # finer than two different correlations of a real series can be, so no other value changes zone.
+    corr_z, ratio_z = round(abs(corr), PAT_DECIMALS), round(ratio, PAT_DECIMALS)
+    green = corr_z >= PAT_GREEN_CORR and PAT_GREEN_RATIO_LO <= ratio_z <= PAT_GREEN_RATIO_HI
+    amber = corr_z >= PAT_AMBER_CORR and PAT_AMBER_RATIO_LO <= ratio_z <= PAT_AMBER_RATIO_HI
     if green:
         zone = "green"
     elif amber:

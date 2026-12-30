@@ -251,7 +251,7 @@ class EveSensitivityAnalysisRequest(BaseModel):
     )
     parallel_bps: float = Field(default=200.0, description="Parallel shock (bps).")
     short_bps: float = Field(default=300.0, description="Short shock (bps).")
-    long_bps: float = Field(default=150.0, description="Long shock (bps).")
+    long_bps: float = Field(default=225.0, description="Long shock (bps).")
 
 
 class EveSensitivityAnalysisResponse(BaseModel):
@@ -297,7 +297,7 @@ class IrrbbSixStandardRateShocksRequest(BaseModel):
     short_bps: float = Field(
         default=300.0, description="Short-rate shock magnitude (basis points)."
     )
-    long_bps: float = Field(default=150.0, description="Long-rate shock magnitude (basis points).")
+    long_bps: float = Field(default=225.0, description="Long-rate shock magnitude (basis points).")
 
 
 class IrrbbSixStandardRateShocksResponse(BaseModel):
@@ -322,7 +322,7 @@ class IrrbbStandardisedFrameworkRequest(BaseModel):
     )
     parallel_bps: float = Field(default=200.0, description="Parallel shock magnitude (bps).")
     short_bps: float = Field(default=300.0, description="Short shock magnitude (bps).")
-    long_bps: float = Field(default=150.0, description="Long shock magnitude (bps).")
+    long_bps: float = Field(default=225.0, description="Long shock magnitude (bps).")
 
 
 class IrrbbStandardisedFrameworkResponse(BaseModel):

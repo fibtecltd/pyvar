@@ -81,16 +81,16 @@ and reads back:
 {
   "parallel_up": [0.02, 0.02, 0.02, 0.02],
   "parallel_down": [-0.02, -0.02, -0.02, -0.02],
-  "steepener": [-0.01220042584135636, -0.006515511770516903, 0.0040453417036137255, 0.010791195045411338],
-  "flattener": [0.01670042584135636, 0.011015511770516902, 0.0004546582963862742, -0.006291195045411338],
+  "steepener": [-0.010707331127088342, -0.0038595937235771788, 0.008861434324807443, 0.016987121304700023],
+  "flattener": [0.015705029365177682, 0.009244899739223753, -0.0027560701177428704, -0.010421812551603793],
   "short_up": [0.023364023492142144, 0.018195919791379002, 0.008595143905805703, 0.002462549958716964],
   "short_down": [-0.023364023492142144, -0.018195919791379002, -0.008595143905805703, -0.002462549958716964]
 }
 ```
 
-Each list is one shock, with one rate change per tenor, as a decimal. The parallel shocks are the same at every tenor: 2% up and -2% down with the function's default size of 200 basis points. The steepener lowers short rates (-1.22% at one year) and raises long ones (1.08% at ten years); the flattener does the reverse. The short-rate shocks are largest at the short end and fade with tenor: 2.34% at one year, 0.25% at ten.
+Each list is one shock, with one rate change per tenor, as a decimal. The parallel shocks are the same at every tenor: 2% up and -2% down with the function's default size of 200 basis points. The steepener lowers short rates (-1.07% at one year) and raises long ones (1.70% at ten years); the flattener does the reverse. The short-rate shocks are largest at the short end and fade with tenor: 2.34% at one year, 0.25% at ten.
 
-The sizes are the function's defaults, and the supervisor's calibration has moved: the function's description notes that the Basel Committee recalibrated the standard shock magnitudes in 2024, effective 2026. If your supervisor uses different sizes, tell Claude, and look for `parallel_bps`, `short_bps` and `long_bps` in the tool call.
+The sizes are the function's defaults: 200, 300 and 225 basis points for the parallel, short and long shock, the US dollar figures the Basel Committee set in 2024, in force since 1 January 2026. The picture was taken while the long default was still the 2016 figure, 150, which is why Claude calls it out of date there: the steepener and flattener you get now differ from the picture's, and the other four shocks are the same. If your book is in another currency, or your supervisor uses different sizes, tell Claude, and look for `parallel_bps`, `short_bps` and `long_bps` in the tool call.
 
 ## What to check before you rely on it
 

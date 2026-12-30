@@ -137,7 +137,7 @@ Formula (LaTeX): `EVE(r)=\sum_k CF_k e^{-r_k t_k}, \quad \Delta EVE_s = EVE(r_0+
 | `base_rates`* | `number[] or number[][]` | required |  |
 | `parallel_bps` | `number` | `200.0` |  |
 | `short_bps` | `number` | `300.0` |  |
-| `long_bps` | `number` | `150.0` |  |
+| `long_bps` | `number` | `225.0` |  |
 
 ### nii_sensitivity_rate_shock
 
@@ -206,7 +206,7 @@ Formula (LaTeX): `EVE(r)=\sum_k CF_k e^{-r_k t_k}, \quad \Delta EVE_s = EVE(r_0+
 | `base_rates`* | `number[] or number[][]` | required |  |
 | `parallel_bps` | `number` | `200.0` |  |
 | `short_bps` | `number` | `300.0` |  |
-| `long_bps` | `number` | `150.0` |  |
+| `long_bps` | `number` | `225.0` |  |
 
 ### irrbb_internal_model
 
@@ -234,9 +234,9 @@ the wrong section; Annex 2 is where the shock-construction formulas
 actually live). The steepener/flattener combine scaled short and long
 shocks: ``steepener = −0.65·short + 0.90·long`` and
 ``flattener = +0.80·short − 0.60·long`` (per-tenor short/long scalars decay
-as ``e^{−t/4}``). See the module docstring for a [LIMITATION] on the
-default shock magnitudes (``parallel_bps``/``short_bps``/``long_bps``) --
-BCBS d578 recalibrated these in 2024, effective 2026.
+as ``e^{−t/4}``). The default sizes are the US dollar row of BCBS d578
+(July 2024, in force since 1 January 2026); for another currency pass its
+own row, for example 225/350/200 for EUR or 275/425/250 for GBP.
 
 Formula (LaTeX): `\begin{aligned}s_{short}(t) &= \dfrac{short_{bps}}{10^4}e^{-t/4},\\s_{long}(t) &= \dfrac{long_{bps}}{10^4}\big(1-e^{-t/4}\big)\\Steepener &= -0.65\,s_{short}+0.90\,s_{long},\\Flattener &= 0.80\,s_{short}-0.60\,s_{long},\\Parallel_{\pm} &= \pm\dfrac{parallel_{bps}}{10^4}\end{aligned}`
 
@@ -245,7 +245,7 @@ Formula (LaTeX): `\begin{aligned}s_{short}(t) &= \dfrac{short_{bps}}{10^4}e^{-t/
 | `tenors`* | `number[] or number[][]` | required |  |
 | `parallel_bps` | `number` | `200.0` |  |
 | `short_bps` | `number` | `300.0` |  |
-| `long_bps` | `number` | `150.0` |  |
+| `long_bps` | `number` | `225.0` |  |
 
 ### basis_risk_irrbb
 

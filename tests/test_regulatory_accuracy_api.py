@@ -12,8 +12,8 @@ Reasoning:
   to follow it is the owner's decision, and nothing here says the two agree.
 - With 250 observations and no ties a correlation of exactly 0.80 or 0.70 cannot occur (the sum of squares would have to
   be odd, or a fraction), so the nearest possible series on each side is the sharpest test there is for a real desk.
-- One defect is pinned as an expected failure and reported to the owner, not fixed here, because the comparison is
-  [REGULATORY] code: see test_a_value_reported_as_the_limit_is_inside_the_zone.
+- A value that is a limit belongs to the better zone (CLAUDE.md 4.4). It used to fall on the wrong side by the last
+  binary digit of its own calculation; the tests of exact limits below hold that it no longer does.
 """
 
 from __future__ import annotations
@@ -22,13 +22,17 @@ import math
 import random
 from collections.abc import AsyncIterator
 from decimal import Decimal, getcontext
+from fractions import Fraction
 from typing import Any
 
+import numpy as np
 import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
 from api.middleware.auth import create_access_token
+from engine.pnl_attribution import pnl_attribution_test_frtb_pat
+from engine.reg_frtb import frtb_pl_attribution_test
 from main import create_app
 
 pytestmark = pytest.mark.asyncio
@@ -158,18 +162,46 @@ async def test_only_the_red_zone_loses_the_internal_model(http) -> None:
         assert result["ima_eligible"] is eligible
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="[REGULATORY] reported to the owner, December 2026: the limits are compared with unrounded floats, so a value "
-    "that is the limit, and is served as the limit, can fall on the wrong side by the last binary digit",
-)
 @pytest.mark.parametrize("route", PAT_ROUTES)
 async def test_a_value_reported_as_the_limit_is_inside_the_zone(http, route) -> None:
+    """Calculated in floating point, this correlation of 0.80 comes out as 0.7999999999999999."""
     result = await compute(  # nine days, sum of squares 24: the correlation is 1 - 144/720 = 0.80 exactly
         http, route, risk_theoretical_pnl=ranks_with(9, 24), hypothetical_pnl=list(range(1, 10))
     )
     assert result["spearman_corr"] == 0.8 and result["ratio"] == 1.0
     assert result["zone"] == "green"
+
+
+def exact_limits(limit: Fraction) -> list[tuple[int, int]]:
+    """Every (days, sum of squares) up to 80 days whose correlation is exactly `limit`."""
+    totals = [(n, (1 - limit) * n * (n * n - 1) / 6) for n in range(9, 81)]
+    return [(n, int(t)) for n, t in totals if t.denominator == 1 and t.numerator % 2 == 0]
+
+
+@pytest.mark.parametrize("engine", [pnl_attribution_test_frtb_pat, frtb_pl_attribution_test])
+@pytest.mark.parametrize(
+    ("limit", "at", "below"),
+    [(Fraction(4, 5), "green", "amber"), (Fraction(7, 10), "amber", "red")],
+)
+async def test_every_series_exactly_on_a_correlation_limit(engine, limit, at, below) -> None:
+    cases = exact_limits(limit)
+    assert len(cases) > 5
+    for days, sum_d2 in cases:
+        base = np.arange(1.0, days + 1)
+        assert engine(np.array(ranks_with(days, sum_d2), float), base)["zone"] == at, days
+        assert engine(np.array(ranks_with(days, sum_d2 + 2), float), base)["zone"] == below, days
+
+
+@pytest.mark.parametrize("engine", [pnl_attribution_test_frtb_pat, frtb_pl_attribution_test])
+async def test_every_ratio_exactly_on_a_limit_whatever_the_size_of_the_book(engine) -> None:
+    for tenths, at, outside in ((8, "green", 0.799999), (12, "green", 1.200001)) + (
+        (6, "amber", 0.599999),
+        (15, "amber", 1.500001),
+    ):
+        for size in (0.1, 0.3, 0.7, 1.1, 3.0, 7.0, 1e-6, 123_456.7, 1e9 / 3):
+            hpl = np.array(two_level(size))
+            assert engine(hpl * tenths / 10, hpl)["zone"] == at, (tenths, size)
+            assert engine(hpl * outside, hpl)["zone"] != at, (outside, size)
 
 
 # ── the six interest-rate shocks ─────────────────────────────────────────────────────────────────────────────
@@ -278,3 +310,18 @@ async def test_the_change_in_value_and_the_worst_scenario(
     assert result["worst_scenario"] == worst
     assert result["worst_case"] == pytest.approx(float(changes[worst]), abs=1e-6)
     assert result["worst_case"] < 0
+
+
+async def test_the_default_sizes_are_the_dollar_row_in_force(http) -> None:
+    """Nothing is sent, so the route's own defaults answer: SRP31.90, Table 2 of BCBS d578, USD 200/300/225."""
+    shocks = await compute(http, SHOCKS, tenors=TENORS)
+    for position, tenor in enumerate(TENORS):
+        for name, basis_points in published(tenor, 200, 300, 225).items():
+            assert shocks[name][position] == pytest.approx(float(basis_points / 10_000), abs=1e-12)
+
+    book = {"net_cashflows": [-3000.0, 1000.0], "times": [1.0, 10.0], "base_rates": [0.02, 0.03]}
+    explicit = await compute(http, FRAMEWORK, **book, parallel_bps=200, short_bps=300, long_bps=225)
+    for route in (FRAMEWORK, "alm/eve_sensitivity_analysis"):
+        assert (await compute(http, route, **book))["delta_eve"] == explicit["delta_eve"], route
+    stress = await compute(http, "alm/alm_stress_test", **book, tier1_capital=1000.0)
+    assert stress["scenario_results"] == explicit["delta_eve"]

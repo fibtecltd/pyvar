@@ -359,7 +359,7 @@ class AlmNamespace:
         base_rates: list[float] | list[list[float]],
         parallel_bps: float = 200.0,
         short_bps: float = 300.0,
-        long_bps: float = 150.0,
+        long_bps: float = 225.0,
     ) -> dict[str, Any]:
         """EVE sensitivity (ΔEVE) under each of the six IRRBB rate shocks.
 
@@ -479,7 +479,7 @@ class AlmNamespace:
         tenors: list[float] | list[list[float]],
         parallel_bps: float = 200.0,
         short_bps: float = 300.0,
-        long_bps: float = 150.0,
+        long_bps: float = 225.0,
     ) -> dict[str, Any]:
         """Construct the six BCBS d368 standard interest-rate shock curves.
 
@@ -488,9 +488,9 @@ class AlmNamespace:
         actually live). The steepener/flattener combine scaled short and long
         shocks: ``steepener = −0.65·short + 0.90·long`` and
         ``flattener = +0.80·short − 0.60·long`` (per-tenor short/long scalars decay
-        as ``e^{−t/4}``). See the module docstring for a [LIMITATION] on the
-        default shock magnitudes (``parallel_bps``/``short_bps``/``long_bps``) --
-        BCBS d578 recalibrated these in 2024, effective 2026.
+        as ``e^{−t/4}``). The default sizes are the US dollar row of BCBS d578
+        (July 2024, in force since 1 January 2026); for another currency pass its
+        own row, for example 225/350/200 for EUR or 275/425/250 for GBP.
 
         Returns:
             The raw API response as a dict.
@@ -513,7 +513,7 @@ class AlmNamespace:
         base_rates: list[float] | list[list[float]],
         parallel_bps: float = 200.0,
         short_bps: float = 300.0,
-        long_bps: float = 150.0,
+        long_bps: float = 225.0,
     ) -> dict[str, Any]:
         """Standardised IRRBB EVE measure: worst ΔEVE across the six shocks.
 

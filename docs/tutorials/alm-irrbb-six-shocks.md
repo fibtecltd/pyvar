@@ -58,7 +58,7 @@ Liabilities fall due sooner than assets: the first bucket holds 540 million of l
 
 ## 2. The six shocks
 
-BCBS 368 defines six scenarios: a parallel move up and down, a steepener and a flattener (short and long rates moving in opposite directions), and a short-rate rise and fall. `irrbb_six_standard_rate_shocks` builds each as a shock per tenor. Its defaults are 200bp parallel, 300bp short and 150bp long; BCBS 368 sets the sizes by currency, so pass your currency's figures as `parallel_bps`, `short_bps` and `long_bps`.
+BCBS 368 defines six scenarios: a parallel move up and down, a steepener and a flattener (short and long rates moving in opposite directions), and a short-rate rise and fall. `irrbb_six_standard_rate_shocks` builds each as a shock per tenor. Its defaults are 200bp parallel, 300bp short and 225bp long: the US dollar sizes in force since 1 January 2026 (BCBS 578, which updated the 2016 sizes). The sizes are set by currency, so for another one pass its figures as `parallel_bps`, `short_bps` and `long_bps`.
 
 ```python
 shocks = alm.irrbb_six_standard_rate_shocks(tenors=times)
@@ -73,13 +73,13 @@ for name, curve in shocks.items():
 shock (bp) at      0.5y       3y      10y
 parallel_up         200      200      200
 parallel_down      -200     -200     -200
-steepener          -156      -21      108
-flattener           201       66      -63
+steepener          -148       15      170
+flattener           196       42     -104
 short_up            265      142       25
 short_down         -265     -142      -25
 ```
 
-The parallel shocks move every tenor by the same 200bp. The others rotate the curve: the steepener lowers the 6-month rate by 156bp and raises the 10-year rate by 108bp. You do not need to apply them yourself: the EVE functions below take the base curve and the shock sizes and apply all six.
+The parallel shocks move every tenor by the same 200bp. The others rotate the curve: the steepener lowers the 6-month rate by 148bp and raises the 10-year rate by 170bp. You do not need to apply them yourself: the EVE functions below take the base curve and the shock sizes and apply all six.
 
 ## 3. The base EVE
 
@@ -126,8 +126,8 @@ for label, r in (("200bp parallel", standard), ("300bp parallel", larger)):
 scenario         change in EVE
 parallel_up        -23,908,703
 parallel_down       26,920,208
-steepener           -5,640,847
-flattener              272,677
+steepener          -11,518,822
+flattener            4,570,879
 short_up            -9,987,098
 short_down          10,442,620
 
@@ -259,7 +259,7 @@ All four surfaces were run for this page and returned identical numbers; the bui
 
 - **The NII model is a gap model.** `nii_sensitivity_rate_shock` multiplies the 12-month repricing gap by the shock. It has no deposit pass-through, no basis risk and no customer behaviour, and a supervisor expects a richer NII simulation: see `nii_simulation_baseline` and `nii_simulation_stress`.
 - **Non-maturity deposits and prepayments** change the cashflows that EVE depends on. They are the subject of [Deposits and transfer prices](alm-deposits-and-ftp.md); in the standardised framework they come from the supervisor's behavioural rules.
-- **Shock sizes depend on the currency.** The tutorial uses the function's defaults. Use the sizes your supervisor prescribes for the currency of each book.
+- **Shock sizes depend on the currency.** The tutorial uses the function's defaults, the US dollar sizes. `alm_stress_test` takes only the parallel size and keeps the US dollar short and long ones; for another currency use `eve_sensitivity_analysis`, which takes all three. Use the sizes your supervisor prescribes for the currency of each book.
 - **The curve and the buckets are inputs.** Use your own zero curve and a cashflow ladder that reflects the real book, with the shocks floored where your rulebook requires.
 - **Not advice.** The balance sheet is invented.
 

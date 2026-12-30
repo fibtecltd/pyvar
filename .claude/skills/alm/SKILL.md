@@ -7,7 +7,7 @@ description: >
   interest-rate-risk-in-the-banking-book numbers computed rather than only explained. Needs a
   free pyvar API key (the skill explains how to get one); a few functions also run with no key
   when the pyvar tools are available.
-version: "1.2.3"
+version: "1.2.4"
 author: "Fibtec Limited — pyvar.com"
 tags: [ALM, NII, EVE, IRRBB, duration, repricing-gap, NMD, prepayment, FTP, convexity, basis-risk, pipeline-risk, balance-sheet, ICAAP]
 ---
@@ -104,7 +104,7 @@ The standardised shock vectors for a tenor grid: parallel up/down, short up/down
   "tenors": [0.25, 1, 2, 5, 10, 20],
   "parallel_bps": 200,
   "short_bps": 300,
-  "long_bps": 150
+  "long_bps": 225
 }
 ```
 
@@ -126,7 +126,7 @@ Every function is `POST /api/v1/alm/<name>`. Required parameters are listed bare
 
 - `nii_simulation_stress(asset_balances, asset_rates, liability_balances, liability_rates, rate_shock, asset_beta=1.0, liability_beta=0.5)`: Stressed NII under a parallel rate shock with repricing betas.
 - `economic_value_of_equity_eve(asset_cashflows, asset_times, liability_cashflows, liability_times, asset_rates, liability_rates)`: Economic Value of Equity: PV(assets) − PV(liabilities).
-- `eve_sensitivity_analysis(net_cashflows, times, base_rates, parallel_bps=200.0, short_bps=300.0, long_bps=150.0)`: EVE sensitivity (ΔEVE) under each of the six IRRBB rate shocks.
+- `eve_sensitivity_analysis(net_cashflows, times, base_rates, parallel_bps=200.0, short_bps=300.0, long_bps=225.0)`: EVE sensitivity (ΔEVE) under each of the six IRRBB rate shocks.
 - `nii_sensitivity_rate_shock(rate_sensitive_assets, rate_sensitive_liabilities, rate_shock)`: Net interest income sensitivity to a parallel rate shock.
 - `nii_simulation_baseline(asset_balances, asset_rates, liability_balances, liability_rates)`: Baseline (current-rate) net-interest-income projection.
 - `liquidity_adjusted_nii(base_nii, liquidity_buffer, buffer_yield, funding_cost, liquidity_premium)`: Liquidity-adjusted NII: base NII net of the liquidity-buffer carry cost.
@@ -151,25 +151,17 @@ Two citations in this module previously pointed at the wrong section
 (§115/§118, which don't exist in d368 in the cited sense) — fixed to
 Annex 2 / Principle 12 in commit `364f961`.
 
-[LIMITATION — STALE SHOCK MAGNITUDES] `irrbb_six_standard_rate_shocks`'s
-defaults (`parallel_bps=200`, `short_bps=300`, `long_bps=150`) are d368
-(2016)'s USD row, not current. BCBS d578 ("Recalibration of shocks for
-interest rate risk in the banking book", July 2024,
-bis.org/bcbs/publ/d578.htm) recalibrated the per-currency shock sizes —
-widening the calibration window to Dec 2015–Dec 2023, moving from a 99th
-to a 99.9th percentile, and rounding to the nearest 25bp instead of 50bp —
-effective 1 January 2026, already in effect as of this writing (2026-08).
-Neither this codebase's engine docstring nor this skill file could verify
-the exact new per-currency figures against the primary BIS document or any
-secondary summary: bis.org, forvismazars.com, kpmg.com and banking.vision
-are all blocked by this environment's network egress proxy, reproducing
-the same 403s the original audit hit. The 200/300/150 defaults have
-deliberately NOT been changed to a plausible-but-unverified number —
-committing an unverified figure here would repeat the exact failure mode
-already found and fixed once in this codebase (a false "QuantLib
-cross-validated" claim, see `fix/iron-triangle-quantlib-claim`). Callers
-needing d578-compliant shocks must pass `parallel_bps`/`short_bps`/
-`long_bps` explicitly, sourced from the primary document.
+[REGULATORY — SHOCK SIZES] The defaults (`parallel_bps=200`, `short_bps=300`,
+`long_bps=225`) are the US dollar row of BCBS d578 ("Recalibration of shocks
+for interest rate risk in the banking book", July 2024,
+bis.org/bcbs/publ/d578.htm), SRP31.90 Table 2, in force since 1 January 2026.
+The long shock defaulted to 150, the 2016 figure, until this version; an
+older client that sends its own default still sends 150. Sizes are
+set per currency, so for a book that is not in US dollars pass that currency's
+row explicitly: EUR 225/350/200, GBP 275/425/250 (parallel/short/long). A
+national supervisor may set other sizes or dates. `alm_stress_test` takes only
+`parallel_bps`: its short and long shocks are the US dollar defaults, so for
+another currency use `eve_sensitivity_analysis` and divide by Tier 1 yourself.
 
 [SCOPE NOTE] `behavioural_modelling_nmds`'s docstring cites "BCBS d368 NMD
 treatment", but the function implements a bespoke core/non-core
@@ -179,9 +171,9 @@ unvalidated behavioural model, not a compliant implementation of the
 standardised approach — `tests/validation/test_alm_ref.py` checks it only
 against its own documented formula, not against d368's slotting output.
 
-- `irrbb_standardised_framework(net_cashflows, times, base_rates, parallel_bps=200.0, short_bps=300.0, long_bps=150.0)`: Standardised IRRBB EVE measure: worst ΔEVE across the six shocks.
+- `irrbb_standardised_framework(net_cashflows, times, base_rates, parallel_bps=200.0, short_bps=300.0, long_bps=225.0)`: Standardised IRRBB EVE measure: worst ΔEVE across the six shocks.
 - `irrbb_internal_model(net_cashflows, times, base_rates, rate_scenarios)`: Internal-model IRRBB EVE using a bank's own rate scenarios.
-- `irrbb_six_standard_rate_shocks(tenors, parallel_bps=200.0, short_bps=300.0, long_bps=150.0)`: Construct the six BCBS d368 standard interest-rate shock curves.
+- `irrbb_six_standard_rate_shocks(tenors, parallel_bps=200.0, short_bps=300.0, long_bps=225.0)`: Construct the six BCBS d368 standard interest-rate shock curves.
 - `basis_risk_irrbb(asset_balances, asset_index_shifts, liability_balances, liability_index_shifts)`: Basis risk: NII impact of imperfectly-correlated index repricing.
 - `option_risk_irrbb(automatic_option_value, behavioural_option_value, notional)`: Option risk: value of automatic and behavioural embedded options.
 - `pipeline_risk_measurement(pipeline_notional, pull_through_rate, rate_lock_period, rate_volatility)`: Pipeline risk of rate-locked mortgage commitments not yet on balance.
