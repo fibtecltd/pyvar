@@ -569,7 +569,8 @@ class Runner:
             mix["heavy"] = mix.get("heavy", 0.0) + 0.02
         inflight: set[asyncio.Task[None]] = set()
         loop = asyncio.get_running_loop()
-        planned_jobs = self.jobs  # counted here: a job counts itself only when its task starts, too late if we lag
+        # jobs are counted as they are planned: a job counts itself only when its task starts, too late if we lag
+        planned_jobs = self.jobs
         for offset in arrival_offsets(segments, args.arrivals == "poisson", self.rng):
             if self.stop.is_set():
                 break
