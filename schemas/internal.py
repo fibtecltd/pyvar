@@ -55,13 +55,20 @@ class TokenReportResponse(BaseModel):
     issued_cumulative: int
 
 
+class KeyReportAccount(BaseModel):
+    """One account of the report: its e-mail address and the number of keys issued to it."""
+
+    email: str
+    keys_issued: int
+
+
 class KeyReportTier(BaseModel):
-    """Accounts of one type that hold an API key, the keys issued to them, and their e-mail addresses."""
+    """Accounts of one type that hold an API key, the keys issued to them, and one row per account."""
 
     tier: str
     accounts: int
     keys: int
-    emails: list[str]
+    rows: list[KeyReportAccount]
 
 
 class KeyReportResponse(BaseModel):

@@ -37,9 +37,10 @@ Reasoning:
 - The key list holds e-mail addresses. It is read from GET /internal/key-report
   with its own token (`aud` "pyvar-report"), goes into the mail as a CSV
   attachment, and is never logged or returned.
-- The text also splits those accounts and keys by account type, with the addresses
-  under each type (owner's request, 2026-12-31). So the text holds addresses
-  too: like the CSV, it is never logged or returned.
+- The text also splits those accounts and keys by account type, with each
+  account's address and number of keys under its type (owner's request,
+  2026-12-31). So the text holds addresses too: like the CSV, it is never
+  logged or returned.
 - The mail also says whether the alarms can reach anybody: the result of each alert
   topic's weekly test (stacks/alarm_path_test.py) and its number of confirmed
   subscribers. It is said here because this mail does not go through those topics.
@@ -128,7 +129,7 @@ def _get_json(path: str, token: str) -> dict[str, Any]:
 
 
 def _tier_lines(by_tier: list[dict[str, Any]]) -> str:
-    """Per account type, its counts and then its addresses, one a line.
+    """Per account type, its counts and then its accounts, written as in the CSV: email,keys_issued.
 
     With the erased accounts, the counts add up to the totals above them.
     """
@@ -136,7 +137,8 @@ def _tier_lines(by_tier: list[dict[str, Any]]) -> str:
         f"  {TIER_LABELS.get(row['tier'], row['tier'])}: "
         f"{row['accounts']} account{'' if row['accounts'] == 1 else 's'}, "
         f"{row['keys']} key{'' if row['keys'] == 1 else 's'}\n"
-        + "".join(f"    {address}\n" for address in row["emails"])
+        + ("    email,keys_issued\n" if row["rows"] else "")
+        + "".join(f"    {account['email']},{account['keys_issued']}\n" for account in row["rows"])
         for row in by_tier
     )
 
@@ -155,7 +157,7 @@ def _key_section(token: str) -> tuple[str, str | None, int | None]:
             "By account type, as it is today (erased accounts are not in these lines):\n"
             f"{_tier_lines(keys['by_tier'])}"
             "\n"
-            "Keys per e-mail address: see the attached CSV.\n"
+            "All accounts in one list: see the attached CSV.\n"
         )
         return text, str(keys["keys_csv"]), int(keys["total_keys"])
     except (OSError, ValueError, KeyError, HTTPException) as exc:

@@ -62,7 +62,7 @@ was sent) are as they stand at the time of sending.
 - The text also gives the accounts and keys by account type (owner's request, 2026-12-31): free, educational, pro and
   enterprise, always all four, and any other type that holds a key. Only accounts with at least one key are counted,
   so the lines and the erased accounts add up to the totals. The type is the one that counts at the time of sending: an
-  education grant that has ended is free. Under each type come the addresses of its accounts, in alphabetical order, so
+  education grant that has ended is free. Under each type come its accounts as `email,keys_issued`, in the CSV's order, so
   the text of the mail holds addresses as the attachment does. The CSV has no type column.
 - The script in this runbook is not what runs there. The API reads the same counts itself (`api/key_report.py`,
   `GET /api/v1/internal/key-report`) and the report Lambda (`pyvar-cdk/lambda/token_report_publisher`) mails them.
