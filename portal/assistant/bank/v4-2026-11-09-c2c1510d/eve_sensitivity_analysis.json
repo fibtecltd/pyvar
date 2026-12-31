@@ -1,0 +1,40 @@
+{
+  "compare": {
+    "nii_simulation_stress": {
+      "escalated": false,
+      "gate": {
+        "faithful": true,
+        "issues": []
+      },
+      "record_sha256": "888c523899dc99ddaed5c34ced394ce4721821d34f0ce5a7c91af722bd192b7d",
+      "source": "model",
+      "text": "`eve_sensitivity_analysis` asks how the economic value of the balance sheet changes under each of the six prescribed IRRBB rate shocks, and it reports ΔEVE for each scenario plus the worst case. It works from net (asset − liability) cashflows, bucket times and base zero rates, discounting the cashflows with and without each shock. `nii_simulation_stress` asks a shorter-horizon earnings question: how does net interest income change under a single parallel rate shock? It takes separate asset and liability balances and rates, and applies repricing betas (`asset_beta`, `liability_beta`) so deposit rates can move less than market rates. In short, the first is a value-based supervisory measure across several shocks, while the second is an earnings-based measure for one shock with adjustable pass-through.",
+      "tries": 1,
+      "writer": "claude-sonnet-5-5"
+    }
+  },
+  "explain": {
+    "escalated": false,
+    "gate": {
+      "faithful": true,
+      "issues": []
+    },
+    "record_sha256": "c01d47c52a0f6ebcf5425beae169a357a4e2a558e3aae1295f4e034901a5a322",
+    "source": "model",
+    "text": "`eve_sensitivity_analysis` (EVE Sensitivity Analysis) reports the change in economic value of equity, ΔEVE, under each of the six IRRBB rate shocks from BCBS d368, and picks out the worst case as the headline supervisory metric. You give it net asset-minus-liability cashflows per time bucket (`net_cashflows`), the bucket times in years (`times`), and base zero rates (`base_rates`). It discounts the cashflows at the base rates and at each shocked curve, then takes the difference. Optional `parallel_bps`, `short_bps` and `long_bps` set the shock sizes, with defaults supplied.",
+    "tries": 1,
+    "writer": "claude-sonnet-5-5"
+  },
+  "when": {
+    "escalated": false,
+    "gate": {
+      "faithful": true,
+      "issues": []
+    },
+    "record_sha256": "1722ee922259a2ff239ca5cbedbe5331ebb4c6e3bdb6391d1abb5e8eeb11fb1e",
+    "source": "model",
+    "text": "`eve_sensitivity_analysis` (EVE Sensitivity Analysis) fits when you need ΔEVE under the six prescribed IRRBB rate shocks.\n\n- You want the headline supervisory metric: ΔEVE for every prescribed scenario plus the worst case, in line with BCBS d368.\n- You have net (asset − liability) cashflows by time bucket, along with bucket times in years and base zero rates, and want to see how value changes under rate shocks.\n- You want to run the prescribed scenarios with the default shock sizes, or adjust them through `parallel_bps`, `short_bps` and `long_bps`.\n- You want to see which shock scenario hurts economic value most.\n- `economic_value_of_equity_eve` computes Economic Value of Equity: PV(assets) − PV(liabilities). It suits you if you want the EVE figure itself rather than shock-based changes.",
+    "tries": 2,
+    "writer": "claude-sonnet-5-5"
+  }
+}

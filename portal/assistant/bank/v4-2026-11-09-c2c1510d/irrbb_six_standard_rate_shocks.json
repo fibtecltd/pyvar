@@ -1,0 +1,42 @@
+{
+  "compare": {
+    "basis_risk_irrbb": {
+      "escalated": false,
+      "gate": {
+        "faithful": true,
+        "issues": []
+      },
+      "record_sha256": "a933d64139a4564aba782c48fda639eac892b22f2bfdae2aca34edba2fad71bd",
+      "source": "model",
+      "text": "`irrbb_six_standard_rate_shocks` builds the six standard BCBS d368 interest-rate shock curves (parallel up and down, steepener, flattener and the short-rate shocks) across the tenors you supply, so it answers \"what do the prescribed rate scenarios look like?\" Its inputs are `tenors` plus the shock sizes `parallel_bps`, `short_bps` and `long_bps`. `basis_risk_irrbb` answers a different question: \"how much does net interest income change when assets and liabilities reprice off imperfectly correlated indices?\" It takes balances and index moves for asset and liability buckets (`asset_balances`, `asset_index_shifts`, `liability_balances`, `liability_index_shifts`) and gives the NII impact. In short, the first function produces shock curves as scenario inputs, while the second measures an NII effect from index moves you provide.",
+      "tries": 1,
+      "writer": "claude-sonnet-5-5"
+    }
+  },
+  "explain": {
+    "escalated": false,
+    "gate": {
+      "faithful": true,
+      "issues": [
+        "Names only four of the six shocks; the short-rate up and down shocks are not mentioned."
+      ]
+    },
+    "record_sha256": "7ef9879e9a6c2985f6b3a6a49ff34c7ceaf44e765563d6d42dc073a24e75a54b",
+    "source": "model",
+    "text": "`irrbb_six_standard_rate_shocks` builds the six standard interest-rate shock curves from BCBS d368 Annex 2, used in interest rate risk in the banking book. You give it a set of `tenors` in years, and it returns shocks at each tenor: parallel up and down, plus steepener and flattener curves. The steepener and flattener combine a short-rate shock and a long-rate shock that fade or build with tenor. Shock sizes come from `parallel_bps`, `short_bps` and `long_bps`, whose defaults are the US dollar row of BCBS d578. For other currencies, pass that currency's own sizes.",
+    "tries": 1,
+    "writer": "claude-sonnet-5-5"
+  },
+  "when": {
+    "escalated": false,
+    "gate": {
+      "faithful": true,
+      "issues": []
+    },
+    "record_sha256": "71f5d0ce75b628af1ea531bfce8539ed386fd0aca18fcb41707771ce71f3a31e",
+    "source": "model",
+    "text": "`irrbb_six_standard_rate_shocks` fits when you need the shock curves themselves, not an EVE result.\n\n- You want the six BCBS d368 standard interest-rate shock curves (parallel up and down, steepener, flattener and the short-rate shocks) built across your own tenor points.\n- You're setting up a standardised IRRBB analysis and need the shock inputs, using the default sizes (the US dollar row) or another currency's own sizes via `parallel_bps`, `short_bps` and `long_bps`.\n- You want to see how the steepener and flattener blend scaled short and long shocks across tenors, with the short and long weights decaying by tenor.\n- Your shocks must follow the regulatory construction in BCBS d368 Annex 2.\n\nIf you need the worst ΔEVE across the six shocks, `irrbb_standardised_framework` is listed as the standardised IRRBB EVE measure.",
+    "tries": 1,
+    "writer": "claude-sonnet-5-5"
+  }
+}
