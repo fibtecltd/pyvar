@@ -1,0 +1,40 @@
+{
+  "compare": {
+    "irrbb_six_standard_rate_shocks": {
+      "escalated": false,
+      "gate": {
+        "faithful": true,
+        "issues": []
+      },
+      "record_sha256": "d4014ad55e68e86b34fcd542b9e72fd47eb68eada3ae242efe2bb40bafd36b5f",
+      "source": "model",
+      "text": "`irrbb_internal_model` measures a bank's EVE change using rate scenarios you supply yourself, such as historical or Monte Carlo simulated shocks. It answers: \"across my own set of scenarios, how does EVE change, and what is the 99% worst case?\" `irrbb_six_standard_rate_shocks` answers a different question: \"what do the six regulatory standard shock curves look like for these tenors?\" It only builds those curves (parallel up and down, steepener, flattener and the short-rate shocks) following BCBS d368 Annex 2, using shock sizes you can set per currency through `parallel_bps`, `short_bps` and `long_bps`. It doesn't value cashflows at all. So one function builds the prescribed shocks, while the other takes any matrix of shocks as `rate_scenarios`, along with `net_cashflows`, `times` and `base_rates`, and reports the EVE distribution.",
+      "tries": 1,
+      "writer": "claude-sonnet-5-5"
+    }
+  },
+  "explain": {
+    "escalated": false,
+    "gate": {
+      "faithful": true,
+      "issues": []
+    },
+    "record_sha256": "d7fe69d8728f000d9b7fe0443185c64b0be493f4cdde33f112310993bbcee988",
+    "source": "model",
+    "text": "`irrbb_internal_model` (IRRBB Internal Model) estimates a bank's change in economic value of equity (EVE) under its own interest rate scenarios, rather than the standardised shocks. You supply net cashflows per time bucket, the bucket times in years, base zero rates, and a matrix of additive rate shocks, one row per scenario. For each scenario it discounts the cashflows at the shocked rates and compares the result with the base-rate EVE. It reports the resulting distribution of EVE changes and a 99% worst-case, taken as the 1st percentile of those changes. The scenarios can be historical or Monte Carlo simulated.",
+    "tries": 1,
+    "writer": "claude-sonnet-5-5"
+  },
+  "when": {
+    "escalated": false,
+    "gate": {
+      "faithful": true,
+      "issues": []
+    },
+    "record_sha256": "4c6131732b08725e5efe161992be4af47eb8bb9d6c5d43ed4f1ad3e1400852dc",
+    "source": "model",
+    "text": "`irrbb_internal_model` (IRRBB Internal Model) fits when you want to measure economic value of equity (EVE) risk using your own rate scenarios.\n\n- You have your own set of rate-shock scenarios, such as historical or Monte Carlo simulated ones, and want to pass them in as the `rate_scenarios` matrix.\n- You want the whole distribution of EVE changes across scenarios, not just a single worst shock.\n- You want a 99% worst-case figure taken from that distribution.\n- Your balance sheet is summarised as net cashflows per time bucket, with base zero rates for each bucket.\n- If you want the standardised IRRBB EVE measure instead, `irrbb_standardised_framework` gives the worst ΔEVE across the six shocks.",
+    "tries": 2,
+    "writer": "claude-sonnet-5-5"
+  }
+}

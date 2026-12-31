@@ -342,7 +342,9 @@ AWS:        CELERY_BROKER_URL = sqs://
   `python -m assistant.bank build --max-usd N` and verify with `python -m assistant.bank check`
   (no API). Never edit a committed bank file or its manifest: `check` re-grades every answer and a
   hand edit is a different text from the one that was gated. Change the record, the prompt or the
-  graders instead, then rebuild (incremental: only changed answers are rewritten).
+  graders instead, then rebuild (incremental: only changed answers are rewritten). The build is paid and
+  needs the owner's go; the owner runs `scripts/rebuild-answer-bank.sh --branch NAME` (tests:
+  tests/test_rebuild_answer_bank_script.py). A cloud session has no key for it.
 - To correct chosen answers without a new prompt version, use `--redo-ids FILE` (answer id -> notes):
   it rewrites those answers once, keeps the old entry if the rewrite would be static, and touches
   nothing else (file example: docs/assistant-bank-redo-1.json).
@@ -536,6 +538,18 @@ ES is the Basel IV / FRTB standard risk measure — NOT VaR.
 - Amber zone: |correlation| >= 0.70 AND 0.6 <= ratio <= 1.5.
 - Red zone (IMA disqualification): anything below Amber.
 - These thresholds are set by the Basel Committee — never parameterise them.
+- A value that is exactly a limit belongs to the better zone. The measures are rounded to 12 decimals before they are
+  compared (engine/reg_frtb.py and engine/pnl_attribution.py, the same rule twice), because a correlation of exactly 0.80
+  is calculated as 0.7999999999999999. That is not a tolerance: no other value changes zone. Keep both in step
+  (tests/test_regulatory_accuracy_api.py).
+```
+
+### 4.5 IRRBB standard shocks
+```
+- The defaults of the six shocks are the US dollar row of BCBS d578 (SRP31.90, Table 2, in force since 1 January 2026):
+  parallel 200, short 300, long 225 bps. The defaults live in engine/alm_irrbb.py, engine/alm_nii_eve.py and
+  schemas/alm.py; pyvar-client and pyvar-mcp SEND their own copy, so a change reaches their users only when both
+  packages are released again. alm_stress_test takes the parallel size only.
 ```
 
 ---

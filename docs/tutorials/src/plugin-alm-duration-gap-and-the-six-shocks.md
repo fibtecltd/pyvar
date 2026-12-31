@@ -101,7 +101,7 @@ assert shocks["parallel_up"] == [0.02] * 4 and shocks["steepener"][0] < 0 < shoc
 
 Each list is one shock, with one rate change per tenor, as a decimal. The parallel shocks are the same at every tenor: {{ shocks["parallel_up"][0] | .0%}} up and {{ shocks["parallel_down"][0] | .0%}} down with the function's default size of 200 basis points. The steepener lowers short rates ({{ shocks["steepener"][0] | .2%}} at one year) and raises long ones ({{ shocks["steepener"][3] | .2%}} at ten years); the flattener does the reverse. The short-rate shocks are largest at the short end and fade with tenor: {{ shocks["short_up"][0] | .2%}} at one year, {{ shocks["short_up"][3] | .2%}} at ten.
 
-The sizes are the function's defaults, and the supervisor's calibration has moved: the function's description notes that the Basel Committee recalibrated the standard shock magnitudes in 2024, effective 2026. If your supervisor uses different sizes, tell Claude, and look for `parallel_bps`, `short_bps` and `long_bps` in the tool call.
+The sizes are the function's defaults: 200, 300 and 225 basis points for the parallel, short and long shock, the US dollar figures the Basel Committee set in 2024, in force since 1 January 2026. The picture was taken while the long default was still the 2016 figure, 150, which is why Claude calls it out of date there: the steepener and flattener you get now differ from the picture's, and the other four shocks are the same. If your book is in another currency, or your supervisor uses different sizes, tell Claude, and look for `parallel_bps`, `short_bps` and `long_bps` in the tool call.
 
 ## What to check before you rely on it
 

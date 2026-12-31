@@ -7,15 +7,10 @@ name: pyvar-jupyter CI
 # this suite, same reasoning pyvar-client-ci.yml itself applies to api/**
 # and schemas/** for its own codegen-drift job.
 
+# Pull requests only: with a push trigger as well, every push to a branch that has a PR ran each job twice.
 on:
   pull_request:
     branches: [master, develop]
-    paths:
-      - "pyvar-jupyter/**"
-      - "pyvar-client/**"
-      - ".github/workflows/pyvar-jupyter-ci.yml"
-  push:
-    branches-ignore: [master]
     paths:
       - "pyvar-jupyter/**"
       - "pyvar-client/**"

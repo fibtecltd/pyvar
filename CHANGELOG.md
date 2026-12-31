@@ -7,6 +7,32 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **[REGULATORY] The default long shock of the six IRRBB scenarios is 225 bps, not 150 (`reg(alm)`)** — the US dollar figure of
+  BCBS d578 (July 2024, SRP31.90 Table 2), in force since 1 January 2026; the parallel (200) and short (300) defaults were already
+  right. **Results change for a caller who sends no `long_bps`**: the steepener and the flattener of
+  `irrbb_six_standard_rate_shocks`, `eve_sensitivity_analysis`, `irrbb_standardised_framework` and `alm_stress_test`, and the worst
+  case when one of those two is the worst. Send `long_bps=150` for the old figures, and the currency's own row for a book that is
+  not in US dollars (EUR 225/350/200, GBP 275/425/250). The module's note that the figures could not be verified, and gave
+  wrong EUR and GBP parallel sizes, is replaced by the figures read in the standard.
+- **pyvar-client 0.3.1, pyvar-mcp 0.3.3 and the alm plugin 1.2.4** — the client and the tools send the default themselves, so
+  earlier versions go on sending 150 until they are upgraded.
+- **Four workflows no longer run twice on a pull request (`ci`)** — pyvar-client, pyvar-jupyter, pyvar Local and plugins CI ran for
+  the push and again for the pull request. They now run for pull requests only (plugins CI also on `plugins-release`).
+
+### Added
+
+- **`scripts/rebuild-answer-bank.sh`** — rebuilds the assistant's answer bank on a pull request's branch from the owner's computer:
+  capped spend, checked, and only the bank files are pushed.
+
+### Fixed
+
+- **[REGULATORY] A P&L attribution measure that is exactly a limit is in the better zone (`reg(frtb)`)** — CLAUDE.md 4.4 says
+  `>= 0.80`, but a correlation of exactly 0.80 is calculated as 0.7999999999999999 and was served as 0.8 with the amber zone. Both
+  implementations now compare to 12 decimals. No other value changes zone. With 250 observations and no ties a correlation of
+  exactly 0.80 or 0.70 cannot occur, so this shows on short or tied series and on the ratio.
+
 ## [0.6.0] — 2026-12-30
 
 ### Added

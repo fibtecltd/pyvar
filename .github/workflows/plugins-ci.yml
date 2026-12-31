@@ -23,6 +23,8 @@ name: pyvar plugins CI
 # and "Tests" jobs, just scoped to plugins/mcp/'s own pyproject.toml instead
 # of the main repo's.
 
+# Pull requests, and pushes to plugins-release (the branch the plugins are installed from). Not other pushes:
+# with those, every push to a branch that has a PR ran each job twice.
 on:
   pull_request:
     branches: [master, develop, plugins-release]
@@ -36,7 +38,7 @@ on:
       - "scripts/data/param_shapes.json"
       - ".github/workflows/plugins-ci.yml"
   push:
-    branches-ignore: [master]
+    branches: [plugins-release]
     paths:
       - ".claude/skills/**"
       - "plugins/**"

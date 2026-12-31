@@ -127,7 +127,7 @@ def eve_sensitivity_analysis(
     base_rates: np.ndarray,
     parallel_bps: float = 200.0,
     short_bps: float = 300.0,
-    long_bps: float = 150.0,
+    long_bps: float = 225.0,
 ) -> dict:  # type: ignore[type-arg]
     """EVE sensitivity (ΔEVE) under each of the six IRRBB rate shocks.
 

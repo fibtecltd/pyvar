@@ -108,10 +108,13 @@ def pnl_attribution_test_frtb_pat(
     hpl_std = float(np.std(hpl))
     ratio = float(np.std(rtpl) / hpl_std) if hpl_std > 0.0 else float("inf")
 
-    abs_corr = abs(corr)
+    # [REGULATORY] The limits belong to the better zone (CLAUDE.md §4.4), so a value that IS the limit must not lose to
+    # the last binary digit of its own calculation: 1 - 144/720 comes out as 0.7999999999999999. Twelve decimals is far
+    # finer than two different correlations of a real series can be, so no other value changes zone.
+    corr_z, ratio_z = round(abs(corr), 12), round(ratio, 12)
     # BCBS FRTB §9.5 traffic-light thresholds (regulatory — do not parameterise).
-    green = abs_corr >= 0.80 and 0.8 <= ratio <= 1.2
-    amber = abs_corr >= 0.70 and 0.6 <= ratio <= 1.5
+    green = corr_z >= 0.80 and 0.8 <= ratio_z <= 1.2
+    amber = corr_z >= 0.70 and 0.6 <= ratio_z <= 1.5
     if green:
         zone = "green"
     elif amber:

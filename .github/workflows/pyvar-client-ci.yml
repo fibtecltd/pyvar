@@ -5,18 +5,10 @@ name: pyvar-client CI
 # own test suite; running it on every unrelated repo change would be pure
 # waste, same reasoning as the main CI workflow's own scoping.
 
+# Pull requests only: with a push trigger as well, every push to a branch that has a PR ran each job twice.
 on:
   pull_request:
     branches: [master, develop]
-    paths:
-      - "pyvar-client/**"
-      - "portal/functions.json"
-      - "main.py"
-      - "api/**"
-      - "schemas/**"
-      - ".github/workflows/pyvar-client-ci.yml"
-  push:
-    branches-ignore: [master]
     paths:
       - "pyvar-client/**"
       - "portal/functions.json"

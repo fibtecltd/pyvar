@@ -55,7 +55,7 @@ Liabilities fall due sooner than assets: the first bucket holds {{ liability_cas
 
 ## 2. The six shocks
 
-BCBS 368 defines six scenarios: a parallel move up and down, a steepener and a flattener (short and long rates moving in opposite directions), and a short-rate rise and fall. `irrbb_six_standard_rate_shocks` builds each as a shock per tenor. Its defaults are 200bp parallel, 300bp short and 150bp long; BCBS 368 sets the sizes by currency, so pass your currency's figures as `parallel_bps`, `short_bps` and `long_bps`.
+BCBS 368 defines six scenarios: a parallel move up and down, a steepener and a flattener (short and long rates moving in opposite directions), and a short-rate rise and fall. `irrbb_six_standard_rate_shocks` builds each as a shock per tenor. Its defaults are 200bp parallel, 300bp short and 225bp long: the US dollar sizes in force since 1 January 2026 (BCBS 578, which updated the 2016 sizes). The sizes are set by currency, so for another one pass its figures as `parallel_bps`, `short_bps` and `long_bps`.
 
 ```python run
 shocks = alm.irrbb_six_standard_rate_shocks(tenors=times)
@@ -177,7 +177,7 @@ stress_params = {
 
 - **The NII model is a gap model.** `nii_sensitivity_rate_shock` multiplies the 12-month repricing gap by the shock. It has no deposit pass-through, no basis risk and no customer behaviour, and a supervisor expects a richer NII simulation: see `nii_simulation_baseline` and `nii_simulation_stress`.
 - **Non-maturity deposits and prepayments** change the cashflows that EVE depends on. They are the subject of [Deposits and transfer prices](alm-deposits-and-ftp.md); in the standardised framework they come from the supervisor's behavioural rules.
-- **Shock sizes depend on the currency.** The tutorial uses the function's defaults. Use the sizes your supervisor prescribes for the currency of each book.
+- **Shock sizes depend on the currency.** The tutorial uses the function's defaults, the US dollar sizes. `alm_stress_test` takes only the parallel size and keeps the US dollar short and long ones; for another currency use `eve_sensitivity_analysis`, which takes all three. Use the sizes your supervisor prescribes for the currency of each book.
 - **The curve and the buckets are inputs.** Use your own zero curve and a cashflow ladder that reflects the real book, with the shocks floored where your rulebook requires.
 - **Not advice.** The balance sheet is invented.
 

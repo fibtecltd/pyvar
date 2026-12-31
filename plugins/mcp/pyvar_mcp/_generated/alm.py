@@ -455,7 +455,7 @@ FUNCTIONS: list[dict[str, Any]] = [
                         {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
                     ]
                 },
-                "long_bps": {"default": 150.0, "type": "number"},
+                "long_bps": {"default": 225.0, "type": "number"},
                 "net_cashflows": {
                     "anyOf": [
                         {"items": {"type": "number"}, "type": "array"},
@@ -607,14 +607,14 @@ FUNCTIONS: list[dict[str, Any]] = [
         "shocks: ``steepener = −0.65·short + 0.90·long`` and\n"
         "``flattener = +0.80·short − 0.60·long`` (per-tenor short/long scalars "
         "decay\n"
-        "as ``e^{−t/4}``). See the module docstring for a [LIMITATION] on the\n"
-        "default shock magnitudes (``parallel_bps``/``short_bps``/``long_bps``) --\n"
-        "BCBS d578 recalibrated these in 2024, effective 2026.",
+        "as ``e^{−t/4}``). The default sizes are the US dollar row of BCBS d578\n"
+        "(July 2024, in force since 1 January 2026); for another currency pass its\n"
+        "own row, for example 225/350/200 for EUR or 275/425/250 for GBP.",
         "domain": "alm",
         "function_name": "irrbb_six_standard_rate_shocks",
         "input_schema": {
             "properties": {
-                "long_bps": {"default": 150.0, "type": "number"},
+                "long_bps": {"default": 225.0, "type": "number"},
                 "parallel_bps": {"default": 200.0, "type": "number"},
                 "short_bps": {"default": 300.0, "type": "number"},
                 "tenors": {
@@ -647,7 +647,7 @@ FUNCTIONS: list[dict[str, Any]] = [
                         {"items": {"items": {"type": "number"}, "type": "array"}, "type": "array"},
                     ]
                 },
-                "long_bps": {"default": 150.0, "type": "number"},
+                "long_bps": {"default": 225.0, "type": "number"},
                 "net_cashflows": {
                     "anyOf": [
                         {"items": {"type": "number"}, "type": "array"},

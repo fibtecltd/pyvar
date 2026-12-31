@@ -52,6 +52,10 @@ python -m assistant.bank build --max-usd 3 --redo-ids docs/assistant-bank-redo-1
 python -m assistant.bank check
 ```
 
+To rebuild on a pull request's branch from your own computer, `scripts/rebuild-answer-bank.sh --branch NAME` does all of it in
+the claude-docker container: build (capped at $1 by default), check, commit of the bank files only, push. Cloud sessions cannot
+build: no key is available to them.
+
 A build is incremental (an entry is kept when its record hash, the prompt version and the grader hash are
 unchanged, taken from the previous version's directory or from an interrupted run of the same version), resumable,
 atomic per file, and the money cap is hard: the worst case of each call is reserved first, so the build stops
