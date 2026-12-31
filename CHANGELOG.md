@@ -18,6 +18,13 @@ and versioning follows [Semantic Versioning](https://semver.org/).
   wrong EUR and GBP parallel sizes, is replaced by the figures read in the standard.
 - **pyvar-client 0.3.1, pyvar-mcp 0.3.3 and the alm plugin 1.2.4** — the client and the tools send the default themselves, so
   earlier versions go on sending 150 until they are upgraded.
+- **Four workflows no longer run twice on a pull request (`ci`)** — pyvar-client, pyvar-jupyter, pyvar Local and plugins CI ran for
+  the push and again for the pull request. They now run for pull requests only (plugins CI also on `plugins-release`).
+
+### Added
+
+- **`scripts/rebuild-answer-bank.sh`** — rebuilds the assistant's answer bank on a pull request's branch from the owner's computer:
+  capped spend, checked, and only the bank files are pushed.
 
 ### Fixed
 

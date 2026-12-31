@@ -342,7 +342,9 @@ AWS:        CELERY_BROKER_URL = sqs://
   `python -m assistant.bank build --max-usd N` and verify with `python -m assistant.bank check`
   (no API). Never edit a committed bank file or its manifest: `check` re-grades every answer and a
   hand edit is a different text from the one that was gated. Change the record, the prompt or the
-  graders instead, then rebuild (incremental: only changed answers are rewritten).
+  graders instead, then rebuild (incremental: only changed answers are rewritten). The build is paid and
+  needs the owner's go; the owner runs `scripts/rebuild-answer-bank.sh --branch NAME` (tests:
+  tests/test_rebuild_answer_bank_script.py). A cloud session has no key for it.
 - To correct chosen answers without a new prompt version, use `--redo-ids FILE` (answer id -> notes):
   it rewrites those answers once, keeps the old entry if the rewrite would be static, and touches
   nothing else (file example: docs/assistant-bank-redo-1.json).
