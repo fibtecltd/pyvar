@@ -56,15 +56,16 @@ class TokenReportResponse(BaseModel):
 
 
 class KeyReportTier(BaseModel):
-    """Accounts of one type that hold an API key, and the keys issued to them (counts only)."""
+    """Accounts of one type that hold an API key, the keys issued to them, and their e-mail addresses."""
 
     tier: str
     accounts: int
     keys: int
+    emails: list[str]
 
 
 class KeyReportResponse(BaseModel):
-    """Returned by GET /internal/key-report. `keys_csv` holds e-mail addresses."""
+    """Returned by GET /internal/key-report. `keys_csv` and `by_tier` hold e-mail addresses."""
 
     named_accounts: int
     erased_accounts: int

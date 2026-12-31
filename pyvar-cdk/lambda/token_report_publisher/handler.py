@@ -37,8 +37,9 @@ Reasoning:
 - The key list holds e-mail addresses. It is read from GET /internal/key-report
   with its own token (`aud` "pyvar-report"), goes into the mail as a CSV
   attachment, and is never logged or returned.
-- The text also splits those accounts and keys by account type (owner's request,
-  2026-12-31): counts only, the CSV does not name anybody's type.
+- The text also splits those accounts and keys by account type, with the addresses
+  under each type (owner's request, 2026-12-31). So the text holds addresses
+  too: like the CSV, it is never logged or returned.
 - The mail also says whether the alarms can reach anybody: the result of each alert
   topic's weekly test (stacks/alarm_path_test.py) and its number of confirmed
   subscribers. It is said here because this mail does not go through those topics.
@@ -127,11 +128,15 @@ def _get_json(path: str, token: str) -> dict[str, Any]:
 
 
 def _tier_lines(by_tier: list[dict[str, Any]]) -> str:
-    """One line per account type; with the erased accounts they add up to the totals above them."""
+    """Per account type, its counts and then its addresses, one a line.
+
+    With the erased accounts, the counts add up to the totals above them.
+    """
     return "".join(
         f"  {TIER_LABELS.get(row['tier'], row['tier'])}: "
         f"{row['accounts']} account{'' if row['accounts'] == 1 else 's'}, "
         f"{row['keys']} key{'' if row['keys'] == 1 else 's'}\n"
+        + "".join(f"    {address}\n" for address in row["emails"])
         for row in by_tier
     )
 

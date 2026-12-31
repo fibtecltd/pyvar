@@ -105,7 +105,18 @@ def test_the_types_and_the_erased_accounts_add_up_to_the_totals() -> None:
     ]
     assert sum(row.accounts for row in report.by_tier) == report.named_accounts
     assert sum(row.keys for row in report.by_tier) + report.erased_keys == report.total_keys
-    assert "internal" not in report.keys_csv  # the list does not say what type an address has
+    assert [row.emails for row in report.by_tier] == [
+        [
+            "=cmd@x.com",
+            'a,b"c@x.com',
+            "zed@x.com",
+        ],  # by address, as stored: this is not a spreadsheet
+        ["amy@x.com"],
+        ["bob@x.com"],
+        [],
+        ["ops@x.com"],
+    ]
+    assert "internal" not in report.keys_csv  # the CSV stays what the script writes
 
 
 @pytest_asyncio.fixture
@@ -188,6 +199,8 @@ async def test_the_type_is_the_one_that_counts_today(
         ("pro", 1, 1),
         ("enterprise", 1, 1),
     ]
+    assert report.by_tier[0].emails == ["a@x.com", "c@x.com", "lapsed@x.edu", "undated@x.edu"]
+    assert report.by_tier[1].emails == ["student@x.edu"]
 
 
 # ── the route and its token ─────────────────────────────────────────────────────────────────────
@@ -225,7 +238,12 @@ async def test_a_report_token_gets_the_list_and_it_is_not_cached(db: Any) -> Non
     body = response.json()
     assert body["total_keys"] == 6 and body["named_accounts"] == 2
     assert "a@x.com,2" in body["keys_csv"]
-    assert body["by_tier"][0] == {"tier": "free", "accounts": 2, "keys": 3}
+    assert body["by_tier"][0] == {
+        "tier": "free",
+        "accounts": 2,
+        "keys": 3,
+        "emails": ["a@x.com", "c@x.com"],
+    }
 
 
 REFUSED = {
@@ -374,11 +392,15 @@ def test_the_daily_mail_carries_the_counts_and_the_csv(
     assert "Total keys: 11" in body
     assert (
         "  free: 3 accounts, 4 keys\n"
+        "    =cmd@x.com\n"
+        '    a,b"c@x.com\n'
+        "    zed@x.com\n"
         "  educational: 1 account, 1 key\n"
+        "    amy@x.com\n"
         "  pro: 1 account, 3 keys\n"
+        "    bob@x.com\n"
         "  enterprise: 0 accounts, 0 keys\n"
     ) in body.replace("\r\n", "\n")
-    assert "@x.com" not in body
     (attachment,) = list(message.iter_attachments())
     assert attachment.get_filename() == "api-keys-test-2026-12-24.csv"  # the day it was sent
     assert attachment.get_content_type() == "text/csv"
@@ -406,6 +428,7 @@ def test_the_raw_message_is_seven_bit_whatever_an_address_holds(
     assert handler.ses.send_raw_email.call_args.kwargs["RawMessage"]["Data"].isascii()
     (attachment,) = list(sent_mail(handler).iter_attachments())
     assert "zo\u00eb@b\u00fccher.example,1" in attachment.get_content()
+    assert "    zo\u00eb@b\u00fccher.example" in body_of(sent_mail(handler))
 
 
 @pytest.mark.parametrize(

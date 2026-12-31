@@ -10,8 +10,8 @@ Reasoning (docs/api-key-report-runbook.md, section 5):
 - The result holds e-mail addresses. Nothing here logs one, and only the route guarded by the report token
   (api/middleware/auth.py::require_report_token) returns it.
 - The counts by account type use effective_tier(), like every other reading of a tier: an education grant that has
-  ended counts as free. They are counts only; the CSV does not say which type an address has (the privacy page
-  describes the list as an address and a number of keys).
+  ended counts as free. Each type carries its addresses too (owner's request, 2026-12-31; the privacy page says the
+  report gives the account type), so `by_tier` is as private as the CSV. The CSV itself stays what the script writes.
 """
 
 from __future__ import annotations
@@ -36,11 +36,12 @@ REPORTED_TIERS = ("free", "education", "pro", "enterprise")
 
 @dataclass(frozen=True)
 class TierCount:
-    """How many accounts of one type hold a key, and how many keys they were issued."""
+    """How many accounts of one type hold a key, how many keys they were issued, and their addresses."""
 
     tier: str
     accounts: int
     keys: int
+    emails: list[str]
 
 
 @dataclass(frozen=True)
@@ -57,12 +58,19 @@ class KeyReport:
 
 
 def _count_by_tier(named: list[tuple[str, int, str]]) -> list[TierCount]:
-    """Accounts and keys per account type: REPORTED_TIERS first, then any other type present."""
+    """Accounts, keys and addresses per account type: REPORTED_TIERS first, then any other type present."""
     others = sorted({tier for _, _, tier in named} - set(REPORTED_TIERS))
     counts = []
     for tier in (*REPORTED_TIERS, *others):
-        keys = [count for _, count, row_tier in named if row_tier == tier]
-        counts.append(TierCount(tier=tier, accounts=len(keys), keys=sum(keys)))
+        rows = [(email, count) for email, count, row_tier in named if row_tier == tier]
+        counts.append(
+            TierCount(
+                tier=tier,
+                accounts=len(rows),
+                keys=sum(count for _, count in rows),
+                emails=sorted(email for email, _ in rows),
+            )
+        )
     return counts
 
 
