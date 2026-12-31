@@ -55,6 +55,14 @@ class TokenReportResponse(BaseModel):
     issued_cumulative: int
 
 
+class KeyReportTier(BaseModel):
+    """Accounts of one type that hold an API key, and the keys issued to them (counts only)."""
+
+    tier: str
+    accounts: int
+    keys: int
+
+
 class KeyReportResponse(BaseModel):
     """Returned by GET /internal/key-report. `keys_csv` holds e-mail addresses."""
 
@@ -63,6 +71,7 @@ class KeyReportResponse(BaseModel):
     erased_keys: int
     total_keys: int
     legacy_digest_users: int
+    by_tier: list[KeyReportTier]
     keys_csv: str
 
 

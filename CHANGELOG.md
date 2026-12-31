@@ -23,6 +23,9 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **The daily report mail splits accounts and API keys by account type (`feat(infra)`)** — free, educational, pro and enterprise:
+  how many accounts of each hold a key and how many keys they were issued. An education grant that has ended counts as free. The
+  attached CSV is unchanged.
 - **`scripts/rebuild-answer-bank.sh`** — rebuilds the assistant's answer bank on a pull request's branch from the owner's computer:
   capped spend, checked, and only the bank files are pushed.
 
