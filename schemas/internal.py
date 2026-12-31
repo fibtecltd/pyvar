@@ -55,14 +55,31 @@ class TokenReportResponse(BaseModel):
     issued_cumulative: int
 
 
+class KeyReportAccount(BaseModel):
+    """One account of the report: its e-mail address and the number of keys issued to it."""
+
+    email: str
+    keys_issued: int
+
+
+class KeyReportTier(BaseModel):
+    """Accounts of one type that hold an API key, the keys issued to them, and one row per account."""
+
+    tier: str
+    accounts: int
+    keys: int
+    rows: list[KeyReportAccount]
+
+
 class KeyReportResponse(BaseModel):
-    """Returned by GET /internal/key-report. `keys_csv` holds e-mail addresses."""
+    """Returned by GET /internal/key-report. `keys_csv` and `by_tier` hold e-mail addresses."""
 
     named_accounts: int
     erased_accounts: int
     erased_keys: int
     total_keys: int
     legacy_digest_users: int
+    by_tier: list[KeyReportTier]
     keys_csv: str
 
 

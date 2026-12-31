@@ -17,7 +17,7 @@ import time
 import uuid
 from collections.abc import AsyncIterator
 from dataclasses import asdict
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from email import policy
 from email.message import EmailMessage
 from pathlib import Path
@@ -51,14 +51,14 @@ ROUTE = "/api/v1/internal/key-report"
 HANDLER_PATH = ROOT / "pyvar-cdk" / "lambda" / "token_report_publisher" / "handler.py"
 
 # Ties on the count, an address a spreadsheet would run, one that needs CSV quoting, two erased accounts.
-ROWS: list[tuple[str | None, int]] = [
-    ("zed@x.com", 1),
-    ("amy@x.com", 1),
-    ("bob@x.com", 3),
-    ("=cmd@x.com", 2),
-    ('a,b"c@x.com', 1),
-    (None, 2),
-    (None, 1),
+ROWS: list[tuple[str | None, int, str]] = [
+    ("zed@x.com", 1, "free"),
+    ("amy@x.com", 1, "education"),
+    ("bob@x.com", 3, "pro"),
+    ("=cmd@x.com", 2, "free"),
+    ('a,b"c@x.com', 1, "free"),
+    (None, 2, "free"),
+    (None, 1, "free"),
 ]
 
 
@@ -66,14 +66,16 @@ ROWS: list[tuple[str | None, int]] = [
 
 
 def test_the_csv_and_counts_are_exactly_the_scripts(tmp_path: Path) -> None:
-    csv_bytes, summary = script_task.build_report(ROWS, legacy_users=4)
+    csv_bytes, summary = script_task.build_report(
+        [(address, count) for address, count, _ in ROWS], legacy_users=4
+    )
     script.write_report(csv_bytes, tmp_path / "keys.csv")
 
     report = key_report.build_key_report(ROWS, 4)
 
     assert report.keys_csv.encode() == (tmp_path / "keys.csv").read_bytes()
     counts = asdict(report)
-    del counts["keys_csv"]
+    del counts["keys_csv"], counts["by_tier"]  # the script has no breakdown
     assert counts == summary
     assert key_report.FORMULA_START == script.FORMULA_START
     assert "'=cmd@x.com,2" in report.keys_csv
@@ -83,6 +85,34 @@ def test_no_keys_at_all_is_a_header_only() -> None:
     report = key_report.build_key_report([], 0)
     assert report.keys_csv == "email,keys_issued\n"
     assert report.total_keys == 0 and report.erased_accounts == 0
+    assert [(row.tier, row.accounts, row.keys) for row in report.by_tier] == [
+        ("free", 0, 0),
+        ("education", 0, 0),
+        ("pro", 0, 0),
+        ("enterprise", 0, 0),
+    ]
+
+
+def test_the_types_and_the_erased_accounts_add_up_to_the_totals() -> None:
+    report = key_report.build_key_report([*ROWS, ("ops@x.com", 4, "internal")], 0)
+
+    assert [(row.tier, row.accounts, row.keys) for row in report.by_tier] == [
+        ("free", 3, 4),
+        ("education", 1, 1),
+        ("pro", 1, 3),
+        ("enterprise", 0, 0),
+        ("internal", 1, 4),  # shown only when it holds a key
+    ]
+    assert sum(row.accounts for row in report.by_tier) == report.named_accounts
+    assert sum(row.keys for row in report.by_tier) + report.erased_keys == report.total_keys
+    assert [[(row.email, row.keys_issued) for row in tier.rows] for tier in report.by_tier] == [
+        [("=cmd@x.com", 2), ('a,b"c@x.com', 1), ("zed@x.com", 1)],  # the CSV's order, as stored
+        [("amy@x.com", 1)],
+        [("bob@x.com", 3)],
+        [],
+        [("ops@x.com", 4)],
+    ]
+    assert "internal" not in report.keys_csv  # the CSV stays what the script writes
 
 
 @pytest_asyncio.fixture
@@ -128,9 +158,50 @@ async def test_the_query_counts_what_the_scripts_two_selects_count(db: Any) -> N
         legacy = (await session.execute(text(script_task.SQL_LEGACY))).scalar_one()
         report = await key_report.read_key_report(session)
 
-    assert report == key_report.build_key_report(rows, legacy)
+    assert report == key_report.build_key_report([(*row, "free") for row in rows], legacy)
     assert report.keys_csv == "email,keys_issued\na@x.com,2\nc@x.com,1\n(erased accounts: 1),3\n"
     assert report.legacy_digest_users == 2  # revoked keys count; no-key@x.com is not listed
+
+
+@pytest.mark.asyncio
+async def test_the_type_is_the_one_that_counts_today(
+    db: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(cfg, "education_tier_enabled", True)
+    now = datetime.now(timezone.utc)
+    async with db() as session:
+        for address, tier, expires in (
+            ("student@x.edu", "education", now + timedelta(days=30)),
+            ("lapsed@x.edu", "education", now - timedelta(days=1)),
+            ("undated@x.edu", "education", None),
+            ("pro@x.com", "pro", None),
+            ("big@x.com", "enterprise", None),
+        ):
+            user = User(
+                external_id=str(uuid.uuid4()), email=address, tier=tier, tier_expires_at=expires
+            )
+            session.add(user)
+            await session.flush()
+            session.add(
+                ApiKey(user_id=user.id, name="k", prefix="pyvar_test", key_hash=uuid.uuid4().hex)
+            )
+        await session.commit()
+        report = await key_report.read_key_report(session)
+
+    # Free: a@ and c@ from the fixture (3 keys), and the two education accounts with no running grant.
+    assert [(row.tier, row.accounts, row.keys) for row in report.by_tier] == [
+        ("free", 4, 5),
+        ("education", 1, 1),
+        ("pro", 1, 1),
+        ("enterprise", 1, 1),
+    ]
+    assert [(row.email, row.keys_issued) for row in report.by_tier[0].rows] == [
+        ("a@x.com", 2),
+        ("c@x.com", 1),
+        ("lapsed@x.edu", 1),
+        ("undated@x.edu", 1),
+    ]
+    assert [row.email for row in report.by_tier[1].rows] == ["student@x.edu"]
 
 
 # ── the route and its token ─────────────────────────────────────────────────────────────────────
@@ -168,6 +239,15 @@ async def test_a_report_token_gets_the_list_and_it_is_not_cached(db: Any) -> Non
     body = response.json()
     assert body["total_keys"] == 6 and body["named_accounts"] == 2
     assert "a@x.com,2" in body["keys_csv"]
+    assert body["by_tier"][0] == {
+        "tier": "free",
+        "accounts": 2,
+        "keys": 3,
+        "rows": [
+            {"email": "a@x.com", "keys_issued": 2},
+            {"email": "c@x.com", "keys_issued": 1},
+        ],
+    }
 
 
 REFUSED = {
@@ -314,7 +394,20 @@ def test_the_daily_mail_carries_the_counts_and_the_csv(
     assert "Accounts with at least one key: 5" in body
     assert "Erased accounts with keys: 2 (3 keys)" in body
     assert "Total keys: 11" in body
-    assert "@x.com" not in body
+    assert (
+        "  free: 3 accounts, 4 keys\n"
+        "    email,keys_issued\n"
+        "    =cmd@x.com,2\n"
+        '    a,b"c@x.com,1\n'
+        "    zed@x.com,1\n"
+        "  educational: 1 account, 1 key\n"
+        "    email,keys_issued\n"
+        "    amy@x.com,1\n"
+        "  pro: 1 account, 3 keys\n"
+        "    email,keys_issued\n"
+        "    bob@x.com,3\n"
+        "  enterprise: 0 accounts, 0 keys\n"
+    ) in body.replace("\r\n", "\n")
     (attachment,) = list(message.iter_attachments())
     assert attachment.get_filename() == "api-keys-test-2026-12-24.csv"  # the day it was sent
     assert attachment.get_content_type() == "text/csv"
@@ -333,7 +426,7 @@ def test_the_raw_message_is_seven_bit_whatever_an_address_holds(
     handler: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     keys = KeyReportResponse(
-        **asdict(key_report.build_key_report([("zo\u00eb@b\u00fccher.example", 1)], 0))
+        **asdict(key_report.build_key_report([("zo\u00eb@b\u00fccher.example", 1, "free")], 0))
     ).model_dump()
     monkeypatch.setattr(handler, "urlopen", answers(token_report=TOKENS, key_report=keys))
 
@@ -342,6 +435,7 @@ def test_the_raw_message_is_seven_bit_whatever_an_address_holds(
     assert handler.ses.send_raw_email.call_args.kwargs["RawMessage"]["Data"].isascii()
     (attachment,) = list(sent_mail(handler).iter_attachments())
     assert "zo\u00eb@b\u00fccher.example,1" in attachment.get_content()
+    assert "    zo\u00eb@b\u00fccher.example,1" in body_of(sent_mail(handler))
 
 
 @pytest.mark.parametrize(

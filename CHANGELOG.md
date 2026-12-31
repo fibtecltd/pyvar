@@ -23,6 +23,11 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **The daily report mail splits accounts and API keys by account type (`feat(infra)`)** — free, educational, pro and enterprise:
+  how many accounts of each hold a key, how many keys they were issued, and each address with its number of keys. An education grant that has ended
+  counts as free. The attached CSV is unchanged. The privacy policy (sections 2 and 9) says the report gives the account type.
+- **A directory listing can follow its own tag (`docs(plugins)`)** — `pyvar-<name>-v<version>`, so that releasing one plugin does
+  not create a new version of the other twelve (`docs/plugins-release.md`).
 - **`scripts/rebuild-answer-bank.sh`** — rebuilds the assistant's answer bank on a pull request's branch from the owner's computer:
   capped spend, checked, and only the bank files are pushed.
 
