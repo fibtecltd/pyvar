@@ -18,17 +18,10 @@ name: pyvar Local CI
 # plugins-ci.yml's own jobs) -- it verifies pyvar-local/, it doesn't gate
 # unrelated changes.
 
+# Pull requests only: with a push trigger as well, every push to a branch that has a PR ran each job twice.
 on:
   pull_request:
     branches: [master, develop]
-    paths:
-      - "pyvar-local/**"
-      - "engine/**"
-      - "tests/test_engine.py"
-      - "requirements-heavy.txt"
-      - ".github/workflows/pyvar-local-ci.yml"
-  push:
-    branches-ignore: [master]
     paths:
       - "pyvar-local/**"
       - "engine/**"
