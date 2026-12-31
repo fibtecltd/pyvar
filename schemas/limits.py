@@ -17,7 +17,7 @@ Reasoning (docs/stress/d9-uncapped-counts.md, docs/stress/d9-caps-measurement.md
 
 from __future__ import annotations
 
-from typing import Any, ClassVar
+from typing import Any, ClassVar, TypeGuard
 
 from pydantic import BaseModel, model_validator
 
@@ -48,7 +48,7 @@ PORTFOLIO_CELLS = 1_000_000  # simulations x horizon, portfolio Monte Carlo (abo
 RESAMPLE_CELLS = 2_500_000  # n_resamples x n_obs, resampled frontier (about 3 s at 0.5 vCPU)
 
 
-def _whole(value: Any) -> bool:
+def _whole(value: Any) -> TypeGuard[int]:
     return isinstance(value, int) and not isinstance(value, bool)
 
 
