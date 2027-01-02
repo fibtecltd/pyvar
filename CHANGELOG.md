@@ -28,6 +28,9 @@ and versioning follows [Semantic Versioning](https://semver.org/).
   earlier versions go on sending 150 until they are upgraded.
 - **Four workflows no longer run twice on a pull request (`ci`)** — pyvar-client, pyvar-jupyter, pyvar Local and plugins CI ran for
   the push and again for the pull request. They now run for pull requests only (plugins CI also on `plugins-release`).
+- **What `leverage_adjusted_gap` is, in the API documentation (`docs(alm)`)** — `duration_gap_analysis` returns two gaps, and the
+  second one's name misleads: it is only the liability term, (L/A) x D_L, while `duration_gap` is the leverage-adjusted gap. The
+  name and every value are unchanged; the response fields now carry descriptions.
 
 ### Added
 

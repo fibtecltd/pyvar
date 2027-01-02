@@ -61,7 +61,7 @@ and reads back:
 }
 ```
 
-The duration gap is **1.62 years**: the assets' duration of 3.0 less the liabilities' 1.5 scaled by the funding ratio of 46 to 50. A positive gap means assets are more rate-sensitive than liabilities, so rising rates cut the equity's value. A rise of 1% takes **810,000,000** off the economic value of equity, which is 20.2% of the 4 billion of equity. That is the duration approximation the function documents, a first-order estimate that grows less accurate for large shocks.
+The duration gap is **1.62 years**: the assets' duration of 3.0 less the liabilities' 1.5 scaled by the funding ratio of 46 to 50. This is already the leverage-adjusted gap. The field named `leverage_adjusted_gap`, 1.38, is only the liabilities' scaled part, so read `duration_gap`. A positive gap means assets are more rate-sensitive than liabilities, so rising rates cut the equity's value. A rise of 1% takes **810,000,000** off the economic value of equity, which is 20.2% of the 4 billion of equity. That is the duration approximation the function documents, a first-order estimate that grows less accurate for large shocks.
 
 ## 5. The six standard shocks
 

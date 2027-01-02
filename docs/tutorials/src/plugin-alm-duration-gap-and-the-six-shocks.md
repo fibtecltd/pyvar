@@ -69,6 +69,7 @@ gap_params = {
 gap = client.alm.duration_gap_analysis(**gap_params)
 assert abs(gap["duration_gap"] - (3.0 - (46 / 50) * 1.5)) < 1e-9
 assert abs(gap["delta_eve"] - (-gap["duration_gap"] * 50e9 * 0.01)) < 1.0
+assert abs(gap["leverage_adjusted_gap"] - (46 / 50) * 1.5) < 1e-9
 assert gap["delta_eve"] < 0 and gap["equity"] == 4e9
 lost = -gap["delta_eve"] / gap["equity"]
 ```
@@ -77,7 +78,7 @@ lost = -gap["delta_eve"] / gap["equity"]
 {"domain": "alm", "function": "duration_gap_analysis", "params": "gap_params", "result": "gap"}
 ```
 
-The duration gap is **{{ gap["duration_gap"] | .2f }} years**: the assets' duration of 3.0 less the liabilities' 1.5 scaled by the funding ratio of 46 to 50. A positive gap means assets are more rate-sensitive than liabilities, so rising rates cut the equity's value. A rise of 1% takes **{{ -gap["delta_eve"] | ,.0f }}** off the economic value of equity, which is {{ lost | .1%}} of the 4 billion of equity. That is the duration approximation the function documents, a first-order estimate that grows less accurate for large shocks.
+The duration gap is **{{ gap["duration_gap"] | .2f }} years**: the assets' duration of 3.0 less the liabilities' 1.5 scaled by the funding ratio of 46 to 50. This is already the leverage-adjusted gap. The field named `leverage_adjusted_gap`, {{ gap["leverage_adjusted_gap"] | .2f }}, is only the liabilities' scaled part, so read `duration_gap`. A positive gap means assets are more rate-sensitive than liabilities, so rising rates cut the equity's value. A rise of 1% takes **{{ -gap["delta_eve"] | ,.0f }}** off the economic value of equity, which is {{ lost | .1%}} of the 4 billion of equity. That is the duration approximation the function documents, a first-order estimate that grows less accurate for large shocks.
 
 ## 5. The six standard shocks
 

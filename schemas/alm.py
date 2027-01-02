@@ -91,10 +91,22 @@ class DurationGapAnalysisResponse(BaseModel):
 
     model_config = ConfigDict(extra="allow", protected_namespaces=())
 
-    delta_eve: Any = Field(default=None)
-    duration_gap: Any = Field(default=None)
-    equity: Any = Field(default=None)
-    leverage_adjusted_gap: Any = Field(default=None)
+    delta_eve: Any = Field(
+        default=None,
+        description="Change in the economic value of equity for the rate shock (currency).",
+    )
+    duration_gap: Any = Field(
+        default=None,
+        description="Leverage-adjusted duration gap, D_A - (L/A) * D_L (years).",
+    )
+    equity: Any = Field(default=None, description="Total assets less total liabilities (currency).")
+    leverage_adjusted_gap: Any = Field(
+        default=None,
+        description=(
+            "The liability term of the gap, (L/A) * D_L (years). Despite its name it is not the gap: "
+            "read duration_gap for that."
+        ),
+    )
 
 
 class ConvexityGapRequest(BaseModel):
