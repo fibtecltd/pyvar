@@ -16,6 +16,7 @@ from engine.alm_duration import (
     nii_sensitivity_rate_shock,
     nii_simulation_baseline,
 )
+from schemas.alm import DurationGapAnalysisResponse
 
 
 def test_macaulay_zero_coupon_equals_time():
@@ -68,3 +69,12 @@ def test_invalid_inputs_raise():
         effective_duration_alm(0.0, 980.0, 1020.0, 0.01)
     with pytest.raises(ValueError):
         duration_gap_analysis(5.0, 2.0, 0.0, 800.0)
+
+
+def test_leverage_adjusted_gap_is_the_liability_term_and_says_so():
+    """The name suggests the gap itself, so the API's own description has to say what it is."""
+    r = duration_gap_analysis(3.0, 1.5, 50e9, 46e9, 0.01)
+    assert r["leverage_adjusted_gap"] == pytest.approx((46 / 50) * 1.5)
+    assert r["duration_gap"] == pytest.approx(3.0 - r["leverage_adjusted_gap"])
+    described = DurationGapAnalysisResponse.model_fields["leverage_adjusted_gap"].description
+    assert described is not None and "read duration_gap" in described

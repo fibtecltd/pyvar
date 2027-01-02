@@ -141,7 +141,9 @@ def duration_gap_analysis(
 
     Returns:
         Dict with ``duration_gap``, ``leverage_adjusted_gap``, ``delta_eve`` and
-        ``equity``.
+        ``equity``. ``duration_gap`` is the leverage-adjusted gap, DGAP. Despite
+        its name, ``leverage_adjusted_gap`` is only the liability term of it,
+        ``(L/A)·D_L``; the name is kept so that existing callers do not break.
 
     Raises:
         ValueError: If ``total_assets`` is non-positive.
