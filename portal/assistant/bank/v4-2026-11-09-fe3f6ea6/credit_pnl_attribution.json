@@ -1,0 +1,40 @@
+{
+  "compare": {
+    "pnl_attribution_test_frtb_pat": {
+      "escalated": false,
+      "gate": {
+        "faithful": true,
+        "issues": []
+      },
+      "record_sha256": "dc5676eef0aa2aae60a7f465e0a1b04fee76e8bb1a5fdfb99de538a05f75f083",
+      "source": "model",
+      "text": "`credit_pnl_attribution` explains where credit P&L came from: it multiplies each name's `cs01_sensitivities` by its realised `spread_moves_bp` and sums them, so you see the contribution of each issuer or curve. `pnl_attribution_test_frtb_pat` asks a different question: does the model-based P&L (`risk_theoretical_pnl`) track the full-revaluation P&L (`hypothetical_pnl`) well enough? It compares the two daily series using Spearman rank correlation and the Kolmogorov-Smirnov metric, then assigns a green, amber or red zone under the Basel rules. The first function breaks one P&L into credit-name pieces, while the second tests how closely two P&L series agree. Their inputs also differ: per-name sensitivities and spread moves for the first, two aligned daily P&L histories for the second.",
+      "tries": 1,
+      "writer": "claude-sonnet-5-5"
+    }
+  },
+  "explain": {
+    "escalated": false,
+    "gate": {
+      "faithful": true,
+      "issues": []
+    },
+    "record_sha256": "3cb88403ce1ff7c59d80b74a95071c14cf275fd805ab3de02e7c2d6768f44790",
+    "source": "model",
+    "text": "`credit_pnl_attribution` breaks down credit P&L by issuer or curve, using the sum of each name's CS01 times its realised spread move in basis points. You supply `cs01_sensitivities` (the P&L per +1bp spread move for each name) and `spread_moves_bp` (the realised move per name). Because the total is additive across credit names, each name's contribution shows how much of the overall P&L it accounts for. You can also pass `name_labels` to label the names; otherwise they default to `name_0`, and so on.",
+    "tries": 1,
+    "writer": "claude-sonnet-5-5"
+  },
+  "when": {
+    "escalated": false,
+    "gate": {
+      "faithful": true,
+      "issues": []
+    },
+    "record_sha256": "8b9774889a9b644bcf0586b4a383a50eb0de207197dfe72b0a3e166f5940715a",
+    "source": "model",
+    "text": "`credit_pnl_attribution` (Credit Pnl Attribution) fits when you want to explain credit P&L name by name, using spread moves that have already happened.\n\n- You have a CS01 (P&L per +1bp spread move) for each issuer or curve, and the realised spread move in basis points for each one.\n- You want total credit P&L broken into per-name contributions, since the total is the sum of CS01 times spread move across names.\n- You want a report that labels each name. You can pass `name_labels`, or leave it out and get `name_0, ...`.\n- You are looking at the linear spread effect only, with no other risk factors mixed in.\n\nFor a different need, `rates_pnl_attribution` handles interest-rate P&L attribution by key-rate tenor.",
+    "tries": 1,
+    "writer": "claude-sonnet-5-5"
+  }
+}

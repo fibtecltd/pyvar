@@ -1111,12 +1111,21 @@ class MarketRiskNamespace:
         risk_theoretical_pnl: list[float] | list[list[float]],
         hypothetical_pnl: list[float] | list[list[float]],
     ) -> dict[str, Any]:
-        """FRTB P&L Attribution Test (PAT) — Spearman correlation and ratio test.
+        """FRTB P&L Attribution Test (PAT) — Spearman correlation and Kolmogorov-Smirnov test.
 
-        Jointly evaluates the Spearman rank correlation between risk-theoretical P&L
-        (RTPL) and hypothetical P&L (HPL) and the volatility ratio
-        ``std(RTPL)/std(HPL)``, assigning the Basel traffic-light zone. These
-        thresholds are set by the Basel Committee and are not parameterised.
+        Compares risk-theoretical P&L (RTPL) with hypothetical P&L (HPL) on two
+        metrics: the Spearman rank correlation, with its sign, and the
+        Kolmogorov-Smirnov (KS) metric, the largest gap between the two empirical
+        distributions. The zone is the Basel one (BCBS d457, MAR32.42):
+        red if the correlation is below 0.70 or KS is above 0.12; green if the
+        correlation is above 0.80 and KS is below 0.09; otherwise amber. A value
+        exactly on a limit is amber. The limits are not parameters.
+
+        The test uses the most recent 250 trading days: a longer series is cut to
+        its last 250 values, and a shorter one is computed on the days given, which
+        is not a complete Basel test (compare ``n_observations`` with
+        ``expected_window``). ``ratio``, ``std(RTPL)/std(HPL)``, is information
+        only and takes no part in the zone.
 
         Returns:
             The raw API response as a dict.

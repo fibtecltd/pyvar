@@ -5,15 +5,15 @@ value into Greek-driven components (delta, gamma, vega, theta, rho) plus
 risk-class attributions (FX, rates, credit) and an unexplained residual. Also
 includes the FRTB P&L Attribution Test (PAT).
 
-The FRTB PAT thresholds are REGULATORY (CLAUDE.md §4.4, BCBS FRTB §9.5) and are
-used verbatim: Spearman |corr| >= 0.80 and ratio in [0.8, 1.2] for green;
-|corr| >= 0.70 and ratio in [0.6, 1.5] for amber; otherwise red (IMA loss).
+The FRTB PAT is REGULATORY (CLAUDE.md §4.4, BCBS d457 MAR32.34 to MAR32.42). Its
+limits and its one implementation are in ``engine/reg_frtb.py``.
 """
 
 from __future__ import annotations
 
 import numpy as np
-from scipy import stats
+
+from engine.reg_frtb import _pla_test_metrics
 
 __all__ = [
     "greeks_based_pnl_explain",
@@ -81,51 +81,34 @@ def pnl_attribution_test_frtb_pat(
     risk_theoretical_pnl: np.ndarray,
     hypothetical_pnl: np.ndarray,
 ) -> dict:  # type: ignore[type-arg]
-    """FRTB P&L Attribution Test (PAT) — Spearman correlation and ratio test.
+    """FRTB P&L Attribution Test (PAT) — Spearman correlation and Kolmogorov-Smirnov test.
 
-    Jointly evaluates the Spearman rank correlation between risk-theoretical P&L
-    (RTPL) and hypothetical P&L (HPL) and the volatility ratio
-    ``std(RTPL)/std(HPL)``, assigning the Basel traffic-light zone. These
-    thresholds are set by the Basel Committee and are not parameterised.
+    Compares risk-theoretical P&L (RTPL) with hypothetical P&L (HPL) on two
+    metrics: the Spearman rank correlation, with its sign, and the
+    Kolmogorov-Smirnov (KS) metric, the largest gap between the two empirical
+    distributions. The zone is the Basel one (BCBS d457, MAR32.42):
+    red if the correlation is below 0.70 or KS is above 0.12; green if the
+    correlation is above 0.80 and KS is below 0.09; otherwise amber. A value
+    exactly on a limit is amber. The limits are not parameters.
+
+    The test uses the most recent 250 trading days: a longer series is cut to
+    its last 250 values, and a shorter one is computed on the days given, which
+    is not a complete Basel test (compare ``n_observations`` with
+    ``expected_window``). ``ratio``, ``std(RTPL)/std(HPL)``, is information
+    only and takes no part in the zone.
 
     Args:
-        risk_theoretical_pnl: Daily RTPL series (model-based).
-        hypothetical_pnl: Daily HPL series (full-revaluation).
+        risk_theoretical_pnl: Daily RTPL series (model-based), oldest first.
+        hypothetical_pnl: Daily HPL series (full-revaluation), for the same days.
 
     Returns:
-        Dict with ``spearman_corr``, ``ratio`` and ``zone``
-        (``green``/``amber``/``red``).
+        Dict with ``spearman_corr``, ``ks_statistic``, ``ratio``, ``zone``
+        (``green``/``amber``/``red``), ``n_observations`` and ``expected_window``.
 
     Raises:
         ValueError: If the two series differ in length or have < 2 points.
     """
-    rtpl = np.asarray(risk_theoretical_pnl, dtype=np.float64)
-    hpl = np.asarray(hypothetical_pnl, dtype=np.float64)
-    if rtpl.size != hpl.size or rtpl.size < 2:
-        raise ValueError("series must be equal length with at least 2 observations")
-
-    corr = float(stats.spearmanr(rtpl, hpl).correlation)
-    hpl_std = float(np.std(hpl))
-    ratio = float(np.std(rtpl) / hpl_std) if hpl_std > 0.0 else float("inf")
-
-    # [REGULATORY] The limits belong to the better zone (CLAUDE.md §4.4), so a value that IS the limit must not lose to
-    # the last binary digit of its own calculation: 1 - 144/720 comes out as 0.7999999999999999. Twelve decimals is far
-    # finer than two different correlations of a real series can be, so no other value changes zone.
-    corr_z, ratio_z = round(abs(corr), 12), round(ratio, 12)
-    # BCBS FRTB §9.5 traffic-light thresholds (regulatory — do not parameterise).
-    green = corr_z >= 0.80 and 0.8 <= ratio_z <= 1.2
-    amber = corr_z >= 0.70 and 0.6 <= ratio_z <= 1.5
-    if green:
-        zone = "green"
-    elif amber:
-        zone = "amber"
-    else:
-        zone = "red"
-    return {
-        "spearman_corr": round(corr, 6),
-        "ratio": round(ratio, 6),
-        "zone": zone,
-    }
+    return _pla_test_metrics(risk_theoretical_pnl, hypothetical_pnl)
 
 
 def theta_carry_attribution(

@@ -318,16 +318,23 @@ FUNCTIONS: list[dict[str, Any]] = [
         "tool_name": "frtb_ima_market_risk_capital",
     },
     {
-        "description": "The green/amber/red zone is assigned by a fixed-threshold lookup on the\n"
-        "correlation and ratio values below, not a single closed-form equation.\n"
+        "description": "Compares risk-theoretical P&L (RTPL) with hypothetical P&L (HPL) on two\n"
+        "metrics: the Spearman rank correlation, with its sign, and the\n"
+        "Kolmogorov-Smirnov (KS) metric, the largest gap between the two empirical\n"
+        "distributions. The zone is the Basel one (BCBS d457, MAR32.42):\n"
+        "red if the correlation is below 0.70 or KS is above 0.12; green if the\n"
+        "correlation is above 0.80 and KS is below 0.09; otherwise amber. A value\n"
+        "exactly on a limit is amber. Only red loses the internal model.\n"
         "\n"
-        "Jointly evaluates the Spearman rank correlation between risk-theoretical "
-        "P&L\n"
-        "(RTPL) and hypothetical P&L (HPL) and the volatility ratio\n"
-        "``std(RTPL)/std(HPL)``, assigning the Basel traffic-light zone. The\n"
-        "thresholds are mandated by BCBS d457 and CLAUDE.md §4.4:\n"
-        "green ``|corr|>=0.80 AND 0.8<=ratio<=1.2``;\n"
-        "amber ``|corr|>=0.70 AND 0.6<=ratio<=1.5``; otherwise red (IMA loss).",
+        "The test uses the most recent 250 trading days: a longer series is cut to\n"
+        "its last 250 values, and a shorter one is computed on the days given, "
+        "which\n"
+        "is not a complete Basel test (compare ``n_observations`` with\n"
+        "``expected_window``). ``ratio``, ``std(RTPL)/std(HPL)``, is information\n"
+        "only and takes no part in the zone. The result is the zone of these days\n"
+        "alone: the conditions for a desk to return to green (MAR32.43 and "
+        "MAR32.44)\n"
+        "are not applied.",
         "domain": "regulatory",
         "function_name": "frtb_pl_attribution_test",
         "input_schema": {
@@ -349,7 +356,8 @@ FUNCTIONS: list[dict[str, Any]] = [
             "type": "object",
         },
         "path": "/api/v1/regulatory/frtb_pl_attribution_test",
-        "summary": "FRTB P&L Attribution Test (PAT) — Spearman correlation + variance ratio.",
+        "summary": "FRTB P&L Attribution Test (PAT) — Spearman correlation + Kolmogorov-Smirnov "
+        "test.",
         "tool_name": "frtb_pl_attribution_test",
     },
     {

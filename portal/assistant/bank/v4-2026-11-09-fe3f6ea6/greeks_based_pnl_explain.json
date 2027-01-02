@@ -1,0 +1,40 @@
+{
+  "compare": {
+    "pnl_attribution_test_frtb_pat": {
+      "escalated": false,
+      "gate": {
+        "faithful": true,
+        "issues": []
+      },
+      "record_sha256": "1cab0220b8f6ef06b78a94f4222aff0b9f118cca2f5c23e509a850b28a821d7a",
+      "source": "model",
+      "text": "`greeks_based_pnl_explain` answers \"how much of this period's P&L do my Greeks account for?\" It takes your Greeks, the realised moves in spot, volatility, time and rates, and an `actual_pnl`. It returns a predicted P&L from the second-order formula, plus the unexplained residual (actual minus predicted). `pnl_attribution_test_frtb_pat` answers a different question: \"does my model's P&L track hypothetical P&L well enough to pass the FRTB test?\" It takes two daily series, `risk_theoretical_pnl` and `hypothetical_pnl`, and compares them using Spearman correlation and the Kolmogorov-Smirnov metric. It then assigns a green, amber or red zone. In short, the first function explains one period's P&L from Greeks, and the second judges the model over a series of days. The residual from the first is the kind of gap the second scrutinises.",
+      "tries": 1,
+      "writer": "claude-sonnet-5-5"
+    }
+  },
+  "explain": {
+    "escalated": false,
+    "gate": {
+      "faithful": true,
+      "issues": []
+    },
+    "record_sha256": "448aaa8f122605eb8b163bdbb5ee4012ac2221114dd29fad64a639ceccb93d24",
+    "source": "model",
+    "text": "`greeks_based_pnl_explain` (Greeks Based Pnl Explain) does a second-order Greeks P&L explain: it takes your portfolio's `delta`, `gamma`, `vega`, `theta` and `rho` along with the realised moves in the underlying (`spot_move`), volatility (`vol_move`), time (`time_step`) and rates (`rate_move`). From these it builds a predicted P&L: delta times the spot move, plus half gamma times the squared spot move, plus the vega, theta and rho terms. It then compares that with the `actual_pnl` you supply. The difference, actual minus predicted, is the unexplained residual, which is the quantity the FRTB P&L attribution test (PAT) scrutinises. Keep `theta` in the same time unit as `time_step`.",
+    "tries": 1,
+    "writer": "claude-sonnet-5-5"
+  },
+  "when": {
+    "escalated": false,
+    "gate": {
+      "faithful": true,
+      "issues": []
+    },
+    "record_sha256": "2d4138fb0addee6890a236488f07bc309df52d87c86db3cbcfd958384928d563",
+    "source": "model",
+    "text": "`greeks_based_pnl_explain` fits when you want to see how much of a period's P&L your Greeks account for.\n\n- You have portfolio `delta`, `gamma`, `vega`, `theta` and `rho`, plus the realised moves in spot, volatility, time and rates, and want a second-order predicted P&L.\n- You have an observed (hypothetical) P&L, `actual_pnl`, and want the unexplained residual, which is the quantity the FRTB PAT scrutinises.\n- You want a single-pass check of whether your sensitivities capture the P&L, before looking at which risk factor is responsible.\n- You want a quick, transparent breakdown built from the formula Δ·dS + ½Γ·dS² + ν·dσ + Θ·dt + ρ·dr.\n- For the FRTB P&L Attribution Test itself, `pnl_attribution_test_frtb_pat` is listed as a Spearman correlation and Kolmogorov-Smirnov test.",
+    "tries": 1,
+    "writer": "claude-sonnet-5-5"
+  }
+}

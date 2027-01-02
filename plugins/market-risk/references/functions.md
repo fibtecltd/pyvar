@@ -654,14 +654,23 @@ Formula (LaTeX): `\Delta_{net}=\sum_i \delta_i q_i,\quad \Delta_{cash}=\sum_i \d
 
 ### pnl_attribution_test_frtb_pat
 
-`POST /api/v1/market-risk/pnl_attribution_test_frtb_pat`: FRTB P&L Attribution Test (PAT) — Spearman correlation and ratio test.
+`POST /api/v1/market-risk/pnl_attribution_test_frtb_pat`: FRTB P&L Attribution Test (PAT) — Spearman correlation and Kolmogorov-Smirnov test.
 
-Jointly evaluates the Spearman rank correlation between risk-theoretical P&L
-(RTPL) and hypothetical P&L (HPL) and the volatility ratio
-``std(RTPL)/std(HPL)``, assigning the Basel traffic-light zone. These
-thresholds are set by the Basel Committee and are not parameterised.
+Compares risk-theoretical P&L (RTPL) with hypothetical P&L (HPL) on two
+metrics: the Spearman rank correlation, with its sign, and the
+Kolmogorov-Smirnov (KS) metric, the largest gap between the two empirical
+distributions. The zone is the Basel one (BCBS d457, MAR32.42):
+red if the correlation is below 0.70 or KS is above 0.12; green if the
+correlation is above 0.80 and KS is below 0.09; otherwise amber. A value
+exactly on a limit is amber. The limits are not parameters.
 
-Formula (LaTeX): `\rho_s = \text{Spearman}(RTPL, HPL),\quad ratio = \frac{\sigma(RTPL)}{\sigma(HPL)} \\ \text{zone}=\begin{cases}\text{green} & |\rho_s|\ge0.80 \text{ and } 0.8\le ratio\le1.2\\ \text{amber} & |\rho_s|\ge0.70 \text{ and } 0.6\le ratio\le1.5\\ \text{red} & \text{otherwise}\end{cases}`
+The test uses the most recent 250 trading days: a longer series is cut to
+its last 250 values, and a shorter one is computed on the days given, which
+is not a complete Basel test (compare ``n_observations`` with
+``expected_window``). ``ratio``, ``std(RTPL)/std(HPL)``, is information
+only and takes no part in the zone.
+
+Formula (LaTeX): `\rho_s = \text{Spearman}(RTPL, HPL),\quad KS = \max_x\left|F_{RTPL}(x) - F_{HPL}(x)\right| \\ \text{zone}=\begin{cases}\text{red} & \rho_s<0.70 \text{ or } KS>0.12\\ \text{green} & \rho_s>0.80 \text{ and } KS<0.09\\ \text{amber} & \text{otherwise}\end{cases}`
 
 | Parameter | Type | Default | Notes |
 |---|---|---|---|

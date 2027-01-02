@@ -1,0 +1,40 @@
+{
+  "compare": {
+    "frtb_sa_market_risk_capital": {
+      "escalated": false,
+      "gate": {
+        "faithful": true,
+        "issues": []
+      },
+      "record_sha256": "921eebadb3d52c012775d3538d3e0d62a22dba1569a02ce1a8c77fd34a479885",
+      "source": "model",
+      "text": "`frtb_ima_market_risk_capital` answers \"what is the total market-risk capital under the Internal Models Approach?\", while `frtb_sa_market_risk_capital` answers the same question under the Standardised Approach. The IMA function scales a current 97.5% Expected Shortfall (`expected_shortfall`) by `stressed_es_ratio` and a supervisory `multiplier` that is floored at 1.5. It then adds non-modellable risk factor capital (`non_modellable_ses`) and the Default Risk Charge (`default_risk_charge`). Both of those add-ons are optional and default to zero.\n\nThe SA function works from a sensitivities-based charge instead, `sensitivities_charge`, which is already aggregated across delta, vega, curvature and the correlation scenarios. It simply sums that with `default_risk_charge` and `residual_risk_addon`, and all three inputs are required. So the IMA route starts from a model-based Expected Shortfall, and the SA route starts from prescribed sensitivities.",
+      "tries": 1,
+      "writer": "claude-sonnet-5-5"
+    }
+  },
+  "explain": {
+    "escalated": false,
+    "gate": {
+      "faithful": true,
+      "issues": []
+    },
+    "record_sha256": "8b937390f42f0ee45061b940536e34982b290e29bd2c05dce029481132e932c2",
+    "source": "model",
+    "text": "`frtb_ima_market_risk_capital` (FRTB IMA Market Risk Capital) computes total market-risk capital under the FRTB Internal Models Approach, following BCBS d457 §189. It scales your current 97.5% Expected Shortfall (`expected_shortfall`) by the `stressed_es_ratio` and by the supervisory `multiplier`, which is floored at 1.5. It then adds the non-modellable risk factor capital (`non_modellable_ses`) and the Default Risk Charge (`default_risk_charge`), both of which default to zero. The result is a single currency figure for the IMA charge.",
+    "tries": 1,
+    "writer": "claude-sonnet-5-5"
+  },
+  "when": {
+    "escalated": false,
+    "gate": {
+      "faithful": true,
+      "issues": []
+    },
+    "record_sha256": "aa34c456cf2f48f0145c4cc33ad5e587cd180e5458633c6fb5d11380990b8b61",
+    "source": "model",
+    "text": "`frtb_ima_market_risk_capital` (FRTB IMA Market Risk Capital) fits when you need a total market-risk capital figure under the FRTB Internal Models Approach.\n\n- You already have a current-period 97.5% Expected Shortfall and a ratio of stressed ES to current ES, and want them scaled by the supervisory multiplier (floored at 1.5).\n- You want to add non-modellable risk factor capital (`non_modellable_ses`) and the Default Risk Charge (`default_risk_charge`) to that scaled ES in one combined charge. Both are optional and default to zero.\n- You are following the BCBS d457 §189 structure for IMA capital and want pyvar to do the arithmetic.\n- For a different need, `frtb_sa_market_risk_capital` is listed as computing FRTB Standardised Approach total market-risk capital.",
+    "tries": 1,
+    "writer": "claude-sonnet-5-5"
+  }
+}

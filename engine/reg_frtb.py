@@ -6,14 +6,13 @@ level:
     residual risk add-on across the three correlation scenarios.
   * FRTB IMA Market Risk Capital — ES-based charge with the regulatory multiplier
     plus non-modellable SES and the default risk charge.
-  * FRTB P&L Attribution Test — Spearman correlation + variance ratio zones.
+  * FRTB P&L Attribution Test — Spearman correlation + Kolmogorov-Smirnov zones.
   * FRTB Trading Desk Aggregation — desk-level SA/IMA charge consolidation.
 
-Regulatory constants (CLAUDE.md §4): IMA ES at 97.5%; PAT zones green
-``|corr|>=0.80 AND ratio in [0.8,1.2]``, amber ``|corr|>=0.70 AND ratio in
-[0.6,1.5]``, else red (IMA disqualification). These thresholds are set by the
-Basel Committee and must not be parameterised. Aggregation-level functions are
-pure typed NumPy/SciPy wrappers.
+Regulatory constants (CLAUDE.md §4): IMA ES at 97.5%; PLA test zones (MAR32.42)
+red ``corr<0.70 OR KS>0.12``, green ``corr>0.80 AND KS<0.09``, else amber.
+These thresholds are set by the Basel Committee and must not be parameterised.
+Aggregation-level functions are pure typed NumPy/SciPy wrappers.
 
 References: BCBS d457 "Minimum capital requirements for market risk" (Jan 2019).
 """
@@ -33,14 +32,72 @@ __all__ = [
 # ── FRTB regulatory constants (BCBS d457) ─────────────────────────────────────
 IMA_ES_CONFIDENCE: float = 0.975  # 97.5% ES (§181)
 IMA_MULTIPLIER_FLOOR: float = 1.5  # minimum mc multiplier (§189)
-# PAT zone thresholds (§g, §183) — DO NOT parameterise.
-PAT_GREEN_CORR: float = 0.80
-PAT_GREEN_RATIO_LO: float = 0.8
-PAT_GREEN_RATIO_HI: float = 1.2
-PAT_AMBER_CORR: float = 0.70
-PAT_AMBER_RATIO_LO: float = 0.6
-PAT_AMBER_RATIO_HI: float = 1.5
-PAT_DECIMALS: int = 12  # not a limit: how finely a measure is compared with one
+# P&L attribution test (MAR32.34 to MAR32.42, Table 2) — DO NOT parameterise.
+PLA_WINDOW: int = 250  # MAR32.35: the most recent 250 trading days
+PLA_GREEN_CORR: float = 0.80  # green needs a correlation ABOVE this
+PLA_GREEN_KS: float = 0.09  # ... and a KS metric BELOW this
+PLA_RED_CORR: float = 0.70  # red below this
+PLA_RED_KS: float = 0.12  # ... or above this
+PLA_DECIMALS: int = 12  # not a limit: how finely a correlation is compared with one
+
+
+def _pla_test_metrics(
+    risk_theoretical_pnl: np.ndarray,
+    hypothetical_pnl: np.ndarray,
+) -> dict:  # type: ignore[type-arg]
+    """The two PLA test metrics and the zone: the one implementation behind both public functions.
+
+    [REGULATORY] BCBS d457, MAR32.34 to MAR32.42. The limits are strict in the standard ("above 0.80", "below 0.09",
+    "less than 0.7", "above 0.12"), so a metric that is exactly a limit is amber.
+
+    Args:
+        risk_theoretical_pnl: Daily RTPL, oldest first.
+        hypothetical_pnl: Daily HPL for the same days.
+
+    Returns:
+        Dict with ``spearman_corr``, ``ks_statistic``, ``ratio``, ``zone``, ``n_observations`` and ``expected_window``.
+
+    Raises:
+        ValueError: If a series is not a flat list, or they differ in length or have < 2 points.
+    """
+    rtpl = np.asarray(risk_theoretical_pnl, dtype=np.float64)
+    hpl = np.asarray(hypothetical_pnl, dtype=np.float64)
+    if rtpl.ndim != 1 or hpl.ndim != 1:
+        raise ValueError("RTPL and HPL must each be one flat list of daily values")
+    if rtpl.size != hpl.size or rtpl.size < 2:
+        raise ValueError("RTPL and HPL must be equal length with at least 2 observations")
+    rtpl, hpl = rtpl[-PLA_WINDOW:], hpl[-PLA_WINDOW:]
+    days = int(rtpl.size)
+
+    corr = float(stats.spearmanr(rtpl, hpl).correlation)
+    # MAR32.39 to 32.41: the largest gap between the two empirical distributions, looked for at every observed P&L. It is
+    # counted in days and divided once, so 30 days of 250 is the same number as the limit 0.12.
+    levels = np.concatenate((rtpl, hpl))
+    rtpl_days = np.searchsorted(np.sort(rtpl), levels, side="right")
+    hpl_days = np.searchsorted(np.sort(hpl), levels, side="right")
+    ks_statistic = int(np.max(np.abs(rtpl_days - hpl_days))) / days
+
+    # A correlation that IS a limit must not change zone by the last binary digit of its own calculation: 1 - 144/720 comes
+    # out as 0.7999999999999999. Twelve decimals is far finer than two different correlations of a real series can be.
+    corr_z = round(corr, PLA_DECIMALS)
+    # Written as "not >=" so that an undefined correlation (a series that never moves) is red, never amber.
+    if not corr_z >= PLA_RED_CORR or ks_statistic > PLA_RED_KS:
+        zone = "red"
+    elif corr_z > PLA_GREEN_CORR and ks_statistic < PLA_GREEN_KS:
+        zone = "green"
+    else:
+        zone = "amber"
+
+    hpl_std = float(np.std(hpl))
+    ratio = float(np.std(rtpl) / hpl_std) if hpl_std > 0.0 else float("inf")
+    return {
+        "spearman_corr": round(corr, 6),
+        "ks_statistic": round(ks_statistic, 6),
+        "ratio": round(ratio, 6),
+        "zone": zone,
+        "n_observations": days,
+        "expected_window": PLA_WINDOW,
+    }
 
 
 def frtb_sa_market_risk_capital(
@@ -127,55 +184,38 @@ def frtb_pl_attribution_test(
     risk_theoretical_pnl: np.ndarray,
     hypothetical_pnl: np.ndarray,
 ) -> dict:  # type: ignore[type-arg]
-    """FRTB P&L Attribution Test (PAT) — Spearman correlation + variance ratio.
+    """FRTB P&L Attribution Test (PAT) — Spearman correlation + Kolmogorov-Smirnov test.
 
-    The green/amber/red zone is assigned by a fixed-threshold lookup on the
-    correlation and ratio values below, not a single closed-form equation.
+    Compares risk-theoretical P&L (RTPL) with hypothetical P&L (HPL) on two
+    metrics: the Spearman rank correlation, with its sign, and the
+    Kolmogorov-Smirnov (KS) metric, the largest gap between the two empirical
+    distributions. The zone is the Basel one (BCBS d457, MAR32.42):
+    red if the correlation is below 0.70 or KS is above 0.12; green if the
+    correlation is above 0.80 and KS is below 0.09; otherwise amber. A value
+    exactly on a limit is amber. Only red loses the internal model.
 
-    Jointly evaluates the Spearman rank correlation between risk-theoretical P&L
-    (RTPL) and hypothetical P&L (HPL) and the volatility ratio
-    ``std(RTPL)/std(HPL)``, assigning the Basel traffic-light zone. The
-    thresholds are mandated by BCBS d457 and CLAUDE.md §4.4:
-    green ``|corr|>=0.80 AND 0.8<=ratio<=1.2``;
-    amber ``|corr|>=0.70 AND 0.6<=ratio<=1.5``; otherwise red (IMA loss).
+    The test uses the most recent 250 trading days: a longer series is cut to
+    its last 250 values, and a shorter one is computed on the days given, which
+    is not a complete Basel test (compare ``n_observations`` with
+    ``expected_window``). ``ratio``, ``std(RTPL)/std(HPL)``, is information
+    only and takes no part in the zone. The result is the zone of these days
+    alone: the conditions for a desk to return to green (MAR32.43 and MAR32.44)
+    are not applied.
 
     Args:
-        risk_theoretical_pnl: RTPL series from the risk model.
-        hypothetical_pnl: HPL series from full revaluation.
+        risk_theoretical_pnl: RTPL series from the risk model, one value per day, oldest first.
+        hypothetical_pnl: HPL series from full revaluation, for the same days.
 
     Returns:
-        Dict with ``spearman_corr``, ``ratio``, ``zone`` and ``ima_eligible``.
+        Dict with ``spearman_corr``, ``ks_statistic``, ``ratio``, ``zone``,
+        ``n_observations``, ``expected_window`` and ``ima_eligible``.
 
     Raises:
         ValueError: If the series differ in length or are too short.
     """
-    rtpl = np.asarray(risk_theoretical_pnl, dtype=np.float64)
-    hpl = np.asarray(hypothetical_pnl, dtype=np.float64)
-    if rtpl.size < 2 or rtpl.size != hpl.size:
-        raise ValueError("RTPL and HPL must be equal length with >= 2 observations")
-
-    corr = float(stats.spearmanr(rtpl, hpl).correlation)
-    hpl_std = float(np.std(hpl))
-    ratio = float(np.std(rtpl) / hpl_std) if hpl_std > 0.0 else float("inf")
-
-    # [REGULATORY] The limits belong to the better zone (CLAUDE.md §4.4), so a value that IS the limit must not lose to
-    # the last binary digit of its own calculation: 1 - 144/720 comes out as 0.7999999999999999. Twelve decimals is far
-    # finer than two different correlations of a real series can be, so no other value changes zone.
-    corr_z, ratio_z = round(abs(corr), PAT_DECIMALS), round(ratio, PAT_DECIMALS)
-    green = corr_z >= PAT_GREEN_CORR and PAT_GREEN_RATIO_LO <= ratio_z <= PAT_GREEN_RATIO_HI
-    amber = corr_z >= PAT_AMBER_CORR and PAT_AMBER_RATIO_LO <= ratio_z <= PAT_AMBER_RATIO_HI
-    if green:
-        zone = "green"
-    elif amber:
-        zone = "amber"
-    else:
-        zone = "red"
-    return {
-        "spearman_corr": round(corr, 6),
-        "ratio": round(ratio, 6) if np.isfinite(ratio) else float("inf"),
-        "zone": zone,
-        "ima_eligible": bool(zone != "red"),
-    }
+    result = _pla_test_metrics(risk_theoretical_pnl, hypothetical_pnl)
+    result["ima_eligible"] = bool(result["zone"] != "red")
+    return result
 
 
 def frtb_trading_desk_aggregation(

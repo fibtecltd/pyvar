@@ -18885,15 +18885,15 @@
     "name": "pnl_attribution_test_frtb_pat",
     "display_name": "Pnl Attribution Test FRTB PAT",
     "path": "/api/v1/market-risk/pnl_attribution_test_frtb_pat",
-    "summary": "FRTB P&L Attribution Test (PAT) \u2014 Spearman correlation and ratio test.",
-    "description": "Jointly evaluates the Spearman rank correlation between risk-theoretical P&L\n(RTPL) and hypothetical P&L (HPL) and the volatility ratio\n``std(RTPL)/std(HPL)``, assigning the Basel traffic-light zone. These\nthresholds are set by the Basel Committee and are not parameterised.",
+    "summary": "FRTB P&L Attribution Test (PAT) \u2014 Spearman correlation and Kolmogorov-Smirnov test.",
+    "description": "Compares risk-theoretical P&L (RTPL) with hypothetical P&L (HPL) on two\nmetrics: the Spearman rank correlation, with its sign, and the\nKolmogorov-Smirnov (KS) metric, the largest gap between the two empirical\ndistributions. The zone is the Basel one (BCBS d457, MAR32.42):\nred if the correlation is below 0.70 or KS is above 0.12; green if the\ncorrelation is above 0.80 and KS is below 0.09; otherwise amber. A value\nexactly on a limit is amber. The limits are not parameters.\n\nThe test uses the most recent 250 trading days: a longer series is cut to\nits last 250 values, and a shorter one is computed on the days given, which\nis not a complete Basel test (compare ``n_observations`` with\n``expected_window``). ``ratio``, ``std(RTPL)/std(HPL)``, is information\nonly and takes no part in the zone.",
     "params": [
       {
         "name": "risk_theoretical_pnl",
         "type": "object",
         "required": true,
         "default": null,
-        "description": "Daily RTPL series (model-based).",
+        "description": "Daily RTPL series (model-based), oldest first.",
         "minimum": null,
         "maximum": null,
         "exclusiveMinimum": null,
@@ -18905,7 +18905,7 @@
         "type": "object",
         "required": true,
         "default": null,
-        "description": "Daily HPL series (full-revaluation).",
+        "description": "Daily HPL series (full-revaluation), for the same days.",
         "minimum": null,
         "maximum": null,
         "exclusiveMinimum": null,
@@ -18914,9 +18914,9 @@
       }
     ],
     "formula": {
-      "caveat": null,
-      "citation": "BCBS FRTB \u00a79.5",
-      "formula_latex": "\\rho_s = \\text{Spearman}(RTPL, HPL),\\quad ratio = \\frac{\\sigma(RTPL)}{\\sigma(HPL)} \\\\ \\text{zone}=\\begin{cases}\\text{green} & |\\rho_s|\\ge0.80 \\text{ and } 0.8\\le ratio\\le1.2\\\\ \\text{amber} & |\\rho_s|\\ge0.70 \\text{ and } 0.6\\le ratio\\le1.5\\\\ \\text{red} & \\text{otherwise}\\end{cases}",
+      "caveat": "F is the empirical cumulative distribution of the most recent 250 days. A value exactly on a limit is amber. The ratio returned beside the two metrics is information only.",
+      "citation": "BCBS d457, MAR32.34 to MAR32.42",
+      "formula_latex": "\\rho_s = \\text{Spearman}(RTPL, HPL),\\quad KS = \\max_x\\left|F_{RTPL}(x) - F_{HPL}(x)\\right| \\\\ \\text{zone}=\\begin{cases}\\text{red} & \\rho_s<0.70 \\text{ or } KS>0.12\\\\ \\text{green} & \\rho_s>0.80 \\text{ and } KS<0.09\\\\ \\text{amber} & \\text{otherwise}\\end{cases}",
       "symbol_map": {
         "hypothetical_pnl": "HPL",
         "risk_theoretical_pnl": "RTPL"
@@ -27120,15 +27120,15 @@
     "name": "frtb_pl_attribution_test",
     "display_name": "FRTB Pl Attribution Test",
     "path": "/api/v1/regulatory/frtb_pl_attribution_test",
-    "summary": "FRTB P&L Attribution Test (PAT) \u2014 Spearman correlation + variance ratio.",
-    "description": "The green/amber/red zone is assigned by a fixed-threshold lookup on the\ncorrelation and ratio values below, not a single closed-form equation.\n\nJointly evaluates the Spearman rank correlation between risk-theoretical P&L\n(RTPL) and hypothetical P&L (HPL) and the volatility ratio\n``std(RTPL)/std(HPL)``, assigning the Basel traffic-light zone. The\nthresholds are mandated by BCBS d457 and CLAUDE.md \u00a74.4:\ngreen ``|corr|>=0.80 AND 0.8<=ratio<=1.2``;\namber ``|corr|>=0.70 AND 0.6<=ratio<=1.5``; otherwise red (IMA loss).",
+    "summary": "FRTB P&L Attribution Test (PAT) \u2014 Spearman correlation + Kolmogorov-Smirnov test.",
+    "description": "Compares risk-theoretical P&L (RTPL) with hypothetical P&L (HPL) on two\nmetrics: the Spearman rank correlation, with its sign, and the\nKolmogorov-Smirnov (KS) metric, the largest gap between the two empirical\ndistributions. The zone is the Basel one (BCBS d457, MAR32.42):\nred if the correlation is below 0.70 or KS is above 0.12; green if the\ncorrelation is above 0.80 and KS is below 0.09; otherwise amber. A value\nexactly on a limit is amber. Only red loses the internal model.\n\nThe test uses the most recent 250 trading days: a longer series is cut to\nits last 250 values, and a shorter one is computed on the days given, which\nis not a complete Basel test (compare ``n_observations`` with\n``expected_window``). ``ratio``, ``std(RTPL)/std(HPL)``, is information\nonly and takes no part in the zone. The result is the zone of these days\nalone: the conditions for a desk to return to green (MAR32.43 and MAR32.44)\nare not applied.",
     "params": [
       {
         "name": "risk_theoretical_pnl",
         "type": "object",
         "required": true,
         "default": null,
-        "description": "RTPL series from the risk model.",
+        "description": "RTPL series from the risk model, one value per day, oldest first.",
         "minimum": null,
         "maximum": null,
         "exclusiveMinimum": null,
@@ -27140,7 +27140,7 @@
         "type": "object",
         "required": true,
         "default": null,
-        "description": "HPL series from full revaluation.",
+        "description": "HPL series from full revaluation, for the same days.",
         "minimum": null,
         "maximum": null,
         "exclusiveMinimum": null,
@@ -27149,9 +27149,9 @@
       }
     ],
     "formula": {
-      "caveat": "The green/amber/red zone assignment is a fixed-threshold lookup on (|correlation|, ratio) rather than a single closed-form equation -- shown here are the two underlying statistics that feed it.",
-      "citation": "BCBS d457",
-      "formula_latex": "\\rho = Spearman(RTPL, HPL) \\\\ ratio = \\frac{\\sigma(RTPL)}{\\sigma(HPL)}",
+      "caveat": "F is the empirical cumulative distribution of the most recent 250 days. A value exactly on a limit is amber. The ratio returned beside the two metrics is information only.",
+      "citation": "BCBS d457, MAR32.34 to MAR32.42",
+      "formula_latex": "\\rho_s = \\text{Spearman}(RTPL, HPL),\\quad KS = \\max_x\\left|F_{RTPL}(x) - F_{HPL}(x)\\right| \\\\ \\text{zone}=\\begin{cases}\\text{red} & \\rho_s<0.70 \\text{ or } KS>0.12\\\\ \\text{green} & \\rho_s>0.80 \\text{ and } KS<0.09\\\\ \\text{amber} & \\text{otherwise}\\end{cases}",
       "symbol_map": {
         "hypothetical_pnl": "HPL",
         "risk_theoretical_pnl": "RTPL"

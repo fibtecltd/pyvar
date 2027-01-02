@@ -1,0 +1,40 @@
+{
+  "compare": {
+    "irrbb_six_standard_rate_shocks": {
+      "escalated": false,
+      "gate": {
+        "faithful": true,
+        "issues": []
+      },
+      "record_sha256": "40732b4ba1407041ed37ad4014bc7d26c3bfee0269f8ac5d8e4ddf0e8c12078e",
+      "source": "model",
+      "text": "`irrbb_standardised_framework` answers \"how much economic value could the banking book lose?\" It takes your net cashflows, bucket times and base zero rates, revalues the cashflows under each of the six shocks, and reports the worst (most negative) change in economic value of equity (ΔEVE).\n\n`irrbb_six_standard_rate_shocks` answers \"what do the six shocked curves look like?\" It takes tenor points and builds the BCBS d368 shock curves: parallel up and down, steepener, flattener, and the short-rate shocks. It never values any cashflows.\n\nBoth share the `parallel_bps`, `short_bps` and `long_bps` size parameters. Use the shocks function when you need the curves themselves, and the framework function when you want the worst-case ΔEVE figure.",
+      "tries": 1,
+      "writer": "claude-sonnet-5-5"
+    }
+  },
+  "explain": {
+    "escalated": false,
+    "gate": {
+      "faithful": true,
+      "issues": []
+    },
+    "record_sha256": "70823fa58d8247a9cb50ddc2ada2a334d69001e7193339b387508e100bf4f395",
+    "source": "model",
+    "text": "`irrbb_standardised_framework` (IRRBB Standardised Framework) computes the standardised interest rate risk in the banking book measure based on economic value of equity, following BCBS d368. You give it net asset-minus-liability cashflows per time bucket (`net_cashflows`), the bucket midpoint times in years (`times`) and the base zero rates (`base_rates`). For each of the six shock scenarios, it reports the change in the present value of those cashflows under the shocked curve versus the base curve. The regulatory metric it returns is the worst case, meaning the most negative change. You can adjust the shock sizes with `parallel_bps`, `short_bps` and `long_bps`.",
+    "tries": 1,
+    "writer": "claude-sonnet-5-5"
+  },
+  "when": {
+    "escalated": false,
+    "gate": {
+      "faithful": true,
+      "issues": []
+    },
+    "record_sha256": "b9343e46fab652beae647dd0a5d0a11528a4f52040aca111a66b1575ad3131eb",
+    "source": "model",
+    "text": "`irrbb_standardised_framework` (IRRBB Standardised Framework) fits when you need the regulatory EVE measure for banking-book interest rate risk under BCBS d368.\n\n- You have net asset-minus-liability cashflows by time bucket, with bucket midpoint times and base zero rates, and want the worst change in economic value of equity across the six standard shocks.\n- You want the regulatory metric, meaning the most negative ΔEVE, rather than a bank-specific view.\n- You want to run the standard shock sizes, or adjust the parallel, short and long shock magnitudes with `parallel_bps`, `short_bps` and `long_bps`.\n- If you want to use your own rate scenarios instead, `irrbb_internal_model` is listed as the internal-model IRRBB EVE using a bank's own rate scenarios.",
+    "tries": 1,
+    "writer": "claude-sonnet-5-5"
+  }
+}

@@ -360,10 +360,10 @@ class FrtbPlAttributionTestRequest(BaseModel):
     model_config = ConfigDict(allow_inf_nan=False)
 
     risk_theoretical_pnl: list[float] | list[list[float]] = Field(
-        description="RTPL series from the risk model."
+        description="RTPL series from the risk model, one value per day, oldest first."
     )
     hypothetical_pnl: list[float] | list[list[float]] = Field(
-        description="HPL series from full revaluation."
+        description="HPL series from full revaluation, for the same days."
     )
 
 
@@ -372,7 +372,10 @@ class FrtbPlAttributionTestResponse(BaseModel):
 
     model_config = ConfigDict(extra="allow", protected_namespaces=())
 
+    expected_window: Any = Field(default=None)
     ima_eligible: Any = Field(default=None)
+    ks_statistic: Any = Field(default=None)
+    n_observations: Any = Field(default=None)
     ratio: Any = Field(default=None)
     spearman_corr: Any = Field(default=None)
     zone: Any = Field(default=None)

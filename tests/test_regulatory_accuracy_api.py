@@ -7,13 +7,13 @@ Reasoning:
   itself (BCBS d578, July 2024, SRP31.92: 41.7 bp, +25.4 bp and -1.6 bp at 3.5 years) and against the published formulas
   evaluated with `decimal`. The attribution series are built so that their Spearman correlation is a known fraction,
   1 - 6*sum(d^2)/(n(n^2-1)), counted in integers.
-- The zones are those of CLAUDE.md 4.4 (correlation and variance ratio), the rule pyvar implements and documents. The
-  published test (BCBS d457, MAR32.34 to MAR32.42) pairs the correlation with a Kolmogorov-Smirnov test instead; whether
-  to follow it is the owner's decision, and nothing here says the two agree.
+- The zones are those of the published test (BCBS d457, MAR32.34 to MAR32.42): the signed Spearman correlation and the
+  Kolmogorov-Smirnov (KS) metric. The KS series are built so that the metric is a known number of days out of the window.
 - With 250 observations and no ties a correlation of exactly 0.80 or 0.70 cannot occur (the sum of squares would have to
   be odd, or a fraction), so the nearest possible series on each side is the sharpest test there is for a real desk.
-- A value that is a limit belongs to the better zone (CLAUDE.md 4.4). It used to fall on the wrong side by the last
-  binary digit of its own calculation; the tests of exact limits below hold that it no longer does.
+- The limits are strict in the standard ("above 0.80", "below 0.09", "less than 0.7", "above 0.12"), so a value that is a
+  limit is amber. Calculated in floating point a correlation of 0.80 or 0.70 can land on either side of itself; the tests
+  of exact limits below hold that it does not.
 """
 
 from __future__ import annotations
@@ -29,6 +29,7 @@ import numpy as np
 import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
+from scipy import stats
 
 from api.middleware.auth import create_access_token
 from engine.pnl_attribution import pnl_attribution_test_frtb_pat
@@ -103,52 +104,106 @@ async def test_the_correlation_edges_with_250_days(http, route, sum_d2, zone) ->
     assert result["spearman_corr"] == pytest.approx(
         float(exact), abs=5.1e-7
     )  # served to 6 decimals
-    assert result["ratio"] == 1.0  # the same values in another order: the ratio takes no part
+    assert result["ks_statistic"] == 0.0  # the same values in another order: KS takes no part
+    assert (result["n_observations"], result["expected_window"]) == (250, 250)
 
 
-def two_level(size: float, days: int = 250) -> list[float]:
-    """A loss and a gain of `size` on alternate days: mean 0 and standard deviation exactly `size`."""
-    return [size if day % 2 else -size for day in range(days)]
+def shifted(days: int, gap: int) -> tuple[list[int], list[int]]:
+    """RTPL 1+gap..days+gap against HPL 1..days: the order is the same, and the KS metric is exactly gap/days.
 
-
-@pytest.mark.parametrize("route", PAT_ROUTES)
-@pytest.mark.parametrize(
-    ("ratio", "zone"),
-    [
-        (0.8, "green"),
-        (1.2, "green"),
-        (0.799999, "amber"),
-        (1.200001, "amber"),
-        (0.6, "amber"),
-        (1.5, "amber"),
-        (0.599999, "red"),
-        (1.500001, "red"),
-    ],
-)
-async def test_the_ratio_edges_belong_to_the_better_zone(http, route, ratio, zone) -> None:
-    result = await compute(
-        http, route, risk_theoretical_pnl=two_level(ratio), hypothetical_pnl=two_level(1.0)
-    )
-    assert (result["zone"], result["ratio"], result["spearman_corr"]) == (zone, ratio, 1.0)
+    At the P&L value `gap`, `gap` of the HPL days are at or below it and none of the RTPL days; no other value does worse.
+    """
+    return [day + gap for day in range(1, days + 1)], list(range(1, days + 1))
 
 
 @pytest.mark.parametrize("route", PAT_ROUTES)
 @pytest.mark.parametrize(
-    ("sum_d2", "ratio", "zone"),
+    ("days", "gap", "zone"),
     [
-        (520_824, 1.3, "amber"),  # a green correlation does not repair an amber ratio
-        (520_826, 1.0, "amber"),  # nor a green ratio an amber correlation
-        (520_824, 1.6, "red"),
-        (781_238, 1.0, "red"),
-        (520_826, 0.7, "amber"),
+        (250, 22, "green"),  # 0.088, the last possible value below 0.09 with 250 days
+        (250, 23, "amber"),  # 0.092, the first above
+        (250, 30, "amber"),  # 0.12 exactly: red needs more than the limit
+        (250, 31, "red"),  # 0.124, the first above 0.12
+        (
+            100,
+            9,
+            "amber",
+        ),  # 0.09 exactly (not possible with 250 days): green needs less than the limit
+        (100, 8, "green"),
+        (50, 6, "amber"),  # 0.12 exactly
+        (50, 7, "red"),
     ],
 )
-async def test_the_worse_of_the_two_measures_decides(http, route, sum_d2, ratio, zone) -> None:
-    rtpl = [rank * ratio for rank in ranks_with(250, sum_d2)]
+async def test_the_ks_edges(http, route, days, gap, zone) -> None:
+    rtpl, hpl = shifted(days, gap)
+    result = await compute(http, route, risk_theoretical_pnl=rtpl, hypothetical_pnl=hpl)
+    assert (result["zone"], result["spearman_corr"]) == (zone, 1.0)
+    assert result["ks_statistic"] == gap / days
+
+
+@pytest.mark.parametrize("route", PAT_ROUTES)
+@pytest.mark.parametrize(
+    ("sum_d2", "gap", "zone"),
+    [
+        (520_824, 25, "amber"),  # a green correlation does not repair an amber KS
+        (520_826, 0, "amber"),  # nor a green KS an amber correlation
+        (520_826, 25, "amber"),
+        (520_824, 31, "red"),
+        (781_238, 0, "red"),
+    ],
+)
+async def test_the_worse_of_the_two_metrics_decides(http, route, sum_d2, gap, zone) -> None:
+    rtpl = [rank + gap for rank in ranks_with(250, sum_d2)]
     result = await compute(
         http, route, risk_theoretical_pnl=rtpl, hypothetical_pnl=list(range(1, 251))
     )
-    assert result["zone"] == zone and result["ratio"] == pytest.approx(ratio, abs=1e-6)
+    assert result["zone"] == zone and result["ks_statistic"] == gap / 250
+
+
+@pytest.mark.parametrize("route", PAT_ROUTES)
+async def test_a_desk_that_moves_against_its_model_is_red(http, route) -> None:
+    """The same values in the opposite order: no KS gap and a correlation of -1. It used to count as +1, green."""
+    days = list(range(1, 251))
+    result = await compute(http, route, risk_theoretical_pnl=days[::-1], hypothetical_pnl=days)
+    assert (result["spearman_corr"], result["ks_statistic"]) == (-1.0, 0.0)
+    assert result["zone"] == "red"
+
+
+@pytest.mark.parametrize("route", PAT_ROUTES)
+async def test_the_variance_ratio_is_information_and_decides_nothing(http, route) -> None:
+    """One day of 1,000 times the size trebles the spread of RTPL and moves neither metric."""
+    hpl = list(range(-125, 125))
+    result = await compute(
+        http, route, risk_theoretical_pnl=hpl[:-1] + [124_000], hypothetical_pnl=hpl
+    )
+    assert result["ratio"] > 3 and result["zone"] == "green"
+
+
+@pytest.mark.parametrize("route", PAT_ROUTES)
+async def test_only_the_most_recent_250_days_count(http, route) -> None:
+    rtpl, hpl = shifted(250, 22)
+    old = list(range(1, 101))
+    result = await compute(  # a hundred older days on which the desk moved against its model
+        http, route, risk_theoretical_pnl=old[::-1] + rtpl, hypothetical_pnl=old + hpl
+    )
+    assert (result["zone"], result["ks_statistic"], result["spearman_corr"]) == (
+        "green",
+        0.088,
+        1.0,
+    )
+    assert result["n_observations"] == 250
+    short = await compute(http, route, risk_theoretical_pnl=hpl[:60], hypothetical_pnl=hpl[:60])
+    assert (short["n_observations"], short["expected_window"]) == (60, 250)
+
+
+@pytest.mark.parametrize("route", PAT_ROUTES)
+async def test_a_series_that_never_moves_is_red_and_a_nested_one_is_refused(http, route) -> None:
+    flat = await compute(
+        http, route, risk_theoretical_pnl=[1.0] * 250, hypothetical_pnl=list(range(250))
+    )
+    assert flat["zone"] == "red" and flat["spearman_corr"] is None  # the correlation is undefined
+    nested = {"risk_theoretical_pnl": [[1, 2, 3]], "hypothetical_pnl": [[1, 2, 3]]}
+    assert (await http.post(f"/api/v1/{route}", json=nested)).status_code == 422
 
 
 async def test_only_the_red_zone_loses_the_internal_model(http) -> None:
@@ -163,13 +218,13 @@ async def test_only_the_red_zone_loses_the_internal_model(http) -> None:
 
 
 @pytest.mark.parametrize("route", PAT_ROUTES)
-async def test_a_value_reported_as_the_limit_is_inside_the_zone(http, route) -> None:
-    """Calculated in floating point, this correlation of 0.80 comes out as 0.7999999999999999."""
-    result = await compute(  # nine days, sum of squares 24: the correlation is 1 - 144/720 = 0.80 exactly
+async def test_a_correlation_reported_as_the_limit_is_amber(http, route) -> None:
+    """Nine days, sum of squares 24: the correlation is 1 - 144/720 = 0.80 exactly, and green needs more."""
+    result = await compute(
         http, route, risk_theoretical_pnl=ranks_with(9, 24), hypothetical_pnl=list(range(1, 10))
     )
-    assert result["spearman_corr"] == 0.8 and result["ratio"] == 1.0
-    assert result["zone"] == "green"
+    assert (result["spearman_corr"], result["ks_statistic"]) == (0.8, 0.0)
+    assert result["zone"] == "amber"
 
 
 def exact_limits(limit: Fraction) -> list[tuple[int, int]]:
@@ -180,28 +235,34 @@ def exact_limits(limit: Fraction) -> list[tuple[int, int]]:
 
 @pytest.mark.parametrize("engine", [pnl_attribution_test_frtb_pat, frtb_pl_attribution_test])
 @pytest.mark.parametrize(
-    ("limit", "at", "below"),
+    ("limit", "above", "below"),
     [(Fraction(4, 5), "green", "amber"), (Fraction(7, 10), "amber", "red")],
 )
-async def test_every_series_exactly_on_a_correlation_limit(engine, limit, at, below) -> None:
+async def test_every_series_exactly_on_a_correlation_limit(engine, limit, above, below) -> None:
     cases = exact_limits(limit)
     assert len(cases) > 5
     for days, sum_d2 in cases:
         base = np.arange(1.0, days + 1)
-        assert engine(np.array(ranks_with(days, sum_d2), float), base)["zone"] == at, days
+        assert engine(np.array(ranks_with(days, sum_d2 - 2), float), base)["zone"] == above, days
+        assert engine(np.array(ranks_with(days, sum_d2), float), base)["zone"] == "amber", days
         assert engine(np.array(ranks_with(days, sum_d2 + 2), float), base)["zone"] == below, days
 
 
-@pytest.mark.parametrize("engine", [pnl_attribution_test_frtb_pat, frtb_pl_attribution_test])
-async def test_every_ratio_exactly_on_a_limit_whatever_the_size_of_the_book(engine) -> None:
-    for tenths, at, outside in ((8, "green", 0.799999), (12, "green", 1.200001)) + (
-        (6, "amber", 0.599999),
-        (15, "amber", 1.500001),
-    ):
-        for size in (0.1, 0.3, 0.7, 1.1, 3.0, 7.0, 1e-6, 123_456.7, 1e9 / 3):
-            hpl = np.array(two_level(size))
-            assert engine(hpl * tenths / 10, hpl)["zone"] == at, (tenths, size)
-            assert engine(hpl * outside, hpl)["zone"] != at, (outside, size)
+async def test_both_metrics_are_those_of_an_independent_library_on_untidy_series() -> None:
+    """Random desks, some with many equal days, against scipy's own two tests (the engine counts KS itself)."""
+    rng = np.random.default_rng(20270102)
+    for case in range(200):
+        days = int(rng.integers(20, 251))
+        hpl = rng.standard_t(4, days)
+        rtpl = hpl * rng.uniform(0.6, 1.4) + rng.normal(rng.uniform(-0.3, 0.3), 0.5, days)
+        if case % 2:
+            hpl, rtpl = np.round(hpl), np.round(rtpl)
+        corr, ks = stats.spearmanr(rtpl, hpl).statistic, stats.ks_2samp(rtpl, hpl).statistic
+        result = frtb_pl_attribution_test(rtpl, hpl)
+        assert result["spearman_corr"] == pytest.approx(corr, abs=5.1e-7)
+        assert result["ks_statistic"] == pytest.approx(ks, abs=5.1e-7)
+        own = pnl_attribution_test_frtb_pat(rtpl, hpl)
+        assert own == {name: result[name] for name in own}  # the two functions are one rule
 
 
 # ── the six interest-rate shocks ─────────────────────────────────────────────────────────────────────────────

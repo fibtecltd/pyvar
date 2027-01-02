@@ -1,0 +1,40 @@
+{
+  "compare": {
+    "irrbb_six_standard_rate_shocks": {
+      "escalated": false,
+      "gate": {
+        "faithful": true,
+        "issues": []
+      },
+      "record_sha256": "4bca481cf7681bb7c600e6ffe1163c64f88befafc28eea14a004260b0ff8031a",
+      "source": "model",
+      "text": "`basis_risk_irrbb` estimates the net interest income (NII) impact when assets and liabilities reprice off different indices, while `irrbb_six_standard_rate_shocks` builds the six standard BCBS d368 interest-rate shock curves. The first answers \"how much does my NII change if the indices I'm exposed to move by different amounts?\" It takes balances and index moves for asset and liability buckets (`asset_balances`, `asset_index_shifts`, `liability_balances`, `liability_index_shifts`) and returns ΔNII as asset balances times their index moves, minus liability balances times theirs. The second answers \"what do the prescribed shock scenarios look like across tenors?\" It takes `tenors` plus the shock sizes `parallel_bps`, `short_bps` and `long_bps`, and produces the shock curves. It doesn't take balance-sheet inputs, so it measures no impact itself. Roughly, one describes the rate scenarios and the other measures an earnings effect from index moves you supply.",
+      "tries": 1,
+      "writer": "claude-sonnet-5-5"
+    }
+  },
+  "explain": {
+    "escalated": false,
+    "gate": {
+      "faithful": true,
+      "issues": []
+    },
+    "record_sha256": "9c279889dd4b2e0314af44bea39ff1eb3f10055fb3b5718a0dfef44dc357902e",
+    "source": "model",
+    "text": "`basis_risk_irrbb` (Basis Risk IRRBB) measures how much net interest income changes when assets and liabilities reprice off different indices that don't move in step. It follows the BCBS d368 definition of basis risk. You give it balances and index shifts (as decimals) for each asset bucket and each liability bucket. It then sums balance times shift across assets and subtracts the same sum across liabilities, giving the change in NII. The inputs are `asset_balances`, `asset_index_shifts`, `liability_balances` and `liability_index_shifts`.",
+    "tries": 1,
+    "writer": "claude-sonnet-5-5"
+  },
+  "when": {
+    "escalated": false,
+    "gate": {
+      "faithful": true,
+      "issues": []
+    },
+    "record_sha256": "89c978fcb8a8eb7c4b47aa29e6dbd1c3fcf2ffa4a706a2e8a554aa96a0dfe5d0",
+    "source": "model",
+    "text": "`basis_risk_irrbb` (Basis Risk IRRBB) fits when your assets and liabilities reprice off different indices and you want the net interest income effect.\n\n- Your balance sheet has asset and liability buckets tied to different reference indices that may not move together.\n- You want the change in net interest income (ΔNII) from index moves, using balances and index shifts (as decimals) for each bucket on both sides.\n- You are working on interest rate risk in the banking book and need the basis risk piece, which relates to BCBS d368.\n- You want to see how imperfectly correlated index moves affect earnings, for example one index rising while another stays put.",
+    "tries": 2,
+    "writer": "claude-sonnet-5-5"
+  }
+}

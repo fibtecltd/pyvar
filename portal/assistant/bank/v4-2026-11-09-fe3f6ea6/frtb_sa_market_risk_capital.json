@@ -1,0 +1,40 @@
+{
+  "compare": {
+    "frtb_trading_desk_aggregation": {
+      "escalated": false,
+      "gate": {
+        "faithful": true,
+        "issues": []
+      },
+      "record_sha256": "56a0956003767b0e09ee5348ec119d219862470bf6da493ec00387132392d2e8",
+      "source": "model",
+      "text": "`frtb_sa_market_risk_capital` answers the question \"what is the Standardised Approach capital for one set of positions?\" It simply adds three charges you supply: `sensitivities_charge`, `default_risk_charge` and `residual_risk_addon`. `frtb_trading_desk_aggregation` answers a different question: \"what is the firm-wide market-risk capital when some desks use internal models and others don't?\" It takes per-desk inputs (`desk_sa_charges`, `desk_ima_charges` and `desk_ima_eligible`) and sums each desk's internal-models charge if it is eligible, or its SA charge if not. The two connect naturally, because the SA total from the first function is the kind of per-desk figure the second one uses as a fallback. Use the first to build an SA number, and the second to combine desks into a firm total.",
+      "tries": 1,
+      "writer": "claude-sonnet-5-5"
+    }
+  },
+  "explain": {
+    "escalated": false,
+    "gate": {
+      "faithful": true,
+      "issues": []
+    },
+    "record_sha256": "4c16e4eeb5a0315dbb6ff1159b8e59884309936e25362e735ff9e52a60b52203",
+    "source": "model",
+    "text": "`frtb_sa_market_risk_capital` (FRTB SA Market Risk Capital) gives the total market-risk capital under the FRTB Standardised Approach. It adds together three charges you supply: the aggregate Sensitivities-Based Method charge (`sensitivities_charge`), the Default Risk Charge (`default_risk_charge`) and the Residual Risk Add-On (`residual_risk_addon`). The sensitivities charge should already be aggregated across delta, vega and curvature and taken as the maximum over the correlation scenarios. All inputs are in currency, and the result is their simple sum, following BCBS d457 §2.",
+    "tries": 1,
+    "writer": "claude-sonnet-5-5"
+  },
+  "when": {
+    "escalated": false,
+    "gate": {
+      "faithful": true,
+      "issues": []
+    },
+    "record_sha256": "a1b7ee89b5caab7eed9b1ec9e942c3a25b6829d44bd4dd69b91cbe641689d0e0",
+    "source": "model",
+    "text": "`frtb_sa_market_risk_capital` (FRTB SA Market Risk Capital) fits when you need the total Standardised Approach market-risk capital figure.\n\n- You already have the three components: the aggregate `sensitivities_charge`, the `default_risk_charge` and the `residual_risk_addon`, each in currency.\n- Your `sensitivities_charge` is already aggregated across delta, vega and curvature, and taken as the maximum over the correlation scenarios.\n- You want the simple sum of those three pieces, following BCBS d457 §2.\n- You are working under the Standardised Approach rather than an internal model.\n\nIf you instead need capital under internal models, `frtb_ima_market_risk_capital` is listed as the FRTB Internal Models Approach total market-risk capital function.",
+    "tries": 1,
+    "writer": "claude-sonnet-5-5"
+  }
+}

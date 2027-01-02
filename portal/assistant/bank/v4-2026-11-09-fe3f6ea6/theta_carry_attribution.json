@@ -1,0 +1,40 @@
+{
+  "compare": {
+    "pnl_attribution_test_frtb_pat": {
+      "escalated": false,
+      "gate": {
+        "faithful": true,
+        "issues": []
+      },
+      "record_sha256": "b6ff850a4f639205c3c4b77e882d929608f3d19ce50b117ba823cd605a8a24a0",
+      "source": "model",
+      "text": "`theta_carry_attribution` answers \"how much of my P&L came from time decay, net of any funding cost?\" It computes `theta · dt` minus an optional `funding_cost`, so it gives a single deterministic carry figure for a period. `pnl_attribution_test_frtb_pat` answers a different question: \"does my model-based P&L track my full-revaluation P&L well enough to pass the FRTB test?\" It takes two daily series, `risk_theoretical_pnl` and `hypothetical_pnl`, and compares them using Spearman correlation and the Kolmogorov-Smirnov metric to give a green, amber or red zone. In short, the first explains one component of P&L, while the second tests the quality of the P&L explanation as a whole.",
+      "tries": 1,
+      "writer": "claude-sonnet-5-5"
+    }
+  },
+  "explain": {
+    "escalated": false,
+    "gate": {
+      "faithful": true,
+      "issues": []
+    },
+    "record_sha256": "96eb02267e90b8333c74a240870cbe31e12582c3264425e829022854b7bda7b3",
+    "source": "model",
+    "text": "`theta_carry_attribution` (Theta Carry Attribution) isolates the deterministic time-decay, or carry, part of a portfolio's P&L. It multiplies portfolio `theta` by the elapsed time `time_step` to get the decay over that period. You can optionally pass a `funding_cost`, the currency amount accrued over the same period, which is subtracted so the result is carry net of funding. The formula is Carry PnL = Θ·dt − FC, and `funding_cost` defaults to zero if you leave it out. Keep `theta` and `time_step` in the same time unit.",
+    "tries": 1,
+    "writer": "claude-sonnet-5-5"
+  },
+  "when": {
+    "escalated": false,
+    "gate": {
+      "faithful": true,
+      "issues": []
+    },
+    "record_sha256": "fda70ac215528955818b6d8b523c5642796166f8dcda0b68bf7e1129d4c56eae",
+    "source": "model",
+    "text": "Use Theta Carry Attribution (`theta_carry_attribution`) when you want to isolate the time-decay part of P&L.\n\n- You want the deterministic carry component, `theta · dt`, separated from market-driven moves in a P&L explain.\n- You need carry net of funding: pass `funding_cost` (in currency) to subtract what accrued over the same period.\n- You have a portfolio theta and an elapsed time `time_step`, with theta expressed in the same time unit as `time_step`.\n- You're building up an attribution piece by piece, with carry as one line next to the others.\n\nIf you need a different piece, `gamma_pnl_attribution` covers the gamma (convexity) P&L component, `½ · Γ · dS²`.",
+    "tries": 1,
+    "writer": "claude-sonnet-5-5"
+  }
+}

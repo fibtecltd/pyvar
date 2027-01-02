@@ -1,0 +1,40 @@
+{
+  "compare": {
+    "pnl_attribution_test_frtb_pat": {
+      "escalated": false,
+      "gate": {
+        "faithful": true,
+        "issues": []
+      },
+      "record_sha256": "3a6ae523d7ff5fc515ee3c1384616e00ee3fdd8e7172dd86125d2d4413003015",
+      "source": "model",
+      "text": "`rates_pnl_attribution` explains where interest-rate P&L came from: it multiplies the P&L per +1bp at each tenor (`key_rate_sensitivities`) by the realised yield move at that tenor (`yield_moves_bp`) and sums across the key-rate ladder. Its question is \"how much of my rates P&L came from each tenor?\"\n\n`pnl_attribution_test_frtb_pat` answers a different question: \"does my risk model's P&L track my hypothetical P&L closely enough?\" It takes a daily series of risk-theoretical P&L (`risk_theoretical_pnl`) and one of hypothetical P&L (`hypothetical_pnl`). It compares them using Spearman correlation and the Kolmogorov-Smirnov metric, then assigns a Basel zone of green, amber or red.\n\nSo the first breaks a rates P&L figure down by tenor, while the second is a pass/fail-style check on how well two P&L series agree.",
+      "tries": 1,
+      "writer": "claude-sonnet-5-5"
+    }
+  },
+  "explain": {
+    "escalated": false,
+    "gate": {
+      "faithful": true,
+      "issues": []
+    },
+    "record_sha256": "186d7be009674d84b7c80bcecd7e3714d4d23c618f597ea21804b31fd3daeb72",
+    "source": "model",
+    "text": "`rates_pnl_attribution` breaks interest-rate P&L down by key-rate tenor. For each tenor, you give it the P&L per +1bp move (`key_rate_sensitivities`) and the realised yield move in basis points (`yield_moves_bp`). It multiplies each pair and sums across the ladder, so total rates P&L is the sum of the tenor contributions. Because the contributions are additive, you can see how much each part of the curve added or subtracted. You can optionally pass `tenor_names` to label the tenors; otherwise they default to `tenor_0` and so on.",
+    "tries": 1,
+    "writer": "claude-sonnet-5-5"
+  },
+  "when": {
+    "escalated": false,
+    "gate": {
+      "faithful": true,
+      "issues": []
+    },
+    "record_sha256": "5bee448390a5a4dfd3c1e222854193deb1e1881a47f3f01a4d71bb68674285b3",
+    "source": "model",
+    "text": "Use `rates_pnl_attribution` (Rates Pnl Attribution) when you want to split interest-rate P&L across the key-rate tenors:\n\n- You already have P&L per +1bp move at each tenor (`key_rate_sensitivities`) and the realised yield moves in basis points (`yield_moves_bp`), and want the total rates P&L.\n- You want to see which parts of the curve drove the result, since the contributions add up across the key-rate ladder.\n- You want readable output: pass `tenor_names` to label the tenors instead of the default `tenor_0, ...`.\n- For a different P&L component, `credit_pnl_attribution` covers credit P&L by issuer / curve, so it fits if credit is what you need to attribute.",
+    "tries": 1,
+    "writer": "claude-sonnet-5-5"
+  }
+}

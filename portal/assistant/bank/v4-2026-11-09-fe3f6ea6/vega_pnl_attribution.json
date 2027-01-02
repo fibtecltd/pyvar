@@ -1,0 +1,40 @@
+{
+  "compare": {
+    "pnl_attribution_test_frtb_pat": {
+      "escalated": false,
+      "gate": {
+        "faithful": true,
+        "issues": []
+      },
+      "record_sha256": "7d5c4e9a81af433138934e39d53105ce7769ec420ebc2fadd181cb7a1141098d",
+      "source": "model",
+      "text": "`vega_pnl_attribution` answers \"how much P&L came from a move in volatility?\" It multiplies portfolio vega (`vega`) by the realised volatility move (`vol_move`) to give a single vega component of P&L.\n\n`pnl_attribution_test_frtb_pat` answers a different question: \"does my model-based P&L track the full-revaluation P&L closely enough?\" It compares risk-theoretical P&L with hypothetical P&L using the Spearman rank correlation and the Kolmogorov-Smirnov metric, then returns a green, amber or red zone under the Basel rules.\n\nIn short, the first explains one slice of P&L, while the second tests the quality of the P&L explanation as a whole. You could use the vega component as one input when building explained P&L, but the test function takes two daily series (`risk_theoretical_pnl` and `hypothetical_pnl`) and does not take vega or volatility inputs.",
+      "tries": 1,
+      "writer": "claude-sonnet-5-5"
+    }
+  },
+  "explain": {
+    "escalated": false,
+    "gate": {
+      "faithful": true,
+      "issues": []
+    },
+    "record_sha256": "891a6b30a8d48f3195e55a2b1feb69d3e63638047253c4ed72724919f1df5d95",
+    "source": "model",
+    "text": "`vega_pnl_attribution` (Vega Pnl Attribution) computes the vega component of a portfolio's P&L, which is the portfolio's vega multiplied by a volatility move: ν · dσ. You supply two inputs: `vega`, the portfolio's sensitivity of value to volatility (∂V/∂σ), and `vol_move`, the realised volatility move dσ. The function returns the P&L attributed to that volatility change. In a P&L explain, this is the piece that isolates how much of the result comes from volatility moving, separate from other risk factors.",
+    "tries": 1,
+    "writer": "claude-sonnet-5-5"
+  },
+  "when": {
+    "escalated": false,
+    "gate": {
+      "faithful": true,
+      "issues": []
+    },
+    "record_sha256": "f1c69886673dd883a6056ff7f8a4b7a693906d2ed14ed41c7efaa0ae65ba685d",
+    "source": "model",
+    "text": "`vega_pnl_attribution` (Vega Pnl Attribution) fits when you want the part of P&L that comes from a change in volatility.\n\n- You have a portfolio vega (`vega`) and a realised volatility move (`vol_move`) and want the first-order volatility P&L, `ν · dσ`.\n- You are splitting a period's P&L into Greek components and need the vega piece, for example in options-heavy market risk reporting.\n- You want a quick, transparent explain of how much of a move is due to implied volatility shifting rather than to price or time.\n- For the gamma (convexity) component, `gamma_pnl_attribution` is listed as `½ · Γ · dS²`.\n- For a second-order Greeks P&L explain, `greeks_based_pnl_explain` is the related function.",
+    "tries": 1,
+    "writer": "claude-sonnet-5-5"
+  }
+}

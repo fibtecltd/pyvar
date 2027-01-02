@@ -7,7 +7,7 @@ description: >
   user wants an actual VaR, ES, backtest or sensitivity number computed, not just the method
   explained. Needs a free pyvar API key (the skill explains how to get one); a few functions
   also run with no key when the pyvar tools are available.
-version: "1.2.3"
+version: "1.2.4"
 author: "Fibtec Limited — pyvar.com"
 tags: [market-risk, VaR, ES, greeks, stress-test, backtesting, FRTB, GARCH, volatility, PCA, monte-carlo]
 ---
@@ -184,7 +184,7 @@ Every function is `POST /api/v1/market-risk/<name>`. Required parameters are lis
 
 ### P&L Attribution
 
-- `pnl_attribution_test_frtb_pat(risk_theoretical_pnl, hypothetical_pnl)`: FRTB P&L Attribution Test (PAT) — Spearman correlation and ratio test.
+- `pnl_attribution_test_frtb_pat(risk_theoretical_pnl, hypothetical_pnl)`: FRTB P&L Attribution Test (PAT) — Spearman correlation and Kolmogorov-Smirnov test.
 - `theta_carry_attribution(theta, time_step, funding_cost=0.0)`: Theta / carry attribution.
 - `gamma_pnl_attribution(gamma, spot_move)`: Gamma (convexity) P&L component: ``½ · Γ · dS²``.
 - `vega_pnl_attribution(vega, vol_move)`: Vega P&L component: ``ν · dσ``.
@@ -275,11 +275,13 @@ never as configurable parameters (`engine/backtesting.py`, `engine/pnl_attributi
   for the combined conditional-coverage test) — this significance level is not
   a function parameter.
 - **FRTB P&L Attribution Test** (`pnl_attribution_test_frtb_pat`): jointly
-  evaluates Spearman rank correlation between RTPL and HPL and the ratio
-  `std(RTPL)/std(HPL)`. Green requires `|corr| >= 0.80` **and**
-  `0.8 <= ratio <= 1.2`; amber requires `|corr| >= 0.70` **and**
-  `0.6 <= ratio <= 1.5`; anything below amber is red (IMA disqualification).
-  These thresholds are hard-coded, not kwargs.
+  evaluates the signed Spearman rank correlation between RTPL and HPL and the
+  Kolmogorov-Smirnov metric, the largest gap between their two empirical
+  distributions (BCBS d457, MAR32.42). Red (IMA disqualification) if
+  `corr < 0.70` **or** `KS > 0.12`; green if `corr > 0.80` **and** `KS < 0.09`;
+  otherwise amber, including a value exactly on a limit. The window is the most
+  recent 250 days. The returned `ratio`, `std(RTPL)/std(HPL)`, is information
+  only. These thresholds are hard-coded, not kwargs.
 ## Variance reduction — verified project history (task #15)
 - **Antithetic variates (Phase 1)** were added to the core Monte Carlo VaR/ES
   kernel only: `engine/montecarlo.py::run_monte_carlo_var` takes an
