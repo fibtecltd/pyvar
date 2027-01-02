@@ -1,0 +1,40 @@
+{
+  "compare": {
+    "pnl_attribution_test_frtb_pat": {
+      "escalated": false,
+      "gate": {
+        "faithful": true,
+        "issues": []
+      },
+      "record_sha256": "521f933a96958188e72b5c2b76b622d554d1eeaa8df85b1610d97136b2feefda",
+      "source": "model",
+      "text": "`residual_pnl_unexplained` answers the question \"how much of this period's actual P&L is left over after my explained components?\" You give it `actual_pnl` and `explained_components`, and it returns the residual (actual minus the sum of the components) along with the ratio of explained to actual. A large residual relative to actual P&L points to model incompleteness.\n\n`pnl_attribution_test_frtb_pat` answers a different question: \"does my model's P&L track the full-revaluation P&L well enough to pass the FRTB test?\" It takes two daily series, `risk_theoretical_pnl` and `hypothetical_pnl`. It compares them using Spearman correlation and the Kolmogorov-Smirnov metric, then assigns a green, amber or red zone.\n\nIn short, the first is a single-period reconciliation of one P&L figure, while the second is a distribution-level pass/fail style test across a series of days.",
+      "tries": 1,
+      "writer": "claude-sonnet-5-5"
+    }
+  },
+  "explain": {
+    "escalated": false,
+    "gate": {
+      "faithful": true,
+      "issues": []
+    },
+    "record_sha256": "3891bec1c1414f739ff4dc5ea79f0506d43e6baca9eb03dec9e3436ce271166b",
+    "source": "model",
+    "text": "`residual_pnl_unexplained` calculates the unexplained (residual) P&L for a period. It subtracts the sum of your explained P&L components (`explained_components`) from the observed, hypothetical P&L (`actual_pnl`). The residual plus the explained components reconstructs the actual P&L exactly. The formula also defines a ratio of explained components to actual P&L. A large residual relative to actual P&L flags model incompleteness, which is an FRTB PAT concern.",
+    "tries": 1,
+    "writer": "claude-sonnet-5-5"
+  },
+  "when": {
+    "escalated": false,
+    "gate": {
+      "faithful": true,
+      "issues": []
+    },
+    "record_sha256": "dd5e97a16cb91e8de9fe50b59091db834b144c62f396069b3f2bedb3d7a132e5",
+    "source": "model",
+    "text": "`residual_pnl_unexplained` fits when you want to see how much of a period's P&L your explained components fail to capture.\n\n- You have an observed (hypothetical) P&L figure and a set of explained components, and you want the leftover: actual P&L minus the sum of the components.\n- You want to check model completeness. A large residual relative to actual P&L flags an incomplete model, which is an FRTB PAT concern.\n- You want a reconciliation check, since the residual plus the explained components reconstructs actual P&L exactly.\n- You want the explained-to-actual ratio, which the function's formula also gives.\n\nIf you need the formal FRTB test itself, `pnl_attribution_test_frtb_pat` is listed as the FRTB P&L Attribution Test (PAT), using Spearman correlation and the Kolmogorov-Smirnov test.",
+    "tries": 1,
+    "writer": "claude-sonnet-5-5"
+  }
+}

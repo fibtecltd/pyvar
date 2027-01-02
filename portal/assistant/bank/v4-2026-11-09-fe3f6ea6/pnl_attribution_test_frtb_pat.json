@@ -1,0 +1,43 @@
+{
+  "compare": {
+    "rates_pnl_attribution": {
+      "escalated": false,
+      "gate": {
+        "faithful": true,
+        "issues": []
+      },
+      "record_sha256": "052ac4750b95e72d7256ad0d55841578c3ff7f5a1dfed13a4d90369b2fc6b671",
+      "source": "model",
+      "text": "`pnl_attribution_test_frtb_pat` asks whether a bank's model-based P&L (`risk_theoretical_pnl`) tracks its full-revaluation P&L (`hypothetical_pnl`) well enough. It compares the two daily series using Spearman rank correlation and the Kolmogorov-Smirnov metric, then returns a green, amber or red zone under the Basel rules. `rates_pnl_attribution` asks a different question: how much of the rates P&L came from each key-rate tenor? It sums each tenor's `key_rate_sensitivities` times its move in `yield_moves_bp`, so the result is additive across the ladder. In short, the first is a pass/fail-style quality check on a model's P&L, while the second is an explanatory breakdown of where rates P&L came from.",
+      "tries": 1,
+      "writer": "claude-sonnet-5-5"
+    }
+  },
+  "explain": {
+    "escalated": false,
+    "gate": {
+      "faithful": true,
+      "issues": [
+        "Omits that a series shorter than 250 days is still computed but is not a complete Basel test (compare n_observations with expected_window).",
+        "Does not state the actual zone limits (0.70/0.80 correlation, 0.09/0.12 KS), which are in the record."
+      ]
+    },
+    "record_sha256": "b36264305ef907367ed86eaeef7c8325886c3a28846a18d9079dc3edcd322611",
+    "source": "model",
+    "text": "`pnl_attribution_test_frtb_pat` runs the FRTB P&L Attribution Test, comparing risk-theoretical P&L (`risk_theoretical_pnl`) with hypothetical P&L (`hypothetical_pnl`) for the same days, oldest first. It computes two metrics: the Spearman rank correlation and the Kolmogorov-Smirnov metric, the largest gap between the two empirical distributions. It then assigns a green, amber or red zone using the Basel limits (BCBS d457, MAR32.42), which are fixed and not parameters. It uses the most recent 250 trading days, and also returns `ratio`, the standard deviation of RTPL over that of HPL, for information only.",
+    "tries": 1,
+    "writer": "claude-sonnet-5-5"
+  },
+  "when": {
+    "escalated": false,
+    "gate": {
+      "faithful": true,
+      "issues": []
+    },
+    "record_sha256": "dcf81368e8de9d1cee34824e3408cb2b073cdacce6ac9d325ba1d2ea04ccc44f",
+    "source": "model",
+    "text": "`pnl_attribution_test_frtb_pat` fits when you need to check how closely a model's P&L tracks full-revaluation P&L under the Basel FRTB framework.\n\n- You have a daily series of risk-theoretical P&L (`risk_theoretical_pnl`) and a matching series of hypothetical P&L (`hypothetical_pnl`) for the same days, oldest first.\n- You want a Basel zone (green, amber or red) based on the Spearman rank correlation and the Kolmogorov-Smirnov gap between the two distributions.\n- You want the test on the most recent 250 trading days. Shorter series still run, but compare `n_observations` with `expected_window`, since that isn't a complete Basel test.\n- You'd like the `ratio` of the two series' standard deviations as extra information. It doesn't affect the zone.\n- If you need unexplained (residual) P&L instead, the related function `residual_pnl_unexplained` covers that.",
+    "tries": 2,
+    "writer": "claude-sonnet-5-5"
+  }
+}

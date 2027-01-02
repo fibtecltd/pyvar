@@ -1,0 +1,40 @@
+{
+  "compare": {
+    "pnl_attribution_test_frtb_pat": {
+      "escalated": false,
+      "gate": {
+        "faithful": true,
+        "issues": []
+      },
+      "record_sha256": "2b283a6d8f86c1344a63c5894d899397321099a9c189b56a78db3da7f5b117ad",
+      "source": "model",
+      "text": "`fx_pnl_attribution` explains where FX profit and loss came from: it multiplies each currency's `fx_deltas` by its realised `fx_moves` and adds them up, so you see how much each currency pair contributed to total FX P&L. `pnl_attribution_test_frtb_pat` asks a different question: does the model-based P&L (`risk_theoretical_pnl`) track the full-revaluation P&L (`hypothetical_pnl`) closely enough? It answers with a Spearman correlation, a Kolmogorov-Smirnov metric and a green, amber or red zone under the Basel rules. The first breaks P&L down into its drivers, while the second tests whether two P&L series agree. They take different inputs: per-currency deltas and moves for the first, and two daily P&L series for the second.",
+      "tries": 1,
+      "writer": "claude-sonnet-5-5"
+    }
+  },
+  "explain": {
+    "escalated": false,
+    "gate": {
+      "faithful": true,
+      "issues": []
+    },
+    "record_sha256": "ae42b25b03cb557c92111ddf9d4b65b03b0c7d0a837248715fcc615bd9514140",
+    "source": "model",
+    "text": "`fx_pnl_attribution` breaks down the profit and loss from foreign exchange exposure across currency pairs. For each currency, it multiplies the P&L per unit move of that FX rate (`fx_deltas`) by the realised move in that rate (`fx_moves`), then adds the results. Because the contributions are additive, you can see how much each currency added to or took from the total. You can optionally pass `currency_names` to label the currencies; otherwise they default to `ccy_0` and so on.",
+    "tries": 1,
+    "writer": "claude-sonnet-5-5"
+  },
+  "when": {
+    "escalated": false,
+    "gate": {
+      "faithful": true,
+      "issues": []
+    },
+    "record_sha256": "1d8275b9939f30be916acc1c826a20f181c7d974b730de2cb0dbf2baae99e44a",
+    "source": "model",
+    "text": "Use `fx_pnl_attribution` (FX Pnl Attribution) when you want to split realised FX P&L across currency pairs:\n\n- You have the P&L per unit move of each FX rate (`fx_deltas`) and the realised move in each rate (`fx_moves`), and want the total FX P&L as the sum of each currency's contribution.\n- You want to see which currencies drove the FX result, since the P&L is additive across currencies. You can pass `currency_names` to label each one.\n- You want a first-order, delta-style view of FX P&L, where each currency contributes its delta times its move.\n- For other risk drivers, `rates_pnl_attribution` is listed as interest-rate P&L attribution by key-rate tenor.",
+    "tries": 1,
+    "writer": "claude-sonnet-5-5"
+  }
+}

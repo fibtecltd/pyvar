@@ -1,0 +1,46 @@
+{
+  "compare": {
+    "frtb_sa_market_risk_capital": {
+      "escalated": false,
+      "gate": {
+        "faithful": true,
+        "issues": [
+          "Calls HPL the desk's 'actual trading results'. In FRTB, hypothetical P&L is distinct from actual P&L, so this paraphrase is loose."
+        ]
+      },
+      "record_sha256": "a904a834107e59590588e7c9cdc9ea8ebf7527627c1284b1bc32b7a0c8ca8cd6",
+      "source": "model",
+      "text": "`frtb_pl_attribution_test` asks whether a desk's risk model tracks its actual trading results well enough: it compares risk-theoretical P&L (`risk_theoretical_pnl`) with hypothetical P&L (`hypothetical_pnl`) using a Spearman correlation and a Kolmogorov-Smirnov metric, then returns a green, amber or red zone. Only red loses the internal model. `frtb_sa_market_risk_capital` asks a different question: how much market-risk capital the Standardised Approach requires. It simply adds three currency amounts you supply: `sensitivities_charge`, `default_risk_charge` and `residual_risk_addon`. So one function is a pass/fail-style quality check on model P&L series, and the other is a capital sum. The first takes daily P&L series and gives a zone, while the second takes aggregate charges and gives a capital figure.",
+      "tries": 1,
+      "writer": "claude-sonnet-5-5"
+    }
+  },
+  "explain": {
+    "escalated": false,
+    "gate": {
+      "faithful": true,
+      "issues": [
+        "Doesn't state the 250-day window or the zone thresholds (0.70/0.80 correlation, 0.09/0.12 KS)."
+      ]
+    },
+    "record_sha256": "d58b93e33487e19299de06e3f633f7a2e4048cec06e52e7a8906ec92076e557b",
+    "source": "model",
+    "text": "`frtb_pl_attribution_test` runs the FRTB P&L Attribution Test, comparing risk-theoretical P&L (`risk_theoretical_pnl`) with hypothetical P&L (`hypothetical_pnl`) over the most recent trading days. It computes two metrics: the Spearman rank correlation and the Kolmogorov-Smirnov metric, the largest gap between the two empirical distributions. From these it assigns the Basel zone (green, amber or red) under BCBS d457, MAR32.42, and only red loses the internal model. It also returns a `ratio` of the two series' standard deviations, for information only. The zone reflects those days alone, not the conditions for a desk to return to green.",
+    "tries": 1,
+    "writer": "claude-sonnet-5-5"
+  },
+  "when": {
+    "escalated": false,
+    "gate": {
+      "faithful": true,
+      "issues": [
+        "The opening line says the model is checked against 'real trading P&L', but the record compares RTPL with hypothetical P&L (HPL) from full revaluation, not actual P&L."
+      ]
+    },
+    "record_sha256": "e4c9a90591fbae42cff0f6c5ef69133fa41dce798e32ea62be82a0d810bf0173",
+    "source": "model",
+    "text": "`frtb_pl_attribution_test` (FRTB Pl Attribution Test) fits when you need to check how well a desk's risk model tracks its real trading P&L.\n\n- You have a daily series of risk-theoretical P&L (`risk_theoretical_pnl`) and a matching series of hypothetical P&L (`hypothetical_pnl`) from full revaluation, for the same days, oldest first.\n- You want the Basel zone (green, amber or red) on the Spearman correlation and Kolmogorov-Smirnov metrics, since only red loses the internal model.\n- You want the most recent 250 trading days assessed. A shorter series still runs, but it isn't a complete Basel test, so compare `n_observations` with `expected_window`.\n- You want this period's zone alone. The conditions for a desk to return to green are not applied.\n- For total market-risk capital under the Internal Models Approach, see `frtb_ima_market_risk_capital`, which is listed as computing that figure.",
+    "tries": 1,
+    "writer": "claude-sonnet-5-5"
+  }
+}

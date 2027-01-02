@@ -1,13 +1,13 @@
 {
-  "bank_version": "v4-2026-11-09-c2c1510d",
-  "built": "2026-12-31",
-  "catalogue_sha256": "c2c1510d58eae5b48f971907934a86a980884cfee0f760b0aa20ed52036d5869",
+  "bank_version": "v4-2026-11-09-fe3f6ea6",
+  "built": "2027-01-02",
+  "catalogue_sha256": "fe3f6ea6d71c103dc118745c7066144edafb4b4a19b2d10fba76b9f02ee98486",
   "complete": true,
   "counts": {
     "escalated": 6,
     "expected": 1154,
     "model": 1152,
-    "regenerated": 176,
+    "regenerated": 175,
     "static": 2,
     "total": 1154
   },
@@ -20,8 +20,9 @@
   "prompt_sha256": "526cdc144601d32266fe89380e0066293446de8cf373630df2081a670b662e74",
   "prompt_version": "v4-2026-11-09",
   "reusable_from": [
+    "v4-2026-11-09-c2c1510d",
     "v4-2026-11-09-0dbf72ce"
   ],
-  "run_cost_usd": 0.2317,
+  "run_cost_usd": 0.4202,
   "stopped": null
 }

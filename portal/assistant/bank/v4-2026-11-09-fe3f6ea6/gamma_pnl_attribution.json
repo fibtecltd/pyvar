@@ -1,0 +1,40 @@
+{
+  "compare": {
+    "pnl_attribution_test_frtb_pat": {
+      "escalated": false,
+      "gate": {
+        "faithful": true,
+        "issues": []
+      },
+      "record_sha256": "cdae4631cc36f46e81ec39dbaf686f0eda5d3c4a1f46b6a3dade552d8754f582",
+      "source": "model",
+      "text": "`gamma_pnl_attribution` answers \"how much P&L came from convexity?\" You give it `gamma` and the realised underlying move `spot_move`, and pyvar computes the second-order term ½ · Γ · dS². `pnl_attribution_test_frtb_pat` answers a different question: \"does my risk model's P&L track the desk's full-revaluation P&L well enough?\" It takes two daily series, `risk_theoretical_pnl` and `hypothetical_pnl`. It compares them using Spearman rank correlation and the Kolmogorov-Smirnov metric, then assigns a red, amber or green zone under the Basel rules. So the first function explains one piece of P&L, while the second tests whether the model's P&L as a whole is a good match for the revalued P&L.",
+      "tries": 1,
+      "writer": "claude-sonnet-5-5"
+    }
+  },
+  "explain": {
+    "escalated": false,
+    "gate": {
+      "faithful": true,
+      "issues": []
+    },
+    "record_sha256": "b77aaab4bb15684621c062949f779a83a2d2f99aa89a8333510a6b9ebbfcbbba",
+    "source": "model",
+    "text": "`gamma_pnl_attribution` (Gamma Pnl Attribution) calculates the convexity part of a portfolio's P&L, using the formula ½ · Γ · dS². It takes two inputs: `gamma`, the portfolio's second derivative of value with respect to the underlying (∂²V/∂S²), and `spot_move`, the realised move in the underlying. In a P&L explain, this term sits alongside the first-order delta effect and captures what a linear approximation misses when the underlying moves. Because the move is squared, the sign of the move does not affect the term; the sign of `gamma` does.",
+    "tries": 1,
+    "writer": "claude-sonnet-5-5"
+  },
+  "when": {
+    "escalated": false,
+    "gate": {
+      "faithful": true,
+      "issues": []
+    },
+    "record_sha256": "ca7910dcd9a254b7418afaca3eaca2d96ad6cd6f8b182171a9e46710f9f47cde",
+    "source": "model",
+    "text": "`gamma_pnl_attribution` fits when you want the convexity part of a P&L explanation, calculated as ½ · Γ · dS².\n\n- You have a portfolio gamma (`gamma`) and a realised underlying move (`spot_move`) and want to see how much P&L the curvature term accounts for.\n- You're breaking a P&L move into Greek components and need the gamma piece alongside the others.\n- You want to see how a large move in the underlying, in either direction, feeds into the convexity contribution, since the move is squared.\n- Use `vega_pnl_attribution` if you need the volatility component (`ν · dσ`), or `greeks_based_pnl_explain` for a second-order Greeks P&L explain.",
+    "tries": 1,
+    "writer": "claude-sonnet-5-5"
+  }
+}

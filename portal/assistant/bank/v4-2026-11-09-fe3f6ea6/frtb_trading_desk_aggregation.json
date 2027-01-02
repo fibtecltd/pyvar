@@ -1,0 +1,40 @@
+{
+  "compare": {
+    "frtb_sa_market_risk_capital": {
+      "escalated": false,
+      "gate": {
+        "faithful": true,
+        "issues": []
+      },
+      "record_sha256": "a08502e44e18956a9e0f08c5254e5c4c2ef47479a2fd1464d9a9d0fcdff88282",
+      "source": "model",
+      "text": "`frtb_trading_desk_aggregation` answers the question \"what is the firm-wide market-risk capital once each desk is assigned to the approach it may use?\" It takes per-desk charges (`desk_sa_charges`, `desk_ima_charges`) and a flag, `desk_ima_eligible`, then sums the IMA charge for eligible desks and the SA charge for the rest.\n\n`frtb_sa_market_risk_capital` answers a different question: \"what is the Standardised Approach capital for a single portfolio?\" It builds that figure by adding three inputs: `sensitivities_charge`, `default_risk_charge` and `residual_risk_addon`.\n\nIn practice, the SA function produces one SA number from its components, while the aggregation function takes SA and IMA charges you already have and combines them across desks. The SA function's output could serve as an input to the aggregation function's `desk_sa_charges`.",
+      "tries": 1,
+      "writer": "claude-sonnet-5-5"
+    }
+  },
+  "explain": {
+    "escalated": false,
+    "gate": {
+      "faithful": true,
+      "issues": []
+    },
+    "record_sha256": "b8168493eaf019a4606abc7fc4525020e2f40aff32dec21e0773f62bc44eda69",
+    "source": "model",
+    "text": "`frtb_trading_desk_aggregation` (FRTB Trading Desk Aggregation) works out firm-wide market-risk capital by combining charges desk by desk. A desk that is allowed to use the internal models approach (IMA) contributes its IMA charge, while a desk that is not eligible, such as one that is PAT-red or has failed backtesting, falls back to its standardised approach (SA) charge. The total is the sum across all desks, in line with BCBS d457. You supply three inputs: `desk_sa_charges`, `desk_ima_charges` and `desk_ima_eligible`, which flags whether each desk may use IMA.",
+    "tries": 1,
+    "writer": "claude-sonnet-5-5"
+  },
+  "when": {
+    "escalated": false,
+    "gate": {
+      "faithful": true,
+      "issues": []
+    },
+    "record_sha256": "2c1021bb1d02ec973ec56825e02c9912a8d0e4a34bfde148495f06da9fc38495",
+    "source": "model",
+    "text": "`frtb_trading_desk_aggregation` (FRTB Trading Desk Aggregation) fits when you need a firm-wide market-risk capital figure built up from individual desks.\n\n- You already have an SA charge and an IMA charge for each desk and want them combined into one total.\n- Some desks may use internal models and others must not, for example because they are PAT-red or have failed backtesting. Those desks fall back to their SA charge.\n- You want to follow the BCBS d457 treatment, where the firm charge is the sum of IMA for approved desks plus SA for the rest.\n- You can supply an eligibility flag (boolean or 0-1) for every desk through `desk_ima_eligible`.\n- If you need the P&L attribution test itself, `frtb_pl_attribution_test` is listed as the FRTB P&L Attribution Test (PAT), using a Spearman correlation and a Kolmogorov-Smirnov test.",
+    "tries": 1,
+    "writer": "claude-sonnet-5-5"
+  }
+}
