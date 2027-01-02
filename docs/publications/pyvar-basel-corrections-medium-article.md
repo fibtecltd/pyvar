@@ -2,9 +2,7 @@
 
 *We checked two of pyvar's regulatory calculations against the published standard, paragraph by paragraph. Both had to change. What was wrong, who should run their numbers again, and a small test you can try on your own code.*
 
-![Two scatter plots of 250 simulated days of P&L. On the left the risk model follows the desk, and the test said green before and says green now. On the right the model moves against the desk, and the test said green before and says red now.](./assets/basel-corrections/opposite-desk.png)
-
-*The same 250 simulated days, twice. On the right, the sign of the model's P&L is reversed.*
+![A presenter holding an open rulebook points at a traffic light showing red, beside a Pyvar scientific calculator whose display reads P&L attribution test, correlation −0.97, red. Two screens show the model rising while the desk falls. The banner reads: Our Tests Passed. The Basel Text Said We Were Wrong.](./assets/basel-corrections/hero-1400x788.jpg)
 
 ---
 
@@ -24,6 +22,10 @@ Basel's test ([MAR32](https://www.bis.org/basel_framework/chapter/MAR/32.htm), p
 Ours used the correlation **without its sign**, and the ratio of the two standard deviations instead of KS, with limits of our own.
 
 Ignoring the sign is the serious one. If the model gains on every day the desk loses, the correlation is close to −1. Without the sign that reads as an almost perfect match, and our function said green.
+
+![Two scatter plots of 250 simulated days of P&L. On the left the risk model follows the desk, and the test said green before and says green now. On the right the model moves against the desk, and the test said green before and says red now.](./assets/basel-corrections/opposite-desk.png)
+
+*The same 250 simulated days, twice. On the right, the sign of the model's P&L is reversed.*
 
 Here are four simulated desks under both rules:
 

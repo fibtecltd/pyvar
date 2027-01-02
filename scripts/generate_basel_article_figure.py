@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""scripts/generate_basel_article_figure.py — the header figure of the Basel corrections article.
+"""scripts/generate_basel_article_figure.py — the chart in the Basel corrections article.
 
 Reasoning:
 - The figure shows the first two simulated desks of docs/publications/pyvar-basel-corrections-medium-article.md: a model

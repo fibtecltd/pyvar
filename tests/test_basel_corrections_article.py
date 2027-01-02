@@ -5,7 +5,7 @@ Reasoning:
   code block a reader is told to run. Here the block is run and its output compared with the printed one, and every row
   of both tables is compared with the engine, so a later change to either calculation fails until the article is updated.
 - The zones "before" come from old_zone() in scripts/generate_basel_article_figure.py, the rule the engine used until
-  2 January 2027. The header figure uses the same function and the same simulated desks.
+  2 January 2027. The chart uses the same function and the same simulated desks.
 """
 
 from __future__ import annotations
@@ -114,6 +114,7 @@ def test_the_table_of_shocks_is_the_tutorials_bank() -> None:
 
 def test_the_images_and_the_repository_links_exist() -> None:
     images = re.findall(r"!\[[^\]]+\]\(\./([^)]+)\)", TEXT)
-    assert images and all((PUB / image).is_file() for image in images)
+    assert images[0] == "assets/basel-corrections/hero-1400x788.jpg"
+    assert all((PUB / image).is_file() for image in images)
     links = re.findall(r"github\.com/fibtecltd/pyvar/blob/master/([^)#]+)\)", TEXT)
     assert links and all((ROOT / link).exists() for link in links)
