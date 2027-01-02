@@ -2,8 +2,11 @@
 
 Reasoning:
 - docs/publications/pyvar-basel-corrections-medium-article.md prints zones, metrics and changes in economic value, and a
-  code block a reader is told to run. Here the block is run and its output compared with the printed one, and every row
-  of both tables is compared with the engine, so a later change to either calculation fails until the article is updated.
+  code block a reader is told to run. Here the block is run and its output compared with the printed one. Both tables are
+  pictures, so their alt texts are compared with the engine: a later change to either calculation fails until the article
+  and its pictures are updated.
+- The drafting rules the article follows are held too: no internal reference, no markdown table, pictures numbered in
+  reading order with a caption as text, one blank line between blocks and a divider before each section.
 - The zones "before" come from old_zone() in scripts/generate_basel_article_figure.py, the rule the engine used until
   2 January 2027. The chart uses the same function and the same simulated desks.
 """
@@ -39,13 +42,16 @@ def figure() -> ModuleType:
     return module
 
 
-def signed(number: float, form: str) -> str:
-    """A number with its sign, written as the article writes it (a real minus sign)."""
-    return format(number, form).replace("-", "\N{MINUS SIGN}")
+PICTURE = re.compile(r'^!\[(?P<alt>[^\]]+)\]\(\./(?P<file>\S+) "(?P<caption>[^"]+)"\)$', re.M)
+
+
+def alt_of(name: str) -> str:
+    """The alt text of the picture whose file name ends with `name`."""
+    return next(m["alt"] for m in PICTURE.finditer(TEXT) if m["file"].endswith(name))
 
 
 def test_the_code_block_prints_what_the_article_shows(figure) -> None:
-    code = re.search(r"```python\n(.*?)```\s+```text\n(.*?)```", TEXT, re.S)
+    code = re.search(r"```python\n(.*?)```\s+It prints:\s+```text\n(.*?)```", TEXT, re.S)
     assert code is not None
     out = io.StringIO()
     names: dict[str, object] = {}
@@ -82,39 +88,49 @@ def test_the_article_code_agrees_with_the_engine_on_the_limits() -> None:
 
 
 def test_the_table_of_desks(figure) -> None:
-    desk, models = figure.desks()
-    labels = {
-        "follows": "The model follows the desk",
-        "opposite": "The model moves against the desk",
-        "always too high": "The model is 300,000 too high every day",
-        "moves too large": "The model's moves are 22% too large",
-    }
-    for name, model in models.items():
-        now = frtb_pl_attribution_test(model, desk)
-        corr = signed(now["spearman_corr"], "+.3f")
-        before = figure.old_zone(model, desk)
-        row = f"| {labels[name]} | {corr} | {now['ks_statistic']:.3f} | {before} | {now['zone']} |"
-        assert row in TEXT
+    rows = figure.zone_rows()
+    assert len(rows) == 4
+    alt = alt_of("four-desks.png")
+    assert all(f"{row[0]}: {', '.join(row[1:])}." in alt for row in rows)
+    assert rows[1][1] == "\N{MINUS SIGN}0.967" and "\N{MINUS SIGN}0.97" in alt_of("hero.png")
 
 
-def test_the_table_of_shocks_is_the_tutorials_bank() -> None:
+def test_the_table_of_shocks_is_the_tutorials_bank(figure) -> None:
     page = (ROOT / "docs" / "tutorials" / "alm-irrbb-six-shocks.md").read_text(encoding="utf-8")
-    times = np.array([0.5, 1, 2, 3, 5, 7, 10])
+    rows, worst = figure.shock_rows()
+    alt = alt_of("long-shock.png")
+    for name, before, now in rows:
+        assert f"{name}: {before}, {now}." in alt
+        assert now.lstrip("+\N{MINUS SIGN}") in page
+    assert f"the parallel rise, at {worst}, under either size" in TEXT
+    bank = (np.array([-190.0, 20, 110, 90, 80, 50, 40]) * 1_000_000, [0.5, 1, 2, 3, 5, 7, 10])
     rates = np.array([0.030, 0.031, 0.032, 0.033, 0.034, 0.035, 0.036])
-    net = np.array([-190.0, 20, 110, 90, 80, 50, 40]) * 1_000_000
-    before = eve_sensitivity_analysis(net, times, rates, long_bps=150)["delta_eve"]
-    now = eve_sensitivity_analysis(net, times, rates)["delta_eve"]
-    for name in ("steepener", "flattener"):
-        row = f"| {name.title()} | {signed(before[name], '+,.0f')} | {signed(now[name], '+,.0f')} |"
-        assert row in TEXT
-        assert f"{now[name]:,.0f}" in page
-    assert min(now, key=lambda k: now[k]) == min(before, key=lambda k: before[k]) == "parallel_up"
-    assert signed(now["parallel_up"], ",.0f") in TEXT
+    for size in (150, 225):
+        shocks = eve_sensitivity_analysis(bank[0], np.array(bank[1]), rates, long_bps=size)
+        assert min(shocks["delta_eve"], key=lambda k: shocks["delta_eve"][k]) == "parallel_up"
 
 
-def test_the_images_and_the_repository_links_exist() -> None:
-    images = re.findall(r"!\[[^\]]+\]\(\./([^)]+)\)", TEXT)
-    assert images[0] == "assets/basel-corrections/hero-1400x788.jpg"
-    assert all((PUB / image).is_file() for image in images)
-    links = re.findall(r"github\.com/fibtecltd/pyvar/blob/master/([^)#]+)\)", TEXT)
-    assert links and all((ROOT / link).exists() for link in links)
+def test_the_pictures_are_numbered_captioned_and_listed_in_the_brief() -> None:
+    brief = (PUB / "pyvar-basel-corrections-image-briefs.md").read_text(encoding="utf-8")
+    pictures = list(PICTURE.finditer(TEXT))
+    assert len(pictures) == TEXT.count("![") == 6
+    for number, picture in enumerate(pictures, start=1):
+        path = PUB / picture["file"]
+        assert path.name.startswith(f"basel-{number:02d}-") and path.suffix == ".png"
+        assert path.is_file() and f"`{path.name}`" in brief
+    page = (PUB / "medium-ready" / "pyvar-basel-corrections-medium-article.html").read_text("utf-8")
+    assert page.count("<figcaption>") == 6
+
+
+def test_the_article_keeps_to_the_drafting_rules() -> None:
+    prose = re.sub(r"```.*?```", "CODE", TEXT, flags=re.S)
+    assert "|---" not in prose
+    for internal in ("/pull/", "/blob/", "tests/", "docs/", "scripts/", "not yet"):
+        assert internal not in prose, internal
+    lines = prose.splitlines()
+    for before, after in zip(lines, lines[1:], strict=False):
+        if before.strip() and after.strip():
+            assert before.startswith("- ") and after.startswith("- "), after
+    blocks = [line for line in lines if line.strip()]
+    for before, after in zip(blocks, blocks[1:], strict=False):
+        assert not after.startswith("## ") or before == "---", after
