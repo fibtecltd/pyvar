@@ -36,7 +36,7 @@ Here is the reply in Claude Code:
 
 ![Claude Code's reply to the duration gap request: a gap of 1.62 years and a fall of about 0.81 billion, roughly 20% of equity, for a 1% rate rise, with a hand check of the arithmetic.](img/plugin-alm-duration-gap-and-the-six-shocks-1-answer.png)
 
-*The screenshots on these pages are real Claude Code sessions in a terminal with the pyvar plugins installed; the tools answered from a local copy of the pyvar API running the same code. Your reply will differ in wording, and the numbers should not.*
+*The screenshots on this page are real Claude Code sessions in a terminal. The two of this request were taken with the pyvar plugins loaded from a local directory and a local copy of the pyvar API running the same code. The one in section 5 was taken on 2 January 2027, after a fresh install of both plugins from the marketplace (pyvar-alm 1.2.4) with no key set, and pyvar.com answered it. Your reply will differ in wording, and the numbers should not.*
 
 Claude Code folds the tool calls into one line, "Called plugin:pyvar-mcp:pyvar". Press `ctrl+o` to open the detailed transcript, which shows each call with its arguments and result, and `ctrl+o` again to close it:
 
@@ -67,7 +67,7 @@ The duration gap is **1.62 years**: the assets' duration of 3.0 less the liabili
 
 > Show me the six standard IRRBB shocks for tenors of 1, 2, 5 and 10 years.
 
-![Claude Code's reply listing the six standard IRRBB shocks in basis points for tenors of 1, 2, 5 and 10 years, with a note that the default shock sizes are out of date.](img/plugin-alm-duration-gap-and-the-six-shocks-2-answer.png)
+![Claude Code's reply listing the six standard IRRBB shocks in basis points for tenors of 1, 2, 5 and 10 years, from the US dollar sizes of 200, 300 and 225, with a note that the sizes differ by currency.](img/plugin-alm-duration-gap-and-the-six-shocks-2-answer.png)
 
 Claude sends these arguments to pyvar, here to the generic `call_pyvar_function` tool (the function's own tool takes the `params` alone):
 
@@ -90,7 +90,7 @@ and reads back:
 
 Each list is one shock, with one rate change per tenor, as a decimal. The parallel shocks are the same at every tenor: 2% up and -2% down with the function's default size of 200 basis points. The steepener lowers short rates (-1.07% at one year) and raises long ones (1.70% at ten years); the flattener does the reverse. The short-rate shocks are largest at the short end and fade with tenor: 2.34% at one year, 0.25% at ten.
 
-The sizes are the function's defaults: 200, 300 and 225 basis points for the parallel, short and long shock, the US dollar figures the Basel Committee set in 2024, in force since 1 January 2026. The picture was taken while the long default was still the 2016 figure, 150, which is why Claude calls it out of date there: the steepener and flattener you get now differ from the picture's, and the other four shocks are the same. If your book is in another currency, or your supervisor uses different sizes, tell Claude, and look for `parallel_bps`, `short_bps` and `long_bps` in the tool call.
+The sizes are the function's defaults: 200, 300 and 225 basis points for the parallel, short and long shock, the US dollar figures the Basel Committee set in 2024, in force since 1 January 2026. If your book is in another currency, or your supervisor uses different sizes, tell Claude, and look for `parallel_bps`, `short_bps` and `long_bps` in the tool call.
 
 ## What to check before you rely on it
 

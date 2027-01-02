@@ -1001,8 +1001,8 @@ Result (HTTP 200):
   "scenario_results": {
     "parallel_up": -81925909.171418,
     "parallel_down": 96004059.054543,
-    "steepener": -40872598.982401,
-    "flattener": 22554408.762437,
+    "steepener": -64989174.500678,
+    "flattener": 40908897.574936,
     "short_up": -15631790.089657,
     "short_down": 16479001.723791
   }

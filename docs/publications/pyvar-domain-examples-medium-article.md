@@ -45,7 +45,7 @@ The one non-obvious result here: Asset 2 carries the highest expected return (11
 
 `alm.eve_sensitivity_analysis` runs a net cash-flow ladder through all six of BCBS d368's prescribed interest-rate shock scenarios and reports ΔEVE for each, plus the worst case — the actual supervisory outlier metric, not a single stress test:
 
-![EVE sensitivity under IRRBB's six standard shocks — a horizontal bar chart against a base EVE of $61.45m, showing parallel_up at -$4.96m (highlighted as worst case), parallel_down at +$6.74m, steepener at -$1.94m, flattener at +$1.15m, short_up at -$1.43m, short_down at +$1.48m](./assets/diagrams/domain-examples-alm-eve-shocks.svg)
+![EVE sensitivity under IRRBB's six standard shocks — a horizontal bar chart against a base EVE of $61.45m, showing parallel_up at -$4.96m (highlighted as worst case), parallel_down at +$6.74m, steepener at -$3.16m, flattener at +$2.45m, short_up at -$1.43m, short_down at +$1.48m](./assets/diagrams/domain-examples-alm-eve-shocks.svg)
 
 `parallel_up` is the worst case for this particular cash-flow ladder — a −$4.96m hit against a $61.45m base EVE — but that's a property of *this* ladder's shape (net cash flows skew toward the shorter end of the six tenor buckets used here), not a general rule. A book with net cash flows concentrated further out on the curve would see `parallel_down` or `steepener` bind instead. That's the actual argument for running all six shocks rather than assuming parallel risk is always the one that matters: this function makes it possible to check, rather than assume.
 
