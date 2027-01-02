@@ -78,6 +78,18 @@ ARTICLES = {
             [0.25, 0.44, 0.31],
         ),
     },
+    "pyvar-basel-corrections-medium-article": {
+        "A desk that moved against its model got a green light": (
+            "basel-corrections-zones-table",
+            "Four simulated desks, before and after",
+            [0.45, 0.16, 0.11, 0.14, 0.14],
+        ),
+        "A shock size from the previous standard": (
+            "basel-corrections-shocks-table",
+            "Change in economic value, by long-rate shock (bp)",
+            [0.34, 0.33, 0.33],
+        ),
+    },
     "pyvar-overview-medium-article": {
         "Seven ways in, one engine": (
             "overview-ways-in-table",
