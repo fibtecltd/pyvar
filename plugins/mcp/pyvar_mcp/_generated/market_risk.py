@@ -1284,11 +1284,20 @@ FUNCTIONS: list[dict[str, Any]] = [
         "tool_name": "parametric_delta_normal_var",
     },
     {
-        "description": "Jointly evaluates the Spearman rank correlation between risk-theoretical "
-        "P&L\n"
-        "(RTPL) and hypothetical P&L (HPL) and the volatility ratio\n"
-        "``std(RTPL)/std(HPL)``, assigning the Basel traffic-light zone. These\n"
-        "thresholds are set by the Basel Committee and are not parameterised.",
+        "description": "Compares risk-theoretical P&L (RTPL) with hypothetical P&L (HPL) on two\n"
+        "metrics: the Spearman rank correlation, with its sign, and the\n"
+        "Kolmogorov-Smirnov (KS) metric, the largest gap between the two empirical\n"
+        "distributions. The zone is the Basel one (BCBS d457, MAR32.42):\n"
+        "red if the correlation is below 0.70 or KS is above 0.12; green if the\n"
+        "correlation is above 0.80 and KS is below 0.09; otherwise amber. A value\n"
+        "exactly on a limit is amber. The limits are not parameters.\n"
+        "\n"
+        "The test uses the most recent 250 trading days: a longer series is cut to\n"
+        "its last 250 values, and a shorter one is computed on the days given, "
+        "which\n"
+        "is not a complete Basel test (compare ``n_observations`` with\n"
+        "``expected_window``). ``ratio``, ``std(RTPL)/std(HPL)``, is information\n"
+        "only and takes no part in the zone.",
         "domain": "market-risk",
         "function_name": "pnl_attribution_test_frtb_pat",
         "input_schema": {
@@ -1310,7 +1319,8 @@ FUNCTIONS: list[dict[str, Any]] = [
             "type": "object",
         },
         "path": "/api/v1/market-risk/pnl_attribution_test_frtb_pat",
-        "summary": "FRTB P&L Attribution Test (PAT) — Spearman correlation and ratio test.",
+        "summary": "FRTB P&L Attribution Test (PAT) — Spearman correlation and Kolmogorov-Smirnov "
+        "test.",
         "tool_name": "pnl_attribution_test_frtb_pat",
     },
     {

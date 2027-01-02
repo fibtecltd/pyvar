@@ -16,6 +16,14 @@ and versioning follows [Semantic Versioning](https://semver.org/).
   case when one of those two is the worst. Send `long_bps=150` for the old figures, and the currency's own row for a book that is
   not in US dollars (EUR 225/350/200, GBP 275/425/250). The module's note that the figures could not be verified, and gave
   wrong EUR and GBP parallel sizes, is replaced by the figures read in the standard.
+- **[REGULATORY] The P&L attribution test is the published one (`reg(frtb)`)** — `frtb_pl_attribution_test` and
+  `pnl_attribution_test_frtb_pat` follow BCBS d457, MAR32.34 to MAR32.42: the Spearman correlation with its sign and the
+  Kolmogorov-Smirnov (KS) metric, on the most recent 250 days. Red below 0.70 or above 0.12; green above 0.80 and below 0.09;
+  amber otherwise, a value exactly on a limit included. They used |correlation| and a variance ratio with limits of our own.
+  **Zones change**: a desk that moves against its model was green and is red; a correlation of exactly 0.80 was green and is
+  amber; a constant daily bias, which the ratio could not see, now counts; and some desks with a different spread move up. New
+  fields: `ks_statistic`, `n_observations` and `expected_window`. `ratio` is still returned, for information only. A nested list
+  of values is refused (422); it used to come back red. Nothing to upgrade: the test runs on the server.
 - **pyvar-client 0.3.1, pyvar-mcp 0.3.3 and the alm plugin 1.2.4** — the client and the tools send the default themselves, so
   earlier versions go on sending 150 until they are upgraded.
 - **Four workflows no longer run twice on a pull request (`ci`)** — pyvar-client, pyvar-jupyter, pyvar Local and plugins CI ran for
@@ -30,13 +38,6 @@ and versioning follows [Semantic Versioning](https://semver.org/).
   not create a new version of the other twelve (`docs/plugins-release.md`).
 - **`scripts/rebuild-answer-bank.sh`** — rebuilds the assistant's answer bank on a pull request's branch from the owner's computer:
   capped spend, checked, and only the bank files are pushed.
-
-### Fixed
-
-- **[REGULATORY] A P&L attribution measure that is exactly a limit is in the better zone (`reg(frtb)`)** — CLAUDE.md 4.4 says
-  `>= 0.80`, but a correlation of exactly 0.80 is calculated as 0.7999999999999999 and was served as 0.8 with the amber zone. Both
-  implementations now compare to 12 decimals. No other value changes zone. With 250 observations and no ties a correlation of
-  exactly 0.80 or 0.70 cannot occur, so this shows on short or tied series and on the ratio.
 
 ## [0.6.0] — 2026-12-30
 

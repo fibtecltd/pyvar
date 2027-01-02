@@ -131,7 +131,7 @@
       </div>
       <div class="insight-card">
         <div class="insight-title">Backtesting &amp; P&amp;L Attribution</div>
-        <div class="insight-body">Basel traffic-light backtesting, Kupiec and Christoffersen tests, and the FRTB P&amp;L Attribution Test (Spearman correlation + ratio) for IMA desk eligibility.</div>
+        <div class="insight-body">Basel traffic-light backtesting, Kupiec and Christoffersen tests, and the FRTB P&amp;L Attribution Test (Spearman correlation + Kolmogorov-Smirnov) for IMA desk eligibility.</div>
       </div>
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:start">
@@ -142,7 +142,7 @@
           <div class="reg-item"><div class="reg-check">✓</div><div><div class="reg-title">Basel III / IV — 99% 1-day VaR</div><div class="reg-body">Standard VaR confidence level for market risk capital, with 95% and 97.5% supported for internal limits and FRTB ES respectively.</div></div></div>
           <div class="reg-item"><div class="reg-check">✓</div><div><div class="reg-title">FRTB IMA — 97.5% 10-day Expected Shortfall</div><div class="reg-body">ES computed as the mean of losses beyond the VaR threshold (not the median or max), with Euler-allocated component decomposition.</div></div></div>
           <div class="reg-item"><div class="reg-check">✓</div><div><div class="reg-title">Basel traffic-light backtesting</div><div class="reg-body">Exactly 250 trading days, green/yellow/red breach zones (&lt;5 / 5-9 / ≥10) and the corresponding 3.0-4.0 capital multiplier.</div></div></div>
-          <div class="reg-item"><div class="reg-check">✓</div><div><div class="reg-title">FRTB P&amp;L Attribution Test</div><div class="reg-body">Joint Spearman correlation and ratio test — green ≥0.80 correlation and 0.8-1.2 ratio, amber ≥0.70 and 0.6-1.5, red otherwise.</div></div></div>
+          <div class="reg-item"><div class="reg-check">✓</div><div><div class="reg-title">FRTB P&amp;L Attribution Test</div><div class="reg-body">Joint Spearman correlation and Kolmogorov-Smirnov (KS) test — red below 0.70 correlation or above 0.12 KS, green above 0.80 and below 0.09, amber otherwise.</div></div></div>
         </div>
       </div>
       <div class="reveal reveal-delay-1">

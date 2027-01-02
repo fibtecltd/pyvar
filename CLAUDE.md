@@ -533,15 +533,20 @@ ES is the Basel IV / FRTB standard risk measure — NOT VaR.
 
 ### 4.4 FRTB P&L Attribution Test
 ```
-- PAT uses Spearman rank correlation AND ratio test jointly.
-- Green zone: |correlation| >= 0.80 AND 0.8 <= ratio <= 1.2.
-- Amber zone: |correlation| >= 0.70 AND 0.6 <= ratio <= 1.5.
-- Red zone (IMA disqualification): anything below Amber.
+- The test is the published one (BCBS d457, MAR32.34 to MAR32.42; the owner's decision of 2 January 2027, replacing
+  |correlation| and a variance ratio): the Spearman rank correlation WITH ITS SIGN and the Kolmogorov-Smirnov (KS) metric,
+  the largest gap between the two empirical distributions.
+- Red zone (IMA disqualification): correlation < 0.70 OR KS > 0.12.
+- Green zone: correlation > 0.80 AND KS < 0.09.
+- Amber zone: everything else. The limits are strict in the standard, so a value that is exactly a limit is amber.
 - These thresholds are set by the Basel Committee — never parameterise them.
-- A value that is exactly a limit belongs to the better zone. The measures are rounded to 12 decimals before they are
-  compared (engine/reg_frtb.py and engine/pnl_attribution.py, the same rule twice), because a correlation of exactly 0.80
-  is calculated as 0.7999999999999999. That is not a tolerance: no other value changes zone. Keep both in step
-  (tests/test_regulatory_accuracy_api.py).
+- The window is the most recent 250 days (MAR32.35): a longer series is cut to its last 250 values, a shorter one is computed
+  and reported as such (n_observations against expected_window).
+- `ratio`, std(RTPL)/std(HPL), is still returned for information and takes no part in the zone.
+- One implementation, _pla_test_metrics in engine/reg_frtb.py, behind both public functions. The correlation is rounded to 12
+  decimals before it is compared, because exactly 0.80 is calculated as 0.7999999999999999: not a tolerance, no other value
+  changes zone. KS is a count of days divided once, so it needs none. An undefined correlation (a series that never moves) is
+  red. Tests: tests/test_regulatory_accuracy_api.py, tests/test_frtb_pat.py.
 ```
 
 ### 4.5 IRRBB standard shocks

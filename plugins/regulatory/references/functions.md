@@ -172,19 +172,25 @@ Formula (LaTeX): `m_c = \max(multiplier,\ 1.5) \\ ES_{charge} = m_c \times ES_{9
 
 ### frtb_pl_attribution_test
 
-`POST /api/v1/regulatory/frtb_pl_attribution_test`: FRTB P&L Attribution Test (PAT) — Spearman correlation + variance ratio.
+`POST /api/v1/regulatory/frtb_pl_attribution_test`: FRTB P&L Attribution Test (PAT) — Spearman correlation + Kolmogorov-Smirnov test.
 
-The green/amber/red zone is assigned by a fixed-threshold lookup on the
-correlation and ratio values below, not a single closed-form equation.
+Compares risk-theoretical P&L (RTPL) with hypothetical P&L (HPL) on two
+metrics: the Spearman rank correlation, with its sign, and the
+Kolmogorov-Smirnov (KS) metric, the largest gap between the two empirical
+distributions. The zone is the Basel one (BCBS d457, MAR32.42):
+red if the correlation is below 0.70 or KS is above 0.12; green if the
+correlation is above 0.80 and KS is below 0.09; otherwise amber. A value
+exactly on a limit is amber. Only red loses the internal model.
 
-Jointly evaluates the Spearman rank correlation between risk-theoretical P&L
-(RTPL) and hypothetical P&L (HPL) and the volatility ratio
-``std(RTPL)/std(HPL)``, assigning the Basel traffic-light zone. The
-thresholds are mandated by BCBS d457 and CLAUDE.md §4.4:
-green ``|corr|>=0.80 AND 0.8<=ratio<=1.2``;
-amber ``|corr|>=0.70 AND 0.6<=ratio<=1.5``; otherwise red (IMA loss).
+The test uses the most recent 250 trading days: a longer series is cut to
+its last 250 values, and a shorter one is computed on the days given, which
+is not a complete Basel test (compare ``n_observations`` with
+``expected_window``). ``ratio``, ``std(RTPL)/std(HPL)``, is information
+only and takes no part in the zone. The result is the zone of these days
+alone: the conditions for a desk to return to green (MAR32.43 and MAR32.44)
+are not applied.
 
-Formula (LaTeX): `\rho = Spearman(RTPL, HPL) \\ ratio = \frac{\sigma(RTPL)}{\sigma(HPL)}`
+Formula (LaTeX): `\rho_s = \text{Spearman}(RTPL, HPL),\quad KS = \max_x\left|F_{RTPL}(x) - F_{HPL}(x)\right| \\ \text{zone}=\begin{cases}\text{red} & \rho_s<0.70 \text{ or } KS>0.12\\ \text{green} & \rho_s>0.80 \text{ and } KS<0.09\\ \text{amber} & \text{otherwise}\end{cases}`
 
 | Parameter | Type | Default | Notes |
 |---|---|---|---|

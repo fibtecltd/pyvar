@@ -57,8 +57,8 @@ def test_pat_green_zone():
     rtpl = hpl + rng.normal(0, 0.05, size=250)  # near-identical
     r = frtb_pl_attribution_test(rtpl, hpl)
     assert r["zone"] == "green"
-    assert abs(r["spearman_corr"]) >= 0.80
-    assert 0.8 <= r["ratio"] <= 1.2
+    assert r["spearman_corr"] > 0.80
+    assert r["ks_statistic"] < 0.09
     assert r["ima_eligible"] is True
 
 
@@ -72,18 +72,14 @@ def test_pat_red_zone_disqualifies():
 
 
 def test_pat_amber_boundary_correlation():
-    # Construct data with correlation between 0.70 and 0.80 and ratio ~ 1.
-    rng = np.random.default_rng(7)
-    base = rng.normal(0, 1, size=2000)
-    noise = rng.normal(0, 1, size=2000)
-    # Mix to land in amber band; verify it is NOT green and NOT red.
-    rtpl = 0.62 * base + 0.78 * noise
-    hpl = base
+    # The same 250 values in another order: KS is 0, and the correlation (about 0.75) alone decides.
+    hpl = np.arange(250.0)
+    rtpl = np.concatenate((hpl[:-99], hpl[-99:][::-1]))
+    rtpl[:99] = rtpl[:99][::-1]
     r = frtb_pl_attribution_test(rtpl, hpl)
-    assert r["zone"] in ("amber", "green", "red")  # deterministic classification
-    # Explicit: a ~0.75 correlation with ratio ~1 must be amber, not green.
-    if 0.70 <= abs(r["spearman_corr"]) < 0.80:
-        assert r["zone"] == "amber"
+    assert 0.70 < r["spearman_corr"] < 0.80 and r["ks_statistic"] == 0.0
+    assert r["zone"] == "amber"
+    assert r["ima_eligible"] is True
 
 
 def test_pat_length_mismatch_raises():

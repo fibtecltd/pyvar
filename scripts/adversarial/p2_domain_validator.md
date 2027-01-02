@@ -46,9 +46,9 @@ Try to find ANY of these bugs:
 - Kupiec/Christoffersen test NOT using 95% confidence chi-squared critical values
 
 **FRTB PAT:**
-- Spearman correlation threshold NOT using both correlation AND ratio test jointly
-- Green zone NOT: |corr| >= 0.80 AND 0.8 <= ratio <= 1.2
-- Amber zone NOT: |corr| >= 0.70 AND 0.6 <= ratio <= 1.5
+- Zone NOT using both the signed Spearman correlation AND the Kolmogorov-Smirnov (KS) metric (MAR32.42)
+- Green zone NOT: corr > 0.80 AND KS < 0.09
+- Red zone NOT: corr < 0.70 OR KS > 0.12 (amber is everything else, a value on a limit included)
 
 ### Layer 3: Numerical correctness attacks
 Write adversarial test inputs and mentally execute the functions:

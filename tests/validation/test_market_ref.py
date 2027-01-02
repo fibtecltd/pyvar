@@ -804,16 +804,17 @@ def test_greeks_based_pnl_explain_taylor():
 
 
 def test_pnl_attribution_test_frtb_pat_green():
-    """FRTB PAT zones — GREEN requires |corr|>=0.80 AND 0.8<=ratio<=1.2
-    (CLAUDE.md §4.4, BCBS d457). ZERO tolerance on zone boundary.
-    Reference: hard-coded thresholds + scipy Spearman."""
+    """FRTB PAT zones — GREEN requires corr>0.80 AND KS<0.09
+    (CLAUDE.md §4.4, BCBS d457 MAR32.42). ZERO tolerance on zone boundary.
+    Reference: hard-coded thresholds + scipy Spearman and two-sample KS."""
     rng = np.random.default_rng(11)
     hpl = rng.normal(0, 1, 250)
     rtpl = hpl + rng.normal(0, 0.05, 250)  # nearly identical → green
     res = pnl_attribution_test_frtb_pat(rtpl, hpl)
     corr = stats.spearmanr(rtpl, hpl).correlation
-    ratio = np.std(rtpl) / np.std(hpl)
-    assert abs(corr) >= 0.80 and 0.8 <= ratio <= 1.2
+    ks = stats.ks_2samp(rtpl, hpl).statistic
+    assert corr > 0.80 and ks < 0.09
+    assert res["ks_statistic"] == pytest.approx(ks, abs=1e-6)
     assert res["zone"] == "green"
 
 
@@ -823,7 +824,7 @@ def test_pnl_attribution_test_frtb_pat_red():
     hpl = rng.normal(0, 1, 250)
     rtpl = rng.normal(0, 1, 250)  # independent → low corr
     res = pnl_attribution_test_frtb_pat(rtpl, hpl)
-    assert abs(stats.spearmanr(rtpl, hpl).correlation) < 0.70
+    assert stats.spearmanr(rtpl, hpl).correlation < 0.70
     assert res["zone"] == "red"
 
 
@@ -1290,8 +1291,8 @@ def test_frtb_ima_market_risk_capital_multiplier_floor():
 
 
 def test_frtb_pl_attribution_test_zones():
-    """FRTB PAT (CLAUDE.md §4.4): green |corr|>=0.80 AND 0.8<=ratio<=1.2; else
-    amber/red. ZERO tolerance on zone logic. Reference: hard-coded thresholds."""
+    """FRTB PAT (CLAUDE.md §4.4): green corr>0.80 AND KS<0.09; red corr<0.70 OR
+    KS>0.12; else amber. ZERO tolerance on zone logic. Reference: hard-coded thresholds."""
     rng = np.random.default_rng(41)
     hpl = rng.normal(0, 1, 250)
     rtpl_green = hpl + rng.normal(0, 0.03, 250)
@@ -1300,7 +1301,7 @@ def test_frtb_pl_attribution_test_zones():
     # Red: independent series
     rtpl_red = rng.normal(0, 1, 250)
     rd = frtb_pl_attribution_test(rtpl_red, hpl)
-    assert abs(stats.spearmanr(rtpl_red, hpl).correlation) < 0.70
+    assert stats.spearmanr(rtpl_red, hpl).correlation < 0.70
     assert rd["zone"] == "red" and rd["ima_eligible"] is False
 
 

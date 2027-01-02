@@ -55,7 +55,7 @@ def test_pat_green_for_matched_series():
     rtpl = hpl + rng.normal(0, 0.01, size=250)  # near-perfect match
     r = pnl_attribution_test_frtb_pat(rtpl, hpl)
     assert r["zone"] == "green"
-    assert abs(r["spearman_corr"]) >= 0.80
+    assert r["spearman_corr"] > 0.80
 
 
 def test_pat_red_for_unrelated_series():

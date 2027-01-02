@@ -1,120 +1,82 @@
 """tests/test_frtb_pat.py — FRTB P&L Attribution Test (PAT) — P5b.
 
-Regulatory basis: BCBS "Minimum capital requirements for market risk" (FRTB),
-§9.5 P&L Attribution Test. Thresholds per CLAUDE.md §4.4 are ZERO tolerance:
+Regulatory basis: BCBS d457 "Minimum capital requirements for market risk", MAR32.34 to MAR32.42, as CLAUDE.md §4.4
+states it. The limits are strict, with ZERO tolerance:
 
-    Green:  |spearman_corr| >= 0.80 AND 0.80 <= ratio <= 1.20
-    Amber:  |spearman_corr| >= 0.70 AND 0.60 <= ratio <= 1.50
-    Red:    anything below Amber (IMA disqualification).
+    Red:    spearman_corr < 0.70 OR  KS > 0.12 (IMA disqualification)
+    Green:  spearman_corr > 0.80 AND KS < 0.09
+    Amber:  everything else, a value exactly on a limit included.
 
-The engine implements the Spearman rank correlation AND the volatility ratio
-(std(RTPL)/std(HPL)) jointly — matching CLAUDE.md §4.4. Note: the P5b brief
-mentioned a "KS test"; the engine does NOT implement a KS test for PAT and
-CLAUDE.md §4.4 is authoritative (Spearman + ratio). Tests below verify the
-engine against the §4.4 thresholds.
+Until January 2027 the engine used |spearman_corr| and a volatility ratio. The cases that the old rule judged differently
+are marked below. The exact limits, through the API, are in tests/test_regulatory_accuracy_api.py.
 """
 
 import numpy as np
 import pytest
 
+from engine import reg_frtb
 from engine.pnl_attribution import pnl_attribution_test_frtb_pat
 
-# Exact §4.4 thresholds (zero tolerance).
-_GREEN_CORR = 0.80
-_GREEN_RATIO_LO = 0.80
-_GREEN_RATIO_HI = 1.20
-_AMBER_CORR = 0.70
-_AMBER_RATIO_LO = 0.60
-_AMBER_RATIO_HI = 1.50
+
+def _hpl(seed: int) -> np.ndarray:
+    return np.random.default_rng(seed).normal(0.0, 1.0, size=250)
+
+
+def test_the_limits_are_the_published_ones():
+    assert (reg_frtb.PLA_GREEN_CORR, reg_frtb.PLA_RED_CORR) == (0.80, 0.70)
+    assert (reg_frtb.PLA_GREEN_KS, reg_frtb.PLA_RED_KS) == (0.09, 0.12)
+    assert reg_frtb.PLA_WINDOW == 250
 
 
 def test_pat_pass_green_zone():
-    # PASS case: RTPL ≈ HPL. Perfectly rank-correlated and equal volatility →
-    # |corr| = 1.0, ratio = 1.0, squarely inside the green box.
-    rng = np.random.default_rng(7)
-    hpl = rng.normal(0.0, 1.0, size=250)
-    rtpl = hpl.copy()  # identical series
-    result = pnl_attribution_test_frtb_pat(rtpl, hpl)
-    assert abs(result["spearman_corr"]) >= _GREEN_CORR
-    assert _GREEN_RATIO_LO <= result["ratio"] <= _GREEN_RATIO_HI
-    assert result["zone"] == "green"
+    hpl = _hpl(7)
+    result = pnl_attribution_test_frtb_pat(hpl.copy(), hpl)
+    assert (result["spearman_corr"], result["ks_statistic"], result["zone"]) == (1.0, 0.0, "green")
 
 
 def test_pat_pass_green_with_small_noise():
-    # Still green: tiny idiosyncratic noise keeps corr high and ratio ~1.
-    rng = np.random.default_rng(11)
-    hpl = rng.normal(0.0, 1.0, size=250)
-    rtpl = hpl + rng.normal(0.0, 0.02, size=250)
+    hpl = _hpl(11)
+    rtpl = hpl + np.random.default_rng(12).normal(0.0, 0.02, size=250)
     result = pnl_attribution_test_frtb_pat(rtpl, hpl)
-    assert abs(result["spearman_corr"]) >= _GREEN_CORR
-    assert _GREEN_RATIO_LO <= result["ratio"] <= _GREEN_RATIO_HI
+    assert result["spearman_corr"] > 0.80 and result["ks_statistic"] < 0.09
     assert result["zone"] == "green"
 
 
 def test_pat_fail_red_zone_uncorrelated():
-    # FAIL case: RTPL independent of HPL → low rank correlation → red (IMA loss).
-    rng = np.random.default_rng(3)
-    hpl = rng.normal(0.0, 1.0, size=250)
-    rtpl = rng.normal(0.0, 1.0, size=250)  # independent draw
-    result = pnl_attribution_test_frtb_pat(rtpl, hpl)
-    assert abs(result["spearman_corr"]) < _AMBER_CORR
+    result = pnl_attribution_test_frtb_pat(_hpl(4), _hpl(3))
+    assert result["spearman_corr"] < 0.70
     assert result["zone"] == "red"
 
 
-def test_pat_fail_red_zone_volatility_mismatch():
-    # FAIL case: perfectly correlated but RTPL volatility is 3x HPL → ratio ~3.0,
-    # well outside amber's upper bound (1.5) → red regardless of correlation.
-    rng = np.random.default_rng(5)
-    hpl = rng.normal(0.0, 1.0, size=250)
-    rtpl = 3.0 * hpl  # monotone scaling: Spearman corr = 1.0, ratio = 3.0
-    result = pnl_attribution_test_frtb_pat(rtpl, hpl)
-    assert abs(result["spearman_corr"]) >= _GREEN_CORR  # correlation still perfect
-    assert result["ratio"] > _AMBER_RATIO_HI
+def test_pat_fail_red_zone_when_the_model_moves_the_other_way():
+    # The old rule took |corr| and called this desk green.
+    hpl = _hpl(5)
+    result = pnl_attribution_test_frtb_pat(-hpl, hpl)
+    assert result["spearman_corr"] == -1.0
     assert result["zone"] == "red"
+
+
+def test_pat_fail_red_zone_distribution_mismatch():
+    # Perfectly rank-correlated, but RTPL is three times as volatile: the distributions are too far apart.
+    hpl = _hpl(5)
+    result = pnl_attribution_test_frtb_pat(3.0 * hpl, hpl)
+    assert result["spearman_corr"] == 1.0 and result["ks_statistic"] > 0.12
+    assert result["zone"] == "red"
+
+
+def test_pat_sees_a_constant_bias():
+    # A model that is off by the same amount every day: the old volatility ratio is 1 and could not see it.
+    hpl = _hpl(6)
+    result = pnl_attribution_test_frtb_pat(hpl + 0.6, hpl)
+    assert result["spearman_corr"] == 1.0 and result["ratio"] == 1.0
+    assert result["ks_statistic"] > 0.12 and result["zone"] == "red"
 
 
 def test_pat_amber_zone():
-    # AMBER case: correlation in [0.70, 0.80) OR ratio just outside the green box
-    # but within amber. Construct a monotone-scaled series with ratio = 1.35
-    # (outside green [0.8,1.2], inside amber [0.6,1.5]) and perfect correlation.
-    rng = np.random.default_rng(9)
-    hpl = rng.normal(0.0, 1.0, size=250)
-    rtpl = 1.35 * hpl  # Spearman corr = 1.0, ratio = 1.35
-    result = pnl_attribution_test_frtb_pat(rtpl, hpl)
-    assert abs(result["spearman_corr"]) >= _AMBER_CORR
-    assert _AMBER_RATIO_LO <= result["ratio"] <= _AMBER_RATIO_HI
-    assert not (_GREEN_RATIO_LO <= result["ratio"] <= _GREEN_RATIO_HI)
-    assert result["zone"] == "amber"
-
-
-def test_pat_green_ratio_upper_boundary_exact():
-    # ZERO tolerance on the green ratio upper bound: ratio == 1.20 must be green;
-    # ratio just above must NOT be green. Uses monotone scaling (corr = 1.0).
-    rng = np.random.default_rng(21)
-    hpl = rng.normal(0.0, 1.0, size=400)
-
-    at_bound = pnl_attribution_test_frtb_pat(_GREEN_RATIO_HI * hpl, hpl)
-    assert abs(at_bound["ratio"] - _GREEN_RATIO_HI) < 1e-9
-    assert at_bound["zone"] == "green"
-
-    above = pnl_attribution_test_frtb_pat((_GREEN_RATIO_HI + 0.05) * hpl, hpl)
-    assert above["ratio"] > _GREEN_RATIO_HI
-    assert above["zone"] != "green"
-
-
-def test_pat_amber_ratio_upper_boundary_exact():
-    # ZERO tolerance on the amber ratio upper bound (1.50): at 1.50 → amber,
-    # just above → red.
-    rng = np.random.default_rng(23)
-    hpl = rng.normal(0.0, 1.0, size=400)
-
-    at_bound = pnl_attribution_test_frtb_pat(_AMBER_RATIO_HI * hpl, hpl)
-    assert abs(at_bound["ratio"] - _AMBER_RATIO_HI) < 1e-9
-    assert at_bound["zone"] == "amber"
-
-    above = pnl_attribution_test_frtb_pat((_AMBER_RATIO_HI + 0.05) * hpl, hpl)
-    assert above["ratio"] > _AMBER_RATIO_HI
-    assert above["zone"] == "red"
+    # Same order and a KS metric of 25 days in 250, between 0.09 and 0.12.
+    hpl = np.arange(1.0, 251.0)
+    result = pnl_attribution_test_frtb_pat(hpl + 25, hpl)
+    assert (result["ks_statistic"], result["zone"]) == (0.1, "amber")
 
 
 def test_pat_input_validation():
@@ -122,3 +84,5 @@ def test_pat_input_validation():
         pnl_attribution_test_frtb_pat(np.zeros(10), np.zeros(9))
     with pytest.raises(ValueError):
         pnl_attribution_test_frtb_pat(np.zeros(1), np.zeros(1))
+    with pytest.raises(ValueError):
+        pnl_attribution_test_frtb_pat(np.zeros((1, 10)), np.zeros((1, 10)))

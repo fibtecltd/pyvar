@@ -36,9 +36,9 @@ import assistant.prompts as prompts  # noqa: E402
 
 # Computed before the move, on the head of feat/assistant-eval-typed (43c577c).
 SYSTEM_PROMPT_SHA256 = "181f6a14a32585890e41c32c3c2d861c9e85e0d7fbb4300579a41bf51e0231f7"
-# The cases quote the catalogue: re-pinned 2026-12-30 for the IRRBB shock defaults (five cases of one function's text
-# changed; every grade below is the one it was).
-PHASE0_CASES_SHA256 = "d0e7bd479432798ea934ed8d3d750bf5f405139509338c3b196e6f6b93118956"
+# The cases quote the catalogue: re-pinned 2026-12-30 for the IRRBB shock defaults and 2027-01-02 for the published P&L
+# attribution test (each time only the changed functions' text; every grade below is the one it was).
+PHASE0_CASES_SHA256 = "6a6a70f6b81081e4324b96606b7a31b2725a29908f4bb22dde9e5181630c4d13"
 ORACLE_GRADES_SHA256 = "618397a5ff9fe1db788806ec231dcf093bb847f51d2926fe0b5eccc461f7b057"
 
 MOVED = ["prompts", "graders", "cost", "body_schema", "scrub"]

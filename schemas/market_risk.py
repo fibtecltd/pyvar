@@ -1022,10 +1022,10 @@ class PnlAttributionTestFrtbPatRequest(BaseModel):
     model_config = ConfigDict(allow_inf_nan=False)
 
     risk_theoretical_pnl: list[float] | list[list[float]] = Field(
-        description="Daily RTPL series (model-based)."
+        description="Daily RTPL series (model-based), oldest first."
     )
     hypothetical_pnl: list[float] | list[list[float]] = Field(
-        description="Daily HPL series (full-revaluation)."
+        description="Daily HPL series (full-revaluation), for the same days."
     )
 
 
@@ -1034,6 +1034,9 @@ class PnlAttributionTestFrtbPatResponse(BaseModel):
 
     model_config = ConfigDict(extra="allow", protected_namespaces=())
 
+    expected_window: Any = Field(default=None)
+    ks_statistic: Any = Field(default=None)
+    n_observations: Any = Field(default=None)
     ratio: Any = Field(default=None)
     spearman_corr: Any = Field(default=None)
     zone: Any = Field(default=None)

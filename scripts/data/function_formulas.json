@@ -1637,9 +1637,9 @@
     }
   },
   "frtb_pl_attribution_test": {
-    "caveat": "The green/amber/red zone assignment is a fixed-threshold lookup on (|correlation|, ratio) rather than a single closed-form equation -- shown here are the two underlying statistics that feed it.",
-    "citation": "BCBS d457",
-    "formula_latex": "\\rho = Spearman(RTPL, HPL) \\\\ ratio = \\frac{\\sigma(RTPL)}{\\sigma(HPL)}",
+    "caveat": "F is the empirical cumulative distribution of the most recent 250 days. A value exactly on a limit is amber. The ratio returned beside the two metrics is information only.",
+    "citation": "BCBS d457, MAR32.34 to MAR32.42",
+    "formula_latex": "\\rho_s = \\text{Spearman}(RTPL, HPL),\\quad KS = \\max_x\\left|F_{RTPL}(x) - F_{HPL}(x)\\right| \\\\ \\text{zone}=\\begin{cases}\\text{red} & \\rho_s<0.70 \\text{ or } KS>0.12\\\\ \\text{green} & \\rho_s>0.80 \\text{ and } KS<0.09\\\\ \\text{amber} & \\text{otherwise}\\end{cases}",
     "symbol_map": {
       "hypothetical_pnl": "HPL",
       "risk_theoretical_pnl": "RTPL"
@@ -2957,9 +2957,9 @@
     }
   },
   "pnl_attribution_test_frtb_pat": {
-    "caveat": null,
-    "citation": "BCBS FRTB \u00a79.5",
-    "formula_latex": "\\rho_s = \\text{Spearman}(RTPL, HPL),\\quad ratio = \\frac{\\sigma(RTPL)}{\\sigma(HPL)} \\\\ \\text{zone}=\\begin{cases}\\text{green} & |\\rho_s|\\ge0.80 \\text{ and } 0.8\\le ratio\\le1.2\\\\ \\text{amber} & |\\rho_s|\\ge0.70 \\text{ and } 0.6\\le ratio\\le1.5\\\\ \\text{red} & \\text{otherwise}\\end{cases}",
+    "caveat": "F is the empirical cumulative distribution of the most recent 250 days. A value exactly on a limit is amber. The ratio returned beside the two metrics is information only.",
+    "citation": "BCBS d457, MAR32.34 to MAR32.42",
+    "formula_latex": "\\rho_s = \\text{Spearman}(RTPL, HPL),\\quad KS = \\max_x\\left|F_{RTPL}(x) - F_{HPL}(x)\\right| \\\\ \\text{zone}=\\begin{cases}\\text{red} & \\rho_s<0.70 \\text{ or } KS>0.12\\\\ \\text{green} & \\rho_s>0.80 \\text{ and } KS<0.09\\\\ \\text{amber} & \\text{otherwise}\\end{cases}",
     "symbol_map": {
       "hypothetical_pnl": "HPL",
       "risk_theoretical_pnl": "RTPL"

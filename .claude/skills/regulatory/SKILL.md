@@ -6,7 +6,7 @@ description: >
   and CRR2 buffers. Use when the user wants a capital ratio, buffer or regulatory test
   computed rather than only explained. Needs a free pyvar API key (the skill explains how to
   get one); a few functions also run with no key when the pyvar tools are available.
-version: "1.3.3"
+version: "1.3.4"
 author: "Fibtec Limited — pyvar.com"
 tags: [regulatory, Basel-III, Basel-IV, FRTB, MiFID-II, EMIR, SFTR, ICAAP, SREP, CET1, Solvency-II, CRR2]
 ---
@@ -142,8 +142,8 @@ Every function is `POST /api/v1/regulatory/<name>`. Required parameters are list
 
 - `frtb_sa_market_risk_capital(sensitivities_charge, default_risk_charge, residual_risk_addon)`: FRTB Standardised Approach total market-risk capital.
 - `frtb_ima_market_risk_capital(expected_shortfall, stressed_es_ratio, multiplier, non_modellable_ses=0.0, default_risk_charge=0.0)`: FRTB Internal Models Approach total market-risk capital.
-- `frtb_pl_attribution_test(risk_theoretical_pnl, hypothetical_pnl)`: FRTB P&L Attribution Test (PAT) — Spearman correlation + variance ratio.
-  Note: Spearman rank correlation + variance ratio, jointly evaluated (CLAUDE.md §4.4 / BCBS d457)
+- `frtb_pl_attribution_test(risk_theoretical_pnl, hypothetical_pnl)`: FRTB P&L Attribution Test (PAT) — Spearman correlation + Kolmogorov-Smirnov test.
+  Note: Signed Spearman rank correlation + Kolmogorov-Smirnov metric, jointly evaluated on the most recent 250 days (CLAUDE.md §4.4 / BCBS d457 MAR32.34-32.42)
 - `frtb_trading_desk_aggregation(desk_sa_charges, desk_ima_charges, desk_ima_eligible)`: FRTB trading-desk capital aggregation.
 
 ### MiFID II
