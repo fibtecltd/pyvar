@@ -123,6 +123,13 @@ li { margin: 0.4em 0; }
                 font-size: 14px; color: #6b5900; }
 """
 
+# Added only to a page that has captions (a picture's markdown title), so the older pages do not change.
+FIGURE_CSS = """figure { margin: 1.6em 0; }
+figure img { margin: 0; }
+figcaption { text-align: center; color: #666; font-size: 15px; margin-top: 0.6em;
+             font-family: -apple-system, Helvetica, Arial, sans-serif; }
+"""
+
 INSTRUCTIONS = (
     '<div class="instructions"><strong>Paste-ready for Medium:</strong> select all, copy, paste '
     "directly into a new Medium story. The tables are images, so they paste as they look; the "
@@ -303,7 +310,8 @@ def draw_table(
                     )
         y += h
     path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(path, dpi=100 * SCALE, facecolor="white", format="jpg", pil_kwargs={"quality": 95})
+    jpg = {"format": "jpg", "pil_kwargs": {"quality": 95}} if path.suffix == ".jpg" else {}
+    fig.savefig(path, dpi=100 * SCALE, facecolor="white", **jpg)
     plt.close(fig)
     return WIDTH, height
 
@@ -337,7 +345,9 @@ def embed(match: re.Match[str], base: Path, override: dict[str, Path]) -> str:
     path = override.get(src) or (base / src).resolve()
     mime = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg"}[path.suffix.lower()]
     data = base64.b64encode(path.read_bytes()).decode("ascii")
-    return f'<img alt="{match.group("alt")}" src="data:{mime};base64,{data}" />'
+    image = f'<img alt="{match.group("alt")}" src="data:{mime};base64,{data}" />'
+    caption = match.group("title")
+    return f"<figure>{image}<figcaption>{caption}</figcaption></figure>" if caption else image
 
 
 def build(article: Path, html_dir: Path, tables_dir: Path) -> Path:
@@ -371,15 +381,16 @@ def build(article: Path, html_dir: Path, tables_dir: Path) -> Path:
     # the table images were drawn into tables_dir, which may not be the article's assets/tables
     override = {f"./assets/tables/{p.name}": p for p in tables_dir.glob("*.jpg")}
     body = re.sub(
-        r'<img src="(?P<src>[^"]+)" alt="(?P<alt>[^"]*)" />',
+        r'<img src="(?P<src>[^"]+)"(?: title="(?P<title>[^"]*)")? alt="(?P<alt>[^"]*)" />',
         lambda m: embed(m, article.parent, override),
         body,
     )
     g.need("<table" not in body, "a table is left in the page")
     g.need("./assets/" not in body, "an image was not embedded")
+    css = CSS + (FIGURE_CSS if "<figcaption>" in body else "")
     page = (
         f'<!DOCTYPE html>\n<html><head><meta charset="utf-8"><title>{html.escape(page_title)}</title>\n'
-        f"<style>\n{CSS}</style></head><body>\n{INSTRUCTIONS}\n{body}</body></html>\n"
+        f"<style>\n{css}</style></head><body>\n{INSTRUCTIONS}\n{body}</body></html>\n"
     )
     html_dir.mkdir(parents=True, exist_ok=True)
     out = html_dir / (article.stem + ".html")
